@@ -844,7 +844,9 @@ struct ShoppingItemSuggestion: Identifiable, Equatable {
     ]
 
     static func hasSameTitle(_ lhs: String, _ rhs: String) -> Bool {
-        normalizedSearchText(lhs) == normalizedSearchText(rhs)
+        let left = normalizedSearchText(lhs)
+        let right = normalizedSearchText(rhs)
+        return !left.isEmpty && left == right
     }
 
     private static func normalizedSearchText(_ value: String) -> String {

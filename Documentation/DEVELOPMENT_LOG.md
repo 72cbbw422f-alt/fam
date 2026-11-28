@@ -1166,3 +1166,13 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Tests/HealthStoreTests.swift`.
 - Commit: `9fdeb0c1c8682ebf55d3169301674384895cd286` på `feature/health-member-data-cleanup`.
 - Produktionslogik ändrades inte. Testet är ännu inte verifierat av en ny CI-körning; inga testresultat hävdas. Ingen fysisk iPhone-testning och ingen merge.
+
+
+## 2026-11-28 – regression coverage for inactive prescription renewal states
+
+- Reviewed prescription reminder reconciliation in `LocalFamilyStore.saveHealthPrescription`.
+- Confirmed renewal reminders are active only for `due` and `requested` states with a non-nil due date; moving to `renewed`, `notRequired`, or a missing due date removes the linked reminder through the shared upsert path.
+- Added `testInactivePrescriptionRenewalStatesRemoveLinkedReminder` to cover all three inactive cases after a reminder has previously been created.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `4a6ca21c92861ffa1a1ca5fd1da18d62df6e4ed9` på `feature/health-member-data-cleanup`.
+- Testet är tillagt men ännu inte verifierat av CI. Ingen produktionslogik ändrad och ingen merge utförd.

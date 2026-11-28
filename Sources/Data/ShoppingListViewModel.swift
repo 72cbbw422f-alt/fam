@@ -41,7 +41,8 @@ final class ShoppingListViewModel: ObservableObject {
         let title = newItemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160, !isSaving else { return }
         isSaving = true
-        store.addShoppingItem(title, category: selectedCategory)
+        let category = ShoppingItemSuggestion.category(forExactTitle: title) ?? selectedCategory
+        store.addShoppingItem(title, category: category)
         newItemTitle = ""
         await load()
         isSaving = false

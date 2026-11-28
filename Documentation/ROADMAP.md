@@ -296,3 +296,13 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Re-run simulator tests and unsigned iPhone build after Advent date correction
 - [ ] Physical-device scroll verification remains outstanding; successful compilation does not prove gesture behavior
 - [ ] Review seasonal illustrations and birthday workflow on device before distributing the next IPA
+
+
+## UX-arbetsspår: svensk kalender och inköpslista (2026-11-28)
+- [x] Återställ översiktsnavigationen genom att återskapa dashboardens navigationstillstånd när Översikt väljs; fysisk verifiering från alla detaljvyer återstår.
+- [x] Samla svensk kalenderlocale, måndagsstart och ISO-veckonummer i en gemensam kalenderkonfiguration.
+- [x] Lägg till regressionstester för veckostart och ISO-veckor runt årsskiftet.
+- [x] Kategorisera exakt matchande katalogvaror automatiskt vid snabbinmatning; behåll användarens val för egna/icke-exakta varunamn.
+- [x] Lägg till regressionstest för automatisk kategorisering.
+- [ ] Verifiera ny gren i GitHub Actions: simulatorbygge, XCTest och unsigned iPhone-bygge.
+- [ ] Fysisk iPhone-verifiering av navigation från samtliga flikar, kalenderns tryck/scroll och inköpslistans snabbinmatning.

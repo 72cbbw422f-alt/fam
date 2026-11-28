@@ -1149,3 +1149,23 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Ny CI-körning krävs för den här ändringen. Fysisk iPhone-verifiering återstår.
 - Föregående commit beeb830a24d56f98e04e2297d976fe54cfbe8cdd har godkänd CI-körning #938: XCTest, simulatorbygge och osignerat iPhone-bygge passerade.
 - Ingen merge och ingen signerad distribution.
+
+## 2026-11-28 – tydlig återkoppling vid dubblett i inköpslistan
+
+**Ändringar**
+- View modellen kontrollerar nu aktiva varor innan snabbinmatning och val av katalogförslag.
+- Vid dubblett visas ett kort, tillgängligt informationsmeddelande och inmatningstexten bevaras så att användaren kan ändra den.
+- Meddelandet rensas när användaren börjar redigera texten eller när en ny vara läggs till.
+- Datalagrets befintliga dubblettskydd behålls som sista skyddsnivå.
+
+**Berörda filer**
+- Sources/Data/ShoppingListViewModel.swift
+- Sources/ShoppingListView.swift
+- Documentation/DEVELOPMENT_LOG.md
+- Documentation/ROADMAP.md
+
+**Verifiering**
+- Ändringen är incheckad på feature/ux-navigation-shopping-v2; ny CI-körning krävs.
+- Fysisk iPhone-verifiering av återkoppling, tangentbord och snabbinmatning återstår.
+- Föregående commit e9532534babcace44e78d57431d8631db63d6f1b passerade CI #944: XCTest, simulatorbygge, unsigned iPhone-bygge och IPA-paketering.
+- Ingen merge eller signerad distribution.

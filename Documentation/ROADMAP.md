@@ -306,3 +306,11 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Lägg till regressionstest för automatisk kategorisering.
 - [ ] Verifiera ny gren i GitHub Actions: simulatorbygge, XCTest och unsigned iPhone-bygge.
 - [ ] Fysisk iPhone-verifiering av navigation från samtliga flikar, kalenderns tryck/scroll och inköpslistans snabbinmatning.
+
+
+## Inköpslista: återkoppling vid dubblett (2026-11-28)
+- [x] Visa begriplig återkoppling när en aktiv vara redan finns.
+- [x] Behåll texten i inmatningsfältet vid dubblett så att den kan ändras.
+- [x] Använd samma återkoppling för snabbinmatning och katalogförslag.
+- [ ] Verifiera ändringen med XCTest, simulatorbygge och unsigned iPhone-bygge i CI.
+- [ ] Kontrollera beteendet på fysisk iPhone.

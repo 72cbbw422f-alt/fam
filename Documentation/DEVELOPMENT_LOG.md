@@ -1512,3 +1512,14 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Tests/LocalFamilyStoreTests.swift`.
 - Testcommit: `dff29e49b77720ef8f81a41132380f4cd276dd18`. Dokumentationscommit följer separat.
 - Verifiering: testet är incheckat på `feature/calendar-reminder-sync`; GitHub Actions för den nya källkoden måste passera innan testet räknas som verifierat. Ingen lokal Xcode-körning, ingen IPA och ingen merge.
+
+
+## 2026-11-28 – granskning av tidszonsbyte och återkommande händelser
+- Bekräftade befintlig testtäckning för månadsserier som passerar korta månader, årsserier på skottdagen, flyttade förekomster och flera flyttade förekomster i samma påminnelsekö.
+- Bekräftade att appen begär omplanering av redan aktiverade lokala påminnelser vid start, när appen blir aktiv igen och vid `NSSystemTimeZoneDidChange`.
+- Påminnelsernas kalenderkomponenter byggs från den aktuella systemtidszonen när notiser schemaläggs om.
+- Kvarstående produktbeslut: ska återkommande händelser behålla samma lokala klockslag när användaren byter tidszon, eller behålla samma absoluta tidpunkt? Nuvarande modell lagrar datum som `Date` och projekterar återkomster med aktuell tidszon. Ändra inte detta beteende utan ett uttryckligt beslut, eftersom båda alternativen kan vara korrekta beroende på kalenderförväntan.
+- Produktionskod ändrades inte i denna granskning. Inga nya tester för tidszonsbyte lades till eftersom korrekt förväntat beteende först behöver fastställas.
+- Verifierade CI #956 på testcommit `dff29e49b77720ef8f81a41132380f4cd276dd18` och CI #957 på dokumentationscommit `6a51f97814e5c94c1c1b3562b2056c8cb6d56b59`: XCTest, simulatorbygge, osignerat iPhone-bygge och IPA-paketering/uppladdning passerade i båda körningarna.
+- Även PR #12:s dokumentationshuvud verifierades i CI #953: XCTest, simulatorbygge, osignerat iPhone-bygge och IPA-paketering/uppladdning passerade.
+- Ingen merge och ingen signerad distribution.

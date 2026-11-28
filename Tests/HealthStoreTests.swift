@@ -546,6 +546,7 @@ final class HealthStoreTests: XCTestCase {
         store.saveMedicationPickup(pickup)
         store.saveHealthProfileInformation(information)
         store.saveHealthReminder(customReminder)
+        let childCalendarID = try XCTUnwrap(store.healthRecords.first(where: { $0.id == appointment.id })?.calendarItemID)
         let ownerCalendarID = try XCTUnwrap(store.healthRecords.first(where: { $0.id == ownerAppointment.id })?.calendarItemID)
         XCTAssertEqual(store.healthRecords.count, 2)
         XCTAssertEqual(store.healthPrescriptions.count, 1)
@@ -561,7 +562,7 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(store.medicationPickups.isEmpty)
         XCTAssertTrue(store.healthProfileInformation.isEmpty)
         XCTAssertTrue(store.healthReminders.isEmpty)
-        XCTAssertFalse(store.items.contains { $0.id == appointment.calendarItemID })
+        XCTAssertFalse(store.items.contains { $0.id == childCalendarID })
         XCTAssertTrue(store.items.contains { $0.id == ownerCalendarID })
 
         let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))

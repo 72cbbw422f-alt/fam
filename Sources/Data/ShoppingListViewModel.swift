@@ -31,7 +31,8 @@ final class ShoppingListViewModel: ObservableObject {
     }
     var favoriteSuggestions: [ShoppingItemSuggestion] {
         ShoppingItemSuggestion.catalog.filter { suggestion in
-            store.favoriteShoppingItemTitles.contains { $0.caseInsensitiveCompare(suggestion.title) == .orderedSame }
+            store.favoriteShoppingItemTitles.contains { ShoppingItemSuggestion.hasSameTitle($0, suggestion.title) }
+                && !activeItems.contains { ShoppingItemSuggestion.hasSameTitle($0.title, suggestion.title) }
         }
     }
 

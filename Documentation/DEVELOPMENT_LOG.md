@@ -1503,3 +1503,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Återanvände projektionens befintliga explicita `timeZone`-parameter så testet inte beror på CI-maskinens lokala tidszon.
 - Berörd fil: `Tests/LocalFamilyStoreTests.swift`. Produktionslogik ändrades inte i denna arbetsinsats.
 - Gren: `feature/calendar-reminder-sync`. Testet inväntar GitHub Actions; inget resultat hävdas innan CI är klart. Ingen merge.
+
+
+## 2026-11-28 – regressionstest för månadsserie över svensk sommartid
+- Utökade DST-täckningen efter att veckoserien redan verifierats: en månadsserie med ankartid 02:30 får en förekomst den 29 mars 2026 normaliserad till 03:30 i Europe/Stockholm.
+- Testet markerar den normaliserade marsförekomsten som överhoppad och verifierar att nästa månadsförekomst den 29 april återgår till ankartiden 02:30.
+- Produktionslogiken ändrades inte; den granskade månadsberäkningen bygger varje ny månad från seriens ursprungliga dag och klockslag.
+- Berörd fil: `Tests/LocalFamilyStoreTests.swift`.
+- Testcommit: `dff29e49b77720ef8f81a41132380f4cd276dd18`. Dokumentationscommit följer separat.
+- Verifiering: testet är incheckat på `feature/calendar-reminder-sync`; GitHub Actions för den nya källkoden måste passera innan testet räknas som verifierat. Ingen lokal Xcode-körning, ingen IPA och ingen merge.

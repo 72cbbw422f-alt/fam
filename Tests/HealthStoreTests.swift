@@ -602,4 +602,62 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.healthReminders.isEmpty)
     }
 
+    func testDeletingMemberRollsBackHealthDataAndRemindersWhenPersistenceFails() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Cleo" }))
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let childRecord = HealthRecord(
+            familyID: familyID, memberID: child.id, type: .appointment,
+            title: "Barnmottagning", startsAt: date
+        )
+        let ownerRecord = HealthRecord(
+            familyID: familyID, memberID: owner.id, type: .appointment,
+            title: "Eget besök", startsAt: date.addingTimeInterval(86_400)
+        )
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: child.id, medicationName: "Läkemedel G",
+            renewalDueAt: date, renewalStatus: .due
+        )
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: child.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel G", dueAt: date
+        )
+        let customReminder = HealthReminder(
+            familyID: familyID, memberID: child.id, targetType: .custom,
+            title: "Egen påminnelse", firesAt: date
+        )
+
+        store.saveHealthRecord(childRecord)
+        store.saveHealthRecord(ownerRecord)
+        store.saveHealthPrescription(prescription)
+        store.saveMedicationPickup(pickup)
+        store.saveHealthReminder(customReminder)
+        let beforeRecords = store.healthRecords
+        let beforePrescriptions = store.healthPrescriptions
+        let beforePickups = store.medicationPickups
+        let beforeReminders = store.healthReminders
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+
+        // Replace the snapshot file with a directory to force the next atomic write to fail.
+        try FileManager.default.removeItem(at: snapshotURL)
+        try FileManager.default.createDirectory(at: snapshotURL, withIntermediateDirectories: false)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertTrue(store.persistenceError != nil)
+        XCTAssertTrue(store.members.contains { $0.id == child.id })
+        XCTAssertEqual(store.healthRecords.map(\\.id), beforeRecords.map(\\.id))
+        XCTAssertEqual(store.healthPrescriptions.map(\\.id), beforePrescriptions.map(\\.id))
+        XCTAssertEqual(store.medicationPickups.map(\\.id), beforePickups.map(\\.id))
+        XCTAssertEqual(store.healthReminders.map(\\.id), beforeReminders.map(\\.id))
+        XCTAssertTrue(store.healthReminders.contains { $0.targetType == .prescriptionRenewal })
+        XCTAssertTrue(store.healthReminders.contains { $0.targetType == .medicationPickup })
+    }
+
 }

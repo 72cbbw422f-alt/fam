@@ -1117,3 +1117,14 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - CI körs på grenen efter att push-triggern lagts till; verifiering av den slutliga commiten inväntas.
 - Interaktionerna är inte fysiskt verifierade på iPhone i denna arbetsinsats; särskilt långtryck/context menu, listscroll och månadsväljaren behöver kontrolleras på enheten.
 - Arbetsgren: `feature/calendar-event-details`.
+
+
+## 2026-11-28 – svensk kalenderstandard och smartare kategorisering i inköpslistan
+- Startade ett nytt UX-arbetsspår från aktuell `feature/calendar-event-details` eftersom den äldre `feature/ux-navigation-shopping` låg 22 commits efter basen. Befintliga separata feature-grenar och PR #11 lämnades orörda.
+- Samlade svensk kalenderkonfiguration i `SwedishCalendar`: svensk locale, måndag som veckans första dag och minst fyra dagar i första veckan enligt ISO 8601. Kalenderns månadsrutnät, datumgruppering och veckonummer använder nu samma kalenderkonfiguration i stället för att blanda `Calendar.current` och en separat ISO-kalender.
+- Lade till enhetstester för svensk locale, måndagsstart och veckonummer runt årsskiftet.
+- Förbättrade inköpslistans snabbinmatning: när användaren skriver ett exakt produktnamn ur katalogen och trycker Lägg till/Retur används produktens katalogkategori automatiskt. Egna varor och icke-exakta träffar behåller den kategori användaren valt.
+- Lade till regressionstest för automatisk kategorisering med svenska diakritiska tecken och skiftlägesokänslighet.
+- Översiktsknappens befintliga återställning av dashboardens navigation-ID verifierades i källkoden och lämnades oförändrad.
+- Berörda filer: `Sources/Domain/SwedishCalendar.swift`, `Sources/FamilyCalendarView.swift`, `Tests/SwedishCalendarTests.swift`, `Sources/Domain/ShoppingModels.swift`, `Sources/Data/ShoppingListViewModel.swift`, `Tests/ShoppingItemSuggestionTests.swift`, `Documentation/DEVELOPMENT_LOG.md`, `Documentation/ROADMAP.md`.
+- Verifiering: ändringarna är incheckade på `feature/ux-navigation-shopping-v2`. Källkod och testfall är kontrollerade via GitHub. Ingen lokal Xcode/iOS SDK finns i miljön; CI har ännu inte körts för denna gren. Fysisk iPhone-verifiering av navigation, kalendergester och shoppingflöde återstår. Ingen IPA och ingen merge.

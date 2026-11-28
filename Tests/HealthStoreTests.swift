@@ -286,6 +286,35 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(store.healthReminders.first?.firesAt, updated.renewalDueAt)
     }
 
+    func testInactivePrescriptionRenewalStatesRemoveLinkedReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let dueDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel F",
+            renewalDueAt: dueDate, renewalStatus: .due
+        )
+        store.saveHealthPrescription(prescription)
+        XCTAssertEqual(store.healthReminders.count, 1)
+
+        var renewed = prescription
+        renewed.renewalStatus = .renewed
+        store.saveHealthPrescription(renewed)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+
+        renewed.renewalStatus = .notRequired
+        store.saveHealthPrescription(renewed)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+
+        renewed.renewalStatus = .requested
+        renewed.renewalDueAt = nil
+        store.saveHealthPrescription(renewed)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+    }
+
 
     func testHealthDataRejectsUnknownFamilyMember() throws {
         let (store, directory) = try makeStore()

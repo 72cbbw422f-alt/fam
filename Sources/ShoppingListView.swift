@@ -42,7 +42,6 @@ struct ShoppingListView: View {
                         Label(feedback, systemImage: "info.circle")
                             .font(.footnote)
                             .foregroundStyle(FamiljenTheme.navy)
-                            .accessibilityLiveRegion(.polite)
                     }
                     if !model.suggestions.isEmpty {
                         VStack(spacing: 0) {

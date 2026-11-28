@@ -1495,3 +1495,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörda filer: `Tests/LocalReminderSchedulerTests.swift`, `Documentation/DEVELOPMENT_LOG.md`.
 - Testresultat före rättelse: 136 tester, 7 assertion-fel i 3 testfall. Efter rättelsen krävs ny CI-körning; inget nytt testresultat eller IPA från den nya headen är ännu verifierat.
 - Commit med testkorrigering: `cefb21ec4a5d061558ee18a33f75c72ccfe4af13`. Ingen merge; PR #11 är fortsatt Draft.
+
+
+## 2026-11-28 – regressionstest för veckovis återkomst över svensk sommartid
+- Bekräftade att PR-grenen redan räknar nästa veckoförekomst från seriens ursprungsankare efter en överhoppad förekomst. Det motverkar att en normaliserad obefintlig lokal tid (02:30 blir 03:30 vid vårens tidsomställning) permanent flyttar kommande veckor.
+- Lade till ett uttryckligt regressionstest i tidszonen Europe/Stockholm: veckomötet 22 mars 2026 kl. 02:30 får sin förekomst 29 mars normaliserad till 03:30; när den förekomsten hoppas över ska nästa visas 5 april kl. 02:30.
+- Återanvände projektionens befintliga explicita `timeZone`-parameter så testet inte beror på CI-maskinens lokala tidszon.
+- Berörd fil: `Tests/LocalFamilyStoreTests.swift`. Produktionslogik ändrades inte i denna arbetsinsats.
+- Gren: `feature/calendar-reminder-sync`. Testet inväntar GitHub Actions; inget resultat hävdas innan CI är klart. Ingen merge.

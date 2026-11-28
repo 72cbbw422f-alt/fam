@@ -1,5 +1,25 @@
 # Familjen – utvecklingslogg
 
+## 2026-11-28 – granskning av födelsedagarnas presentlistor
+
+**Granskning**
+- Presentlistan är redan implementerad i `Sources/BirthdayGiftListView.swift` och nås från födelsedagsöversikten i `Sources/FamilyBirthdaysView.swift`.
+- `GiftIdea` är kopplad till både `memberID` och `birthdayItemID`, vilket håller listan separat från den vanliga inköpslistan.
+- Lagringslagret har add/update/delete med återställning om skrivning misslyckas.
+- Regressionstester finns för persistens, uppdatering, radering samt avvisning av tomma titlar och poster som inte är födelsedagar.
+
+**Dokumentation**
+- Rättade tre inaktuella roadmap-punkter från ej påbörjade till implementerade.
+- Fysisk iPhone-verifiering står uttryckligen kvar som återstående arbete.
+- Ingen produktionskod ändrades i denna granskning.
+
+**Verifiering och begränsningar**
+- Källkod och testfall granskade på `feature/ux-navigation-shopping-v2`.
+- Testerna har inte körts på nytt i denna dokumentationsändring.
+- CI #948 för dubblettåterkopplingen är fortfarande pending; den är inte ett godkänt resultat.
+- Ingen fysisk iPhone-testning genomförd.
+
+
 > Levande arbetslogg för beslut, implementation, buggar, testresultat och kvarstående risker. Uppdateras i samma utvecklingsgren som koden. Datum anges enligt svensk tid.
 
 ## 2026-11-22 – regressionstester för återkommande kalenderhändelser

@@ -1158,3 +1158,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Tests/HealthStoreTests.swift`.
 - Commit: `6545ea021cc5ebcc8e8476fd889b567e6876b6f4`.
 - Ny CI-körning inväntas. Detta är en korrigering av testets referens, inte en ändring av produktionslogiken.
+
+
+## 2026-11-28 – stärka testet för borttagning av medlemskopplade vårdbesök
+- Källgranskning av `saveHealthRecord` visar att kalenderpostens UUID genereras och skrivs tillbaka på den normaliserade, sparade `HealthRecord`. Testets ursprungliga `appointment`-värde behåller däremot `calendarItemID == nil`.
+- Ändrade därför regressionstestet för medlemsborttagning så att det först hämtar det faktiskt sparade kalender-ID:t för både barnets och ägarens vårdbesök. Efter borttagningen verifieras att barnets genererade kalenderpost är borta och att ägarens kalenderpost finns kvar.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `9fdeb0c1c8682ebf55d3169301674384895cd286` på `feature/health-member-data-cleanup`.
+- Produktionslogik ändrades inte. Testet är ännu inte verifierat av en ny CI-körning; inga testresultat hävdas. Ingen fysisk iPhone-testning och ingen merge.

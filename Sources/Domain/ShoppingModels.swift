@@ -843,6 +843,10 @@ struct ShoppingItemSuggestion: Identifiable, Equatable {
         .init(title: "Fikabröd blandat", category: .bakery),
     ]
 
+    static func hasSameTitle(_ lhs: String, _ rhs: String) -> Bool {
+        normalizedSearchText(lhs) == normalizedSearchText(rhs)
+    }
+
     private static func normalizedSearchText(_ value: String) -> String {
         let folded = value.folding(
             options: [.caseInsensitive, .diacriticInsensitive],

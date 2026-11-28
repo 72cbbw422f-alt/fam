@@ -312,5 +312,5 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Visa begriplig återkoppling när en aktiv vara redan finns.
 - [x] Behåll texten i inmatningsfältet vid dubblett så att den kan ändras.
 - [x] Använd samma återkoppling för snabbinmatning och katalogförslag.
-- [ ] Verifiera ändringen med XCTest, simulatorbygge och unsigned iPhone-bygge i CI.
+- [ ] Verifiera ändringen med XCTest, simulatorbygge och unsigned iPhone-bygge i CI efter korrigering av ett SDK-kompatibilitetsfel i återkopplingsvyn.
 - [ ] Kontrollera beteendet på fysisk iPhone.

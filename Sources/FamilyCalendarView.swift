@@ -170,7 +170,8 @@ struct FamilyCalendarView: View {
     @State private var pendingDeletion: FamilyItem?
     @State private var showDeleteConfirmation = false
 
-    private var swedishLocale: Locale { Locale(identifier: "sv_SE") }
+    private var swedishLocale: Locale { SwedishCalendar.locale }
+    private var swedishCalendar: Calendar { SwedishCalendar.make() }
 
     private var visibleItems: [FamilyItem] {
         let peopleFiltered = FamilyCalendarViewModel.filteredItems(model.items, selectedMemberIDs: selectedMemberIDs)
@@ -183,7 +184,7 @@ struct FamilyCalendarView: View {
     }
 
     private var groupedVisibleItems: [(date: Date, items: [FamilyItem])] {
-        let calendar = Calendar.current
+        let calendar = swedishCalendar
         let itemsForList = selectedCalendarDate.map { date in
             visibleItems.filter { calendar.isDate($0.startsAt, inSameDayAs: date) }
         } ?? visibleItems
@@ -210,8 +211,7 @@ struct FamilyCalendarView: View {
     }
 
     private var monthWeekRows: [[Date?]] {
-        var iso = Calendar(identifier: .iso8601)
-        iso.locale = Locale(identifier: "sv_SE")
+        let iso = swedishCalendar
         guard let first = monthDays.first else { return [] }
         let weekday = iso.component(.weekday, from: first)
         let leading = (weekday - iso.firstWeekday + 7) % 7

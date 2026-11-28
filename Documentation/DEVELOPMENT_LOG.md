@@ -1,5 +1,24 @@
 # Familjen – utvecklingslogg
 
+## 2026-11-28 – CI-fel och korrigering av inköpslistans återkoppling
+
+**CI-resultat**
+- Workflow #950 på commit `71d7396b3b83f49e71f491bbccff67540eaf7901` misslyckades i både simulatorns testjobb och unsigned iPhone-bygget.
+- Båda jobben pekade på samma SwiftUI-kompileringsfel i `Sources/ShoppingListView.swift`: `.accessibilityLiveRegion(.polite)` stöds inte av projektets aktuella SDK/API-yta (`some View` saknar medlemmen och `.polite` kunde därför inte typbestämmas).
+- XCTest hann inte köras; simulatorns testjobb stoppades när appmålet inte kompilerade. IPA-paketering hoppades över.
+
+**Korrigering**
+- Tog bort endast den modifierare som inte stöds. Den synliga återkopplingen via `Label` är kvar.
+- Berörd källfil: `Sources/ShoppingListView.swift`.
+- Korrigeringscommit: `5991750de1d807b7580d2ba643213c5299db4b26`.
+
+**Verifiering**
+- Korrigeringen är incheckad på `feature/ux-navigation-shopping-v2`.
+- Ny CI efter korrigeringscommit inväntas; inget nytt testresultat eller IPA finns ännu.
+- Fysisk iPhone-testning återstår.
+- CI #948 och #949 avbröts av senare pushes; CI #950 är ett faktiskt misslyckande och räknas inte som godkänt.
+
+
 ## 2026-11-28 – granskning av födelsedagarnas presentlistor
 
 **Granskning**

@@ -1128,3 +1128,24 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Översiktsknappens befintliga återställning av dashboardens navigation-ID verifierades i källkoden och lämnades oförändrad.
 - Berörda filer: `Sources/Domain/SwedishCalendar.swift`, `Sources/FamilyCalendarView.swift`, `Tests/SwedishCalendarTests.swift`, `Sources/Domain/ShoppingModels.swift`, `Sources/Data/ShoppingListViewModel.swift`, `Tests/ShoppingItemSuggestionTests.swift`, `Documentation/DEVELOPMENT_LOG.md`, `Documentation/ROADMAP.md`.
 - Verifiering: ändringarna är incheckade på `feature/ux-navigation-shopping-v2`. Källkod och testfall är kontrollerade via GitHub. Ingen lokal Xcode/iOS SDK finns i miljön; CI har ännu inte körts för denna gren. Fysisk iPhone-verifiering av navigation, kalendergester och shoppingflöde återstår. Ingen IPA och ingen merge.
+
+## 2026-11-28 – inköpslistan: skydd mot aktiva dubbletter
+
+**Ändringar**
+- Samma svenska normalisering av skiftläge, diakritik och skiljetecken används nu även för dubblettkontroll.
+- Datalagret avvisar en ny aktiv rad om samma normaliserade produkt redan finns aktiv, oavsett om den läggs till via sökförslag, favorit eller snabbinmatning.
+- En handlad vara blockerar inte ett nytt inköpstillfälle; produkten kan läggas till igen efter att den tidigare raden markerats som handlad.
+- Favoritsektionen döljer produkter som redan finns bland aktiva varor.
+- Lade till regressionstest för normaliserade dubbletter och återköp efter att varan markerats som handlad.
+
+**Berörda filer**
+- Sources/Domain/ShoppingModels.swift
+- Sources/Data/LocalFamilyStore.swift
+- Sources/Data/ShoppingListViewModel.swift
+- Tests/LocalFamilyStoreTests.swift
+- Documentation/DEVELOPMENT_LOG.md
+
+**Verifiering**
+- Ny CI-körning krävs för den här ändringen. Fysisk iPhone-verifiering återstår.
+- Föregående commit beeb830a24d56f98e04e2297d976fe54cfbe8cdd har godkänd CI-körning #938: XCTest, simulatorbygge och osignerat iPhone-bygge passerade.
+- Ingen merge och ingen signerad distribution.

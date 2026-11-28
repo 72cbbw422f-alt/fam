@@ -27,6 +27,7 @@ struct ShoppingListView: View {
                             .textInputAutocapitalization(.sentences)
                             .submitLabel(.done)
                             .onSubmit { Task { await model.addItem() } }
+                            .onChange(of: model.newItemTitle) { _, _ in model.feedbackMessage = nil }
                         Button {
                             Task { await model.addItem() }
                         } label: {
@@ -36,6 +37,12 @@ struct ShoppingListView: View {
                         }
                         .disabled(model.newItemTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isSaving)
                         .accessibilityLabel("Lägg till vara")
+                    }
+                    if let feedback = model.feedbackMessage {
+                        Label(feedback, systemImage: "info.circle")
+                            .font(.footnote)
+                            .foregroundStyle(FamiljenTheme.navy)
+                            .accessibilityLiveRegion(.polite)
                     }
                     if !model.suggestions.isEmpty {
                         VStack(spacing: 0) {

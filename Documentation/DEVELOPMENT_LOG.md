@@ -1176,3 +1176,13 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Tests/HealthStoreTests.swift`.
 - Commit: `4a6ca21c92861ffa1a1ca5fd1da18d62df6e4ed9` på `feature/health-member-data-cleanup`.
 - Testet är tillagt men ännu inte verifierat av CI. Ingen produktionslogik ändrad och ingen merge utförd.
+
+
+## 2026-11-28 – rollback test for failed member cleanup persistence
+
+- Added `testDeletingMemberRollsBackHealthDataAndRemindersWhenPersistenceFails`.
+- The test seeds one child and one owner health record, a child prescription, medication pickup and custom reminder; it then deliberately makes the snapshot destination unwritable by replacing the file with a directory.
+- After attempting member deletion, it asserts the persistence error is surfaced and the member, health records, prescription, pickup history and linked reminders are restored in memory.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `61a6c9fa936ca567468a00027d583c854597ed3c` på `feature/health-member-data-cleanup`.
+- Testet är tillagt men väntar på CI-verifiering. Ingen produktionslogik ändrad och ingen merge utförd.

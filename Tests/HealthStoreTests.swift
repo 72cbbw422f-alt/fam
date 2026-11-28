@@ -652,10 +652,10 @@ final class HealthStoreTests: XCTestCase {
 
         XCTAssertTrue(store.persistenceError != nil)
         XCTAssertTrue(store.members.contains { $0.id == child.id })
-        XCTAssertEqual(store.healthRecords.map(\\.id), beforeRecords.map(\\.id))
-        XCTAssertEqual(store.healthPrescriptions.map(\\.id), beforePrescriptions.map(\\.id))
-        XCTAssertEqual(store.medicationPickups.map(\\.id), beforePickups.map(\\.id))
-        XCTAssertEqual(store.healthReminders.map(\\.id), beforeReminders.map(\\.id))
+        XCTAssertEqual(store.healthRecords.map(\.id), beforeRecords.map(\.id))
+        XCTAssertEqual(store.healthPrescriptions.map(\.id), beforePrescriptions.map(\.id))
+        XCTAssertEqual(store.medicationPickups.map(\.id), beforePickups.map(\.id))
+        XCTAssertEqual(store.healthReminders.map(\.id), beforeReminders.map(\.id))
         XCTAssertTrue(store.healthReminders.contains { $0.targetType == .prescriptionRenewal })
         XCTAssertTrue(store.healthReminders.contains { $0.targetType == .medicationPickup })
     }

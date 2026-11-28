@@ -10,6 +10,7 @@ final class ShoppingListViewModel: ObservableObject {
     @Published var newItemTitle = ""
     @Published var selectedCategory: ShoppingCategory = .other
     @Published var errorMessage: String?
+    @Published var feedbackMessage: String?
     private let store: any FamilyRepository
 
     init(store: (any FamilyRepository)? = nil) {
@@ -41,7 +42,12 @@ final class ShoppingListViewModel: ObservableObject {
     func addItem() async {
         let title = newItemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160, !isSaving else { return }
+        guard !items.contains(where: { !$0.isChecked && ShoppingItemSuggestion.hasSameTitle($0.title, title) }) else {
+            feedbackMessage = "\(title) finns redan på inköpslistan."
+            return
+        }
         isSaving = true
+        feedbackMessage = nil
         let category = ShoppingItemSuggestion.category(forExactTitle: title) ?? selectedCategory
         store.addShoppingItem(title, category: category)
         newItemTitle = ""
@@ -50,7 +56,12 @@ final class ShoppingListViewModel: ObservableObject {
     }
     func addSuggestion(_ suggestion: ShoppingItemSuggestion) async {
         guard !isSaving else { return }
+        guard !activeItems.contains(where: { ShoppingItemSuggestion.hasSameTitle($0.title, suggestion.title) }) else {
+            feedbackMessage = "\(suggestion.title) finns redan på inköpslistan."
+            return
+        }
         isSaving = true
+        feedbackMessage = nil
         store.addShoppingItem(suggestion.title, category: suggestion.category)
         selectedCategory = suggestion.category
         newItemTitle = ""

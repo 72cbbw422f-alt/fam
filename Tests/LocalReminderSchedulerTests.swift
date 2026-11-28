@@ -421,4 +421,13 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(components.map(\.day), [28, 29, 28, 28, 28, 29, 28, 28, 28, 29, 28, 28])
     }
 
+
+
+    func testObsoleteRemindersAreRemovedOnlyAfterEveryDesiredAddSucceeds() {
+        XCTAssertTrue(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: true))
+    }
+
+    func testObsoleteRemindersAreRetainedWhenAnyDesiredAddFails() {
+        XCTAssertFalse(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: false))
+    }
 }

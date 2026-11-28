@@ -1523,3 +1523,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Verifierade CI #956 på testcommit `dff29e49b77720ef8f81a41132380f4cd276dd18` och CI #957 på dokumentationscommit `6a51f97814e5c94c1c1b3562b2056c8cb6d56b59`: XCTest, simulatorbygge, osignerat iPhone-bygge och IPA-paketering/uppladdning passerade i båda körningarna.
 - Även PR #12:s dokumentationshuvud verifierades i CI #953: XCTest, simulatorbygge, osignerat iPhone-bygge och IPA-paketering/uppladdning passerade.
 - Ingen merge och ingen signerad distribution.
+
+
+## 2026-11-29 – testa säkerhetsgränsen för borttagning av gamla notiser
+- Granskningen av `LocalReminderScheduler` visade att tester redan täcker att endast gamla Familjen-ID:n väljs för städning, att önskade ID:n behålls och att andra appars identifierare lämnas orörda.
+- Kompletterade med två explicita tester av den kritiska säkerhetsgränsen: gamla notiser får tas bort när samtliga önskade notiser har lagts till, men måste behållas om minst en tilläggsoperation misslyckas.
+- Produktionskod ändrades inte. En separat integrationstest med simulerat fel från `UNUserNotificationCenter` införs inte nu eftersom schedulern använder den statiska systeminstansen och en sådan test kräver en större injektions-/adapterändring. Den faktiska iOS-notisleveransen behöver fortfarande enhetstest.
+- Berörd fil: `Tests/LocalReminderSchedulerTests.swift`.
+- Gren: `feature/calendar-reminder-sync`. Teständring incheckad; GitHub Actions för den nya headen inväntas. Ingen lokal Xcode-körning, ingen IPA och ingen merge.

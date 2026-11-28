@@ -264,9 +264,9 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Förstärk kategoriernas ikoner och kontrast utan att byta bort den befintliga kategoriidentiteten.
 
 ### Födelsedagar – presentlistor
-- [ ] Från en persons födelsedag ska det gå att öppna en personlig presentlista.
-- [ ] Stöd för att lägga till, ändra och ta bort presentidéer samt markera en idé som ordnad.
-- [ ] Presentlistan ska vara kopplad till rätt person och rätt födelsedag, inte blandas ihop med den vanliga inköpslistan.
+- [x] Från en persons födelsedag går det att öppna en personlig presentlista (implementation finns; fysisk iPhone-verifiering återstår).
+- [x] Stöd för att lägga till, ändra och ta bort presentidéer samt markera en idé som ordnad (CRUD- och persistensregressionstester finns; fysisk iPhone-verifiering återstår).
+- [x] Presentlistan är kopplad till rätt person och rätt födelsedag, separat från den vanliga inköpslistan (datamodell och filtrering verifierade i källkod; fysisk iPhone-verifiering återstår).
 
 ### Hälsa – tydligare omfattning
 - [ ] Ompröva Hälsa-vyns nytta utifrån första testet; prioritera tydlig överblick över vårdbesök och tandläkartider.

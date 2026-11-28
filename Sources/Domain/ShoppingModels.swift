@@ -843,6 +843,12 @@ struct ShoppingItemSuggestion: Identifiable, Equatable {
         .init(title: "Fikabröd blandat", category: .bakery),
     ]
 
+    static func hasSameTitle(_ lhs: String, _ rhs: String) -> Bool {
+        let left = normalizedSearchText(lhs)
+        let right = normalizedSearchText(rhs)
+        return !left.isEmpty && left == right
+    }
+
     private static func normalizedSearchText(_ value: String) -> String {
         let folded = value.folding(
             options: [.caseInsensitive, .diacriticInsensitive],
@@ -852,6 +858,12 @@ struct ShoppingItemSuggestion: Identifiable, Equatable {
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
+    }
+
+    static func category(forExactTitle title: String) -> ShoppingCategory? {
+        let cleaned = normalizedSearchText(title)
+        guard !cleaned.isEmpty else { return nil }
+        return catalog.first { normalizedSearchText($0.title) == cleaned }?.category
     }
 
     static func matching(_ query: String, excluding existingTitles: [String] = []) -> [ShoppingItemSuggestion] {

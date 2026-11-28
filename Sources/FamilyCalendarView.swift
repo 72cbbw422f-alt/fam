@@ -170,7 +170,8 @@ struct FamilyCalendarView: View {
     @State private var pendingDeletion: FamilyItem?
     @State private var showDeleteConfirmation = false
 
-    private var swedishLocale: Locale { Locale(identifier: "sv_SE") }
+    private var swedishLocale: Locale { SwedishCalendar.locale }
+    private var swedishCalendar: Calendar { SwedishCalendar.make() }
 
     private var visibleItems: [FamilyItem] {
         let peopleFiltered = FamilyCalendarViewModel.filteredItems(model.items, selectedMemberIDs: selectedMemberIDs)
@@ -183,7 +184,7 @@ struct FamilyCalendarView: View {
     }
 
     private var groupedVisibleItems: [(date: Date, items: [FamilyItem])] {
-        let calendar = Calendar.current
+        let calendar = swedishCalendar
         let itemsForList = selectedCalendarDate.map { date in
             visibleItems.filter { calendar.isDate($0.startsAt, inSameDayAs: date) }
         } ?? visibleItems
@@ -193,14 +194,14 @@ struct FamilyCalendarView: View {
     }
 
     private var monthDays: [Date] {
-        let calendar = Calendar.current
+        let calendar = swedishCalendar
         guard let interval = calendar.dateInterval(of: .month, for: displayedMonth),
               let dayRange = calendar.range(of: .day, in: .month, for: displayedMonth) else { return [] }
         return dayRange.compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: interval.start) }
     }
 
     private var monthLeadingEmptyDays: Int {
-        let calendar = Calendar.current
+        let calendar = swedishCalendar
         guard let first = monthDays.first else { return 0 }
         return (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
     }
@@ -210,8 +211,7 @@ struct FamilyCalendarView: View {
     }
 
     private var monthWeekRows: [[Date?]] {
-        var iso = Calendar(identifier: .iso8601)
-        iso.locale = Locale(identifier: "sv_SE")
+        let iso = swedishCalendar
         guard let first = monthDays.first else { return [] }
         let weekday = iso.component(.weekday, from: first)
         let leading = (weekday - iso.firstWeekday + 7) % 7
@@ -225,8 +225,7 @@ struct FamilyCalendarView: View {
 
     private func weekNumber(for row: [Date?]) -> String {
         guard let date = row.compactMap({ $0 }).first else { return "" }
-        var iso = Calendar(identifier: .iso8601)
-        iso.locale = Locale(identifier: "sv_SE")
+        let iso = swedishCalendar
         let thursday = iso.date(byAdding: .day, value: 3, to: date) ?? date
         return "v. " + String(iso.component(.weekOfYear, from: thursday))
     }
@@ -306,7 +305,7 @@ struct FamilyCalendarView: View {
     }
 
     private func monthDayButton(_ day: Date) -> some View {
-        let calendar = Calendar.current
+        let calendar = swedishCalendar
         let hasItems = visibleItems.contains { calendar.isDate($0.startsAt, inSameDayAs: day) }
         let isSelected = selectedCalendarDate.map { calendar.isDate($0, inSameDayAs: day) } ?? false
         let isToday = calendar.isDateInToday(day)
@@ -346,13 +345,13 @@ struct FamilyCalendarView: View {
     }
 
     private func changeDisplayedMonth(by offset: Int) {
-        guard let next = Calendar.current.date(byAdding: .month, value: offset, to: displayedMonth) else { return }
+        guard let next = swedishCalendar.date(byAdding: .month, value: offset, to: displayedMonth) else { return }
         displayedMonth = next
         selectedCalendarDate = nil
     }
 
     private func calendarSectionTitle(for date: Date) -> String {
-        let calendar = Calendar.current
+        let calendar = swedishCalendar
         if calendar.isDateInToday(date) { return "Idag · " + date.formatted(.dateTime.locale(swedishLocale).day().month(.wide)) }
         if calendar.isDateInTomorrow(date) { return "Imorgon · " + date.formatted(.dateTime.locale(swedishLocale).day().month(.wide)) }
         return date.formatted(.dateTime.locale(swedishLocale).weekday(.wide).day().month(.wide)).capitalized

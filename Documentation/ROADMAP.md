@@ -264,9 +264,9 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Förstärk kategoriernas ikoner och kontrast utan att byta bort den befintliga kategoriidentiteten.
 
 ### Födelsedagar – presentlistor
-- [ ] Från en persons födelsedag ska det gå att öppna en personlig presentlista.
-- [ ] Stöd för att lägga till, ändra och ta bort presentidéer samt markera en idé som ordnad.
-- [ ] Presentlistan ska vara kopplad till rätt person och rätt födelsedag, inte blandas ihop med den vanliga inköpslistan.
+- [x] Från en persons födelsedag går det att öppna en personlig presentlista (implementation finns; fysisk iPhone-verifiering återstår).
+- [x] Stöd för att lägga till, ändra och ta bort presentidéer samt markera en idé som ordnad (CRUD- och persistensregressionstester finns; fysisk iPhone-verifiering återstår).
+- [x] Presentlistan är kopplad till rätt person och rätt födelsedag, separat från den vanliga inköpslistan (datamodell och filtrering verifierade i källkod; fysisk iPhone-verifiering återstår).
 
 ### Hälsa – tydligare omfattning
 - [ ] Ompröva Hälsa-vyns nytta utifrån första testet; prioritera tydlig överblick över vårdbesök och tandläkartider.
@@ -296,3 +296,21 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Re-run simulator tests and unsigned iPhone build after Advent date correction
 - [ ] Physical-device scroll verification remains outstanding; successful compilation does not prove gesture behavior
 - [ ] Review seasonal illustrations and birthday workflow on device before distributing the next IPA
+
+
+## UX-arbetsspår: svensk kalender och inköpslista (2026-11-28)
+- [x] Återställ översiktsnavigationen genom att återskapa dashboardens navigationstillstånd när Översikt väljs; fysisk verifiering från alla detaljvyer återstår.
+- [x] Samla svensk kalenderlocale, måndagsstart och ISO-veckonummer i en gemensam kalenderkonfiguration.
+- [x] Lägg till regressionstester för veckostart och ISO-veckor runt årsskiftet.
+- [x] Kategorisera exakt matchande katalogvaror automatiskt vid snabbinmatning; behåll användarens val för egna/icke-exakta varunamn.
+- [x] Lägg till regressionstest för automatisk kategorisering.
+- [ ] Verifiera ny gren i GitHub Actions: simulatorbygge, XCTest och unsigned iPhone-bygge.
+- [ ] Fysisk iPhone-verifiering av navigation från samtliga flikar, kalenderns tryck/scroll och inköpslistans snabbinmatning.
+
+
+## Inköpslista: återkoppling vid dubblett (2026-11-28)
+- [x] Visa begriplig återkoppling när en aktiv vara redan finns.
+- [x] Behåll texten i inmatningsfältet vid dubblett så att den kan ändras.
+- [x] Använd samma återkoppling för snabbinmatning och katalogförslag.
+- [ ] Verifiera ändringen med XCTest, simulatorbygge och unsigned iPhone-bygge i CI efter korrigering av ett SDK-kompatibilitetsfel i återkopplingsvyn.
+- [ ] Kontrollera beteendet på fysisk iPhone.

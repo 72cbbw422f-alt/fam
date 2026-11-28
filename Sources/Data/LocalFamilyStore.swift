@@ -298,6 +298,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     func addShoppingItem(_ title: String, category: ShoppingCategory) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 160 else { return }
+        // Prevent duplicate active rows while allowing a new purchase after completion.
+        guard !shoppingItems.contains(where: { !$0.isChecked && ShoppingItemSuggestion.hasSameTitle($0.title, clean) }) else { return }
         shoppingItems.append(ShoppingItem(id: UUID(), listID: family.id,
                                           title: clean, isChecked: false,
                                           createdAt: .now, category: category))

@@ -36,6 +36,12 @@ final class ShoppingItemSuggestionTests: XCTestCase {
         XCTAssertLessThanOrEqual(ShoppingItemSuggestion.matching("ka").count, 6)
     }
 
+    func testExactCatalogNameResolvesItsCategoryWithoutAccentOrCaseSensitivity() {
+        XCTAssertEqual(ShoppingItemSuggestion.category(forExactTitle: "MJÖLK"), .dairy)
+        XCTAssertEqual(ShoppingItemSuggestion.category(forExactTitle: "Creme fraiche"), .dairy)
+        XCTAssertNil(ShoppingItemSuggestion.category(forExactTitle: "Min egen vara"))
+    }
+
     func testSuggestionCarriesItsCatalogCategory() {
         let milk = ShoppingItemSuggestion.matching("mjölk").first { $0.title == "Mjölk" }
         XCTAssertEqual(milk?.category, .dairy)

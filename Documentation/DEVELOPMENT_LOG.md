@@ -1,5 +1,44 @@
 # Familjen – utvecklingslogg
 
+## 2026-11-28 – CI-fel och korrigering av inköpslistans återkoppling
+
+**CI-resultat**
+- Workflow #950 på commit `71d7396b3b83f49e71f491bbccff67540eaf7901` misslyckades i både simulatorns testjobb och unsigned iPhone-bygget.
+- Båda jobben pekade på samma SwiftUI-kompileringsfel i `Sources/ShoppingListView.swift`: `.accessibilityLiveRegion(.polite)` stöds inte av projektets aktuella SDK/API-yta (`some View` saknar medlemmen och `.polite` kunde därför inte typbestämmas).
+- XCTest hann inte köras; simulatorns testjobb stoppades när appmålet inte kompilerade. IPA-paketering hoppades över.
+
+**Korrigering**
+- Tog bort endast den modifierare som inte stöds. Den synliga återkopplingen via `Label` är kvar.
+- Berörd källfil: `Sources/ShoppingListView.swift`.
+- Korrigeringscommit: `5991750de1d807b7580d2ba643213c5299db4b26`.
+
+**Verifiering**
+- Korrigeringen är incheckad på `feature/ux-navigation-shopping-v2`.
+- Ny CI efter korrigeringscommit inväntas; inget nytt testresultat eller IPA finns ännu.
+- Fysisk iPhone-testning återstår.
+- CI #948 och #949 avbröts av senare pushes; CI #950 är ett faktiskt misslyckande och räknas inte som godkänt.
+
+
+## 2026-11-28 – granskning av födelsedagarnas presentlistor
+
+**Granskning**
+- Presentlistan är redan implementerad i `Sources/BirthdayGiftListView.swift` och nås från födelsedagsöversikten i `Sources/FamilyBirthdaysView.swift`.
+- `GiftIdea` är kopplad till både `memberID` och `birthdayItemID`, vilket håller listan separat från den vanliga inköpslistan.
+- Lagringslagret har add/update/delete med återställning om skrivning misslyckas.
+- Regressionstester finns för persistens, uppdatering, radering samt avvisning av tomma titlar och poster som inte är födelsedagar.
+
+**Dokumentation**
+- Rättade tre inaktuella roadmap-punkter från ej påbörjade till implementerade.
+- Fysisk iPhone-verifiering står uttryckligen kvar som återstående arbete.
+- Ingen produktionskod ändrades i denna granskning.
+
+**Verifiering och begränsningar**
+- Källkod och testfall granskade på `feature/ux-navigation-shopping-v2`.
+- Testerna har inte körts på nytt i denna dokumentationsändring.
+- CI #948 för dubblettåterkopplingen är fortfarande pending; den är inte ett godkänt resultat.
+- Ingen fysisk iPhone-testning genomförd.
+
+
 > Levande arbetslogg för beslut, implementation, buggar, testresultat och kvarstående risker. Uppdateras i samma utvecklingsgren som koden. Datum anges enligt svensk tid.
 
 ## 2026-11-22 – regressionstester för återkommande kalenderhändelser
@@ -1117,3 +1156,55 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - CI körs på grenen efter att push-triggern lagts till; verifiering av den slutliga commiten inväntas.
 - Interaktionerna är inte fysiskt verifierade på iPhone i denna arbetsinsats; särskilt långtryck/context menu, listscroll och månadsväljaren behöver kontrolleras på enheten.
 - Arbetsgren: `feature/calendar-event-details`.
+
+
+## 2026-11-28 – svensk kalenderstandard och smartare kategorisering i inköpslistan
+- Startade ett nytt UX-arbetsspår från aktuell `feature/calendar-event-details` eftersom den äldre `feature/ux-navigation-shopping` låg 22 commits efter basen. Befintliga separata feature-grenar och PR #11 lämnades orörda.
+- Samlade svensk kalenderkonfiguration i `SwedishCalendar`: svensk locale, måndag som veckans första dag och minst fyra dagar i första veckan enligt ISO 8601. Kalenderns månadsrutnät, datumgruppering och veckonummer använder nu samma kalenderkonfiguration i stället för att blanda `Calendar.current` och en separat ISO-kalender.
+- Lade till enhetstester för svensk locale, måndagsstart och veckonummer runt årsskiftet.
+- Förbättrade inköpslistans snabbinmatning: när användaren skriver ett exakt produktnamn ur katalogen och trycker Lägg till/Retur används produktens katalogkategori automatiskt. Egna varor och icke-exakta träffar behåller den kategori användaren valt.
+- Lade till regressionstest för automatisk kategorisering med svenska diakritiska tecken och skiftlägesokänslighet.
+- Översiktsknappens befintliga återställning av dashboardens navigation-ID verifierades i källkoden och lämnades oförändrad.
+- Berörda filer: `Sources/Domain/SwedishCalendar.swift`, `Sources/FamilyCalendarView.swift`, `Tests/SwedishCalendarTests.swift`, `Sources/Domain/ShoppingModels.swift`, `Sources/Data/ShoppingListViewModel.swift`, `Tests/ShoppingItemSuggestionTests.swift`, `Documentation/DEVELOPMENT_LOG.md`, `Documentation/ROADMAP.md`.
+- Verifiering: ändringarna är incheckade på `feature/ux-navigation-shopping-v2`. Källkod och testfall är kontrollerade via GitHub. Ingen lokal Xcode/iOS SDK finns i miljön; CI har ännu inte körts för denna gren. Fysisk iPhone-verifiering av navigation, kalendergester och shoppingflöde återstår. Ingen IPA och ingen merge.
+
+## 2026-11-28 – inköpslistan: skydd mot aktiva dubbletter
+
+**Ändringar**
+- Samma svenska normalisering av skiftläge, diakritik och skiljetecken används nu även för dubblettkontroll.
+- Datalagret avvisar en ny aktiv rad om samma normaliserade produkt redan finns aktiv, oavsett om den läggs till via sökförslag, favorit eller snabbinmatning.
+- En handlad vara blockerar inte ett nytt inköpstillfälle; produkten kan läggas till igen efter att den tidigare raden markerats som handlad.
+- Favoritsektionen döljer produkter som redan finns bland aktiva varor.
+- Lade till regressionstest för normaliserade dubbletter och återköp efter att varan markerats som handlad.
+
+**Berörda filer**
+- Sources/Domain/ShoppingModels.swift
+- Sources/Data/LocalFamilyStore.swift
+- Sources/Data/ShoppingListViewModel.swift
+- Tests/LocalFamilyStoreTests.swift
+- Documentation/DEVELOPMENT_LOG.md
+
+**Verifiering**
+- Ny CI-körning krävs för den här ändringen. Fysisk iPhone-verifiering återstår.
+- Föregående commit beeb830a24d56f98e04e2297d976fe54cfbe8cdd har godkänd CI-körning #938: XCTest, simulatorbygge och osignerat iPhone-bygge passerade.
+- Ingen merge och ingen signerad distribution.
+
+## 2026-11-28 – tydlig återkoppling vid dubblett i inköpslistan
+
+**Ändringar**
+- View modellen kontrollerar nu aktiva varor innan snabbinmatning och val av katalogförslag.
+- Vid dubblett visas ett kort, tillgängligt informationsmeddelande och inmatningstexten bevaras så att användaren kan ändra den.
+- Meddelandet rensas när användaren börjar redigera texten eller när en ny vara läggs till.
+- Datalagrets befintliga dubblettskydd behålls som sista skyddsnivå.
+
+**Berörda filer**
+- Sources/Data/ShoppingListViewModel.swift
+- Sources/ShoppingListView.swift
+- Documentation/DEVELOPMENT_LOG.md
+- Documentation/ROADMAP.md
+
+**Verifiering**
+- Ändringen är incheckad på feature/ux-navigation-shopping-v2; ny CI-körning krävs.
+- Fysisk iPhone-verifiering av återkoppling, tangentbord och snabbinmatning återstår.
+- Föregående commit e9532534babcace44e78d57431d8631db63d6f1b passerade CI #944: XCTest, simulatorbygge, unsigned iPhone-bygge och IPA-paketering.
+- Ingen merge eller signerad distribution.

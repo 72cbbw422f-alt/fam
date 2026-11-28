@@ -854,6 +854,12 @@ struct ShoppingItemSuggestion: Identifiable, Equatable {
             .joined(separator: " ")
     }
 
+    static func category(forExactTitle title: String) -> ShoppingCategory? {
+        let cleaned = normalizedSearchText(title)
+        guard !cleaned.isEmpty else { return nil }
+        return catalog.first { normalizedSearchText($0.title) == cleaned }?.category
+    }
+
     static func matching(_ query: String, excluding existingTitles: [String] = []) -> [ShoppingItemSuggestion] {
         let cleaned = normalizedSearchText(query)
         guard cleaned.count >= 2 else { return [] }

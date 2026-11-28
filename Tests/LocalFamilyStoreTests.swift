@@ -1599,4 +1599,47 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(nextParts.minute, 30)
     }
 
+
+    func testMonthlyRecurrenceReturnsToAnchorWallTimeAfterSpringDSTGap() throws {
+        let timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 1, day: 29, hour: 2, minute: 30
+        )))
+        let queryDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 3, day: 29, hour: 0, minute: 0
+        )))
+        let normalizedDSTOccurrence = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 3, day: 29, hour: 2, minute: 30
+        )))
+        let normalizedParts = calendar.dateComponents([.hour, .minute], from: normalizedDSTOccurrence)
+        XCTAssertEqual(normalizedParts.hour, 3)
+        XCTAssertEqual(normalizedParts.minute, 30)
+
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Månadsrutin", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .monthly
+        )
+        let exception = FamilyOccurrenceException(
+            seriesID: series.id, occurrenceDate: normalizedDSTOccurrence
+        )
+
+        let projected = DashboardViewModel.project(
+            [series], from: queryDate, skipping: [exception], timeZone: timeZone
+        )
+        let nextOccurrence = try XCTUnwrap(projected.first)
+        let nextParts = calendar.dateComponents([.year, .month, .day, .hour, .minute],
+                                                from: nextOccurrence.startsAt)
+
+        XCTAssertEqual(nextParts.year, 2026)
+        XCTAssertEqual(nextParts.month, 4)
+        XCTAssertEqual(nextParts.day, 29)
+        XCTAssertEqual(nextParts.hour, 2)
+        XCTAssertEqual(nextParts.minute, 30)
+    }
+
 }

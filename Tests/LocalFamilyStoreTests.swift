@@ -357,6 +357,25 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertTrue(store.shoppingItems.isEmpty)
     }
 
+    func testShoppingItemsPreventActiveDuplicatesButAllowReaddingCheckedItems() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        store.addShoppingItem("Crème fraiche", category: .dairy)
+        store.addShoppingItem("CREME FRAICHE", category: .other)
+        store.addShoppingItem("Creme-fraiche", category: .dairy)
+        XCTAssertEqual(store.shoppingItems.count, 1)
+        XCTAssertEqual(store.shoppingItems.first?.title, "Crème fraiche")
+
+        let first = try XCTUnwrap(store.shoppingItems.first)
+        store.setShoppingItem(first.id, checked: true)
+        store.addShoppingItem("Creme fraiche", category: .dairy)
+        XCTAssertEqual(store.shoppingItems.count, 2)
+        XCTAssertEqual(store.shoppingItems.filter { !$0.isChecked }.count, 1)
+        XCTAssertEqual(store.shoppingItems.filter { $0.isChecked }.count, 1)
+    }
+
     func testMessagesPersistAndConversationReadStateUpdates() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

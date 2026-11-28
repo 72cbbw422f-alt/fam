@@ -296,3 +296,45 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Re-run simulator tests and unsigned iPhone build after Advent date correction
 - [ ] Physical-device scroll verification remains outstanding; successful compilation does not prove gesture behavior
 - [ ] Review seasonal illustrations and birthday workflow on device before distributing the next IPA
+
+
+---
+
+## Status reconciliation – 2026-11-29
+
+This section supersedes older status notes above where they conflict with the current feature branches and CI evidence. A checked box means the implementation exists in a feature branch; it does not by itself mean that the branch has been integrated into the beta or verified on a physical iPhone.
+
+### Implemented in open feature branches
+
+- [x] Weekly and monthly recurring calendar events, including single-occurrence/whole-series editing and occurrence exceptions: PR #11, branch `feature/calendar-reminder-sync`.
+- [x] Reminder rescheduling after calendar occurrence edits, skips/cancellations, deletion and successful health/calendar mutations.
+- [x] Reminder reconciliation on app launch, foreground activation and system time-zone changes.
+- [x] Swedish locale and ISO week conventions, with New Year boundary tests: PR #12, branch `feature/ux-navigation-shopping-v2`.
+- [x] Shopping quick-add category inference, duplicate prevention, duplicate feedback and re-adding purchased items: PR #12.
+- [x] Member-owned health-data cleanup on profile deletion, preserving unrelated family history and rolling back in-memory state on persistence failure: PR #9, branch `feature/health-member-data-cleanup`.
+
+### Verification status at reconciliation
+
+| Work | Latest relevant CI evidence | Status |
+|---|---|---|
+| PR #9 health cleanup | Run #966 passed on source/test commit `619518d`; run #967 on latest documentation head is running | Implementation test/build passed on earlier code commit; latest head not yet fully verified |
+| PR #11 reminder sync | Run #958 passed on earlier head; run #968 for new safety tests is running | New tests not yet verified by CI |
+| PR #12 Swedish calendar and shopping | Run #953 passed on current head `06c1815` | CI verified |
+| PR #2 health foundation | Run #45006223243 passed on older commit; latest branch head has no confirmed fresh CI result | Earlier implementation verified; later changes need fresh CI |
+
+All four PRs remain open Draft pull requests and have not been merged. They target different integration bases; do not merge them as a batch or assume they are already part of the local-first beta.
+
+### Remaining quality and integration work
+
+- [ ] Wait for and record the final results of PR #9 CI run #967 and PR #11 CI run #968. A running or queued workflow is not a pass.
+- [ ] Obtain fresh CI for PR #2's current head before considering integration.
+- [ ] Review and integrate feature branches in a deliberate dependency order, preserving separate scopes and resolving target-branch drift before any merge.
+- [ ] Decide whether recurring events that are moved to exactly the same timestamp may coexist; if so, add regression coverage for reminder candidate enumeration.
+- [ ] Physical iPhone verification: recurring occurrence editing, calendar navigation/scrolling, notification permission transitions, delivery, restart/foreground/time-zone reconciliation, health cleanup and shopping interactions.
+- [ ] Confirm signed distribution setup before treating any IPA as installable release material. CI unsigned IPA packaging is not a signed release.
+- [ ] Keep CloudKit, cross-device family sharing, account identity and automatic 1177/pharmacy integrations out of the local-first beta until separately designed and approved.
+
+### Current product boundary
+
+The beta remains local-first: each device owns independent family data. There is no authenticated multi-user access control or cross-device synchronization. Health visibility filtering is a presentation rule, not a security boundary on a shared unlocked phone.
+

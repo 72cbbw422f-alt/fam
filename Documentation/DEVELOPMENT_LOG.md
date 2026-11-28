@@ -1186,3 +1186,14 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Tests/HealthStoreTests.swift`.
 - Commit: `61a6c9fa936ca567468a00027d583c854597ed3c` på `feature/health-member-data-cleanup`.
 - Testet är tillagt men väntar på CI-verifiering. Ingen produktionslogik ändrad och ingen merge utförd.
+
+
+## 2026-11-29 – korrigera Swift-nyckelvägar i rollback-regressionstestet
+
+- CI-körning #965 på commit `05127eeb3717e57c924cf8bc17558cdacddf89fc` visade att simulatorns testkompilering stoppade på åtta felaktigt escapade nyckelvägar i rollback-testet: `map(\\\\.id)`.
+- Rättade de åtta uttrycken till giltig Swift-syntax `map(\\.id)`. Ingen produktionskod eller notislogik ändrades.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `619518da92b32d49bd2bf4983ca115b9f6221ac4` på `feature/health-member-data-cleanup`.
+- Ny CI-körning för denna commit inväntas; testresultat är ännu inte verifierat. Den tidigare CI-körningens osignerade iPhone-build och IPA-paketering passerade, men testjobbet misslyckades vid kompilering.
+- Notisgranskning: recept- och medlemsborttagning uppdaterar gemensam notisschemaläggning efter repository-operationen. Vid misslyckad persistens återställs repository-data innan FamilyStore uppdaterar och schemalägger igen. Fysisk leverans av notiser är fortsatt ej verifierad.
+- Ingen merge och ingen signerad distribution.

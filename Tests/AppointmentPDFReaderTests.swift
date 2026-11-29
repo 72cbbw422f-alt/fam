@@ -19,8 +19,8 @@ final class AppointmentPDFReaderTests: XCTestCase {
             _ = try await AppointmentPDFReader.read(data: Data("not a pdf".utf8), familyMembers: [])
             XCTFail("Expected invalid PDF error")
         } catch let error as AppointmentPDFReader.ReaderError {
-            if case .invalidPDF = error { } else { XCTFail("Unexpected error: \\(error)") }
-        } catch { XCTFail("Unexpected error: \\(error)") }
+            if case .invalidPDF = error { } else { XCTFail("Unexpected error: \(error)") }
+        } catch { XCTFail("Unexpected error: \(error)") }
     }
 
     func testRejectsPDFWithMoreThanTwentyPages() async {
@@ -29,8 +29,8 @@ final class AppointmentPDFReaderTests: XCTestCase {
             _ = try await AppointmentPDFReader.read(data: pdf, familyMembers: [])
             XCTFail("Expected page limit error")
         } catch let error as AppointmentPDFReader.ReaderError {
-            if case .tooManyPages = error { } else { XCTFail("Unexpected error: \\(error)") }
-        } catch { XCTFail("Unexpected error: \\(error)") }
+            if case .tooManyPages = error { } else { XCTFail("Unexpected error: \(error)") }
+        } catch { XCTFail("Unexpected error: \(error)") }
     }
 
     func testRejectsPDFWithoutReadableText() async {
@@ -39,8 +39,8 @@ final class AppointmentPDFReaderTests: XCTestCase {
             _ = try await AppointmentPDFReader.read(data: pdf, familyMembers: [])
             XCTFail("Expected no readable text error")
         } catch let error as AppointmentPDFReader.ReaderError {
-            if case .noReadableText = error { } else { XCTFail("Unexpected error: \\(error)") }
-        } catch { XCTFail("Unexpected error: \\(error)") }
+            if case .noReadableText = error { } else { XCTFail("Unexpected error: \(error)") }
+        } catch { XCTFail("Unexpected error: \(error)") }
     }
 
     private func makePDF(pageCount: Int = 1, text: String?) -> Data {

@@ -50,8 +50,8 @@ protocol LocalReminderNotificationCenter {
 struct SystemLocalReminderNotificationCenter: LocalReminderNotificationCenter {
     private let center: UNUserNotificationCenter
 
-    init(center: UNUserNotificationCenter = .current()) {
-        self.center = center
+    init() {
+        self.center = .current()
     }
 
     func pendingIdentifiers() async -> [String] {

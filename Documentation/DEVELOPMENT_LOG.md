@@ -1604,3 +1604,21 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Uppföljning: flyttade skapandet av standardadaptern in i den MainActor-isolerade schemaläggarmetoden för att undvika actor-isolerad initiering i ett default-argument (`c742f9988bf24d123b517fb18caa56d6fcc59fd5`).
 - Förstärkte feltestet så att första notistillägget misslyckas medan nästa lyckas. Testet ska visa att en lyckad ny notis kan läggas till utan att gamla hanterade notiser rensas när någon annan add-operation fallerar (`0b3ca32139529f74013e7aa339e13cc5a3da7b80`).
 - Säkrade även att systemadaptern hämtar `UNUserNotificationCenter.current()` i sin MainActor-isolerade initializer, inte i ett default-argument (`7a7261f57db048eaf0dea4b7be28981db7aafb0f`).
+
+## 2026-11-29 – CI-verifiering och testbar notisbehörighet
+
+- CI-run #46245870563 på commit `b76bdc511f87505a6a397394e77e98df82a8da73` passerade:
+  - XCTest: 142 tester, 0 fel.
+  - iOS Simulator-bygge: godkänt.
+  - Unsigned iPhone-bygge, IPA-paketering och artefaktuppladdning: godkänt.
+  - Artefakt: `Familjen-unsigned-IPA`, 2 793 285 byte, tillgänglig till 2026-12-13.
+- Nästa kvalitetssteg: flyttade notisbehörighetens läsning och begäran bakom `LocalReminderNotificationCenter`. `FamilySettingsView` använder nu schemaläggarens behörighetsadapter i stället för att läsa `UNUserNotificationCenter` direkt.
+- Lade till tester för auktoriserad, provisorisk och ephemeral behörighet, nekad/ej begärd behörighet, injicerad statusläsning och behörighetsbegäran.
+- Berörda filer: `Sources/LocalReminderScheduler.swift`, `Sources/FamilySettingsView.swift`, `Tests/LocalReminderSchedulerTests.swift`, `Documentation/DEVELOPMENT_LOG.md`.
+- Commits för behörighetsarbetet:
+  - `18f1537b19332cdb02f6549b41e7a2281274437d` – behörighetsmetoder i adaptern.
+  - `6727b721b4a0d9d651ffdf47f47a94b3d7ee5ff4` – första kopplingen i inställningsvyn.
+  - `04005c14d49e69c358ce36ca70ae0d471190b507` – behörighetstester och fake.
+  - `6b3928eec70cc898b5ce4605cdb9e49afac94c60` och `5c4c3573359238b595ad4ab069f099e0a16ff375` – slutlig förenkling av behörighetsgrenarna.
+- Verifiering av behörighetsändringarna: CI körs separat på senaste branch-head och måste passera innan denna del markeras som verifierad. Run #46245870563 gäller den föregående headen och verifierar inte de nya behörighetsändringarna.
+- Ingen merge, ingen signerad IPA och ingen fysisk enhetstestning.

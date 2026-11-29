@@ -81,7 +81,7 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 
 #### P2 – minska manuellt arbete och förbättra iOS-åtkomst
 - [ ] Bygg vidare på befintlig OCR till ett importflöde: bild/PDF → extraherat förslag på titel, datum, tid och plats → användaren granskar → väljer familjemedlem → sparar.
-- [x] Implementera grund för WidgetKit-kalenderwidget i separat extension med App Group-snapshot, tre storlekar och tester (CI-verifiering inväntas; fysisk enhetstestning kräver signerad build).
+- [x] Implementera grund för WidgetKit-kalenderwidget i separat extension med App Group-snapshot, tre storlekar och tester (CI verifierad i körning #1035 och #1036; fysisk enhetstestning kräver signerad build).
 - [ ] Lägg till snabbregistrering av händelser med rimliga standardvärden och så få tryck som möjligt.
 - [ ] Undersök prenumeration/import av externa kalendrar (t.ex. iCal/ICS) med tydlig källa och utan att blanda ihop importerade poster med Familjens egna.
 
@@ -104,7 +104,6 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 
 **Status:** Produktgranskning dokumenterad. Detta är en prioriterad plan, inte ett påstående om att dessa funktioner redan är implementerade.
 
-
 ## Kvalitetsförbättring: synlig status för lokal lagring (2026-11-17)
 - [x] Fånga fel när snapshot-katalogen inte kan skapas eller JSON inte kan skrivas.
 - [x] Exponera lagringsfel genom repository och FamilyStore.
@@ -112,7 +111,6 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Lägg till regressionstest som säkerställer att ett skrivfel exponeras och att befintlig blockeringsfil inte skrivs över.
 - [ ] Verifiera FAM-018 i CI på aktuell commit.
 - **Viktig begränsning:** vid skrivfel behålls ändringen i minnet och användaren varnas; full rollback av den aktuella mutationen ingår inte ännu.
-
 
 ## Kvalitetsrunda: transaktionella kalenderändringar (2026-11-17)
 - [x] Återställ kalenderlistan om skapande eller uppdatering inte kan skrivas till lokal snapshot (FAM-021; CI inväntas).
@@ -140,17 +138,13 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Säkerställ att andra appars notiser inte påverkas av Familjens rensning (regressionstest tillagt; CI inväntas).
 - [x] Rensa borttagna familjemedlemmar ur aktiva personfilter så kalendern inte fastnar i ett föråldrat filterläge (FAM-020; CI inväntas).
 
-
 ## Designriktning: praktisk förädling av befintligt gränssnitt (2026-11-18)
-
 **Beslut:** Behåll Familjens nuvarande visuella identitet och övergripande design. Referensutkastet används som inspiration för tydlighet, informationshierarki och innehållstäthet – inte som en ny färg- eller designspecifikation.
-
 ### Ska bevaras
 - Nuvarande färgpalett: paper/varm ljus bas, navy, champagne/sand och befintliga dämpade accentfärger.
 - Befintlig typografisk karaktär, former, kort, ikoner och Scandinavian Premium / Modern iOS-uttryck.
 - Befintlig navigeringsstruktur och familjens funktionella grund.
 - Ingen generell omdesign eller byte av färger för att efterlikna referensbilden.
-
 ### Ska förbättras
 - Öka läsbarheten med större och tydligare text där informationen är svår att uppfatta.
 - Förbättra hierarkin mellan rubrik, aktivitet, datum/tid, plats, berörda familjemedlemmar och ansvarig.
@@ -158,11 +152,8 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - Ge startsidan en mer komplett och användbar familjeöversikt med relevanta kort och genvägar.
 - Bygg ut flikarna så att Kalender, Hälsa, Födelsedagar och Inköpslista känns som genomarbetade, ändamålsenliga sidor – inte bara filter eller tomma skal.
 - Prioritera verklig nytta, snabb överblick och få tryck framför dekorativa element eller informationstäthet för sin egen skull.
-
 **Designprincip:** Gör den befintliga Familjen tydligare, rikare och mer praktisk. Referensutkastets styrka är hur snabbt man förstår innehållet; den styrkan ska översättas till Familjens befintliga formspråk utan att kopiera dess visuella identitet eller exempeldata.
-
 **Arbetsordning:** Förfina dashboarden först, därefter utveckla respektive flik stegvis. Varje större UI-ändring ska granskas mot befintlig design och testas på iPhone innan nästa område byggs ut.
-
 
 ### Ikoner och aktivitetskategorier – förtydligande (2026-11-18)
 - Behåll befintliga kategorispecifika ikoner; de är en viktig del av snabb igenkänning och ska inte ersättas med generiska symboler.
@@ -170,7 +161,6 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - Behåll nuvarande färgsättning, tonade bakgrunder, rundade former och visuella identitet.
 - Samma kategori ska ha konsekvent ikon och färg i dashboard, kalender, redigerare och övriga relevanta vyer.
 - Förändringen ska vara subtil och praktisk, inte en ny ikonstil.
-
 
 ## Dashboard: närmaste dagarna (2026-11-18)
 - [x] Lägg till en tydlig översikt över dagens och morgondagens aktiviteter på startsidan.
@@ -189,41 +179,30 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Verifiera båda vyerna med aktuell CI-körning och på fysisk iPhone.
 - **Begränsning:** ålder visas inte eftersom familjeprofilen inte har ett separat födelseårsfält. Hälsovyn visar kalenderanteckningar, inte journaldata.
 
-
 ## Dashboard: undvik upprepade aktiviteter (2026-11-18)
 - [x] Låt översikten "Idag" och "Imorgon" vara den primära platsen för aktiviteter under de närmaste två dagarna.
 - [x] Börja listorna "Kommande tider" och "Kommande händelser" först dagen efter imorgon.
 - [x] Undvik att födelsedagskortet upprepar en födelsedag som redan syns i närtidsöversikten.
-- **Design:** behåll separata listor för vårdbesök/bokade tider och övriga händelser, med befintliga kategorier och ikoner.
-
 
 ## Hälsa: samlat kalenderfilter (2026-11-18)
 - [x] Låt kalenderläget **Hälsa** visa vårdbesök, tandläkarbesök och medicinposter tillsammans.
 - [x] Behåll separata filter för respektive kategori när användaren vill avgränsa listan.
 - [x] Förtydliga tomläget så det beskriver hela hälsovyn.
-- **Design:** återanvänd kalenderns befintliga filterchips, kategoriikoner och färger.
 
 ## Nästa förbättringar efter första familjetestet (2026-11-18)
-
 ### Startsida
 - [x] Visa två profiler i familjeraden på startsidan för den första användningen med Niklas och Villemo.
-
 ### Inköpslista
 - [x] Ta bort en vara från den aktiva listan direkt när den bockas av.
 - [x] Lägg till tydlig återkoppling när en vara är avklarad och visa varans namn i listan.
 - [ ] När familjedelning/synk finns: skapa notis till den andra familjemedlemmen när en ny vara läggs till. I local-first-betan är listan enhetslokal, så en annan telefon kan ännu inte se ändringen eller få en notis.
-
 ### Kalender
 - [x] Förbättra överblicken med tydlig datumgruppering, antal aktiviteter per dag och särskilda rubriker för idag och imorgon.
 - [x] Behåll redigering av befintliga händelser: tryck på en aktivitet i kalenderlistan för att öppna redigeraren; återkommande händelser frågar om ändringen gäller ett tillfälle eller hela serien.
 - [x] Gör redigeringsmöjligheten tydligare med pennsymbol och tillgänglighetstext på kalenderposterna.
-
 ### Familjeprofiler
 - [x] Låt användaren välja profilikon per familjemedlem och visa valet på startsidan, i kalenderfilter och i profilhanteringen; äldre profiler får en standardikon.
-
 **Teknisk ordning:** Förbättra först kalenderns läsbarhet och redigeringsflöde. Därefter byggs profilernas ikonval med bakåtkompatibel lokal lagring. Notiser för nya inköpsvaror mellan två telefoner väntar på gemensam datalagring och notifieringslösning; skapa inte skenbar delning i local-first-betan.
-
-
 
 ## Genomförd förbättringsrunda (2026-11-18)
 - [x] Kalendern grupperar aktiviteter per datum och visar antal per dag.
@@ -234,7 +213,6 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Kör full CI och verifiera både simulatorbygge och unsigned iPhone-IPA på den samlade ändringen.
 - [ ] Slutlig visuell och funktionell genomgång på fysisk iPhone.
 
-
 ## Inställningar (2026-11-18)
 - [x] Samlad inställningssida under Mer.
 - [x] Aktivera/inaktivera lokala kalenderpåminnelser med faktisk behörighetsbegäran och schemaläggning.
@@ -243,38 +221,30 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Visa tydligt att lagringen är lokal och att synkronisering mellan telefoner ännu inte är aktiverad.
 - [ ] Utöka inställningarna först när fler verkliga appomfattande val finns att styra; undvik reglage utan faktisk funktion.
 
-
 ## Första praktiska iPhone-testet – återkoppling (2026-11-18)
-
 ### Bekräftat fungerande på fysisk iPhone
 - [x] Lokala kalenderpåminnelser fungerar.
 - [x] Familjeprofiler kan redigeras och tas bort.
 - [x] Avbockade inköpsvaror försvinner från den aktiva listan.
 - [ ] Inställningarna återstår att testas av användaren.
-
 ### Startsida och varumärke
-- [ ] Ta bort eller omarbeta den lilla versala undertiteln vid logotypen (”VÅR GEMENSAMMA PLANERING”); ge rubrikområdet ett renare uttryck.
+- [ ] Ta bort eller omarbeta den lilla versala undertiteln vid logotypen ("VÅR GEMENSAMMA PLANERING"); ge rubrikområdet ett renare uttryck.
 - [ ] Ta fram en egen Familjen-appikon som passar den befintliga Scandinavian Premium-identiteten.
 - [ ] Ge inköpslistekortet på startsidan en tydligare visuell avgränsning så det inte flyter ihop med övriga kort.
-
 ### Kalender – ny översikt och interaktion
 - [x] Komplettera datumgrupperad lista med en tydlig kalenderlik månadsöversikt, veckonummer och markeringar på dagar som har aktiviteter (implementation finns; fysisk iPhone-verifiering återstår).
 - [x] Tryck på en aktivitet öppnar en separat informationsvy med datum, tid, plats, anteckningar, berörda personer, ansvarig, påminnelser och återkomst – inte direkt redigeraren (fysisk iPhone-verifiering återstår).
 - [x] Kontextmeny på en aktivitet erbjuder Redigera och Radera; svepåtgärd för radering finns också (fysisk iPhone-verifiering återstår).
 - [ ] Förstärk kategoriernas ikoner och kontrast utan att byta bort den befintliga kategoriidentiteten.
-
 ### Födelsedagar – presentlistor
 - [ ] Från en persons födelsedag ska det gå att öppna en personlig presentlista.
 - [ ] Stöd för att lägga till, ändra och ta bort presentidéer samt markera en idé som ordnad.
 - [ ] Presentlistan ska vara kopplad till rätt person och rätt födelsedag, inte blandas ihop med den vanliga inköpslistan.
-
 ### Hälsa – tydligare omfattning
 - [ ] Ompröva Hälsa-vyns nytta utifrån första testet; prioritera tydlig överblick över vårdbesök och tandläkartider.
 - [ ] Definiera vad en medicinpost betyder innan medicinfunktion byggs ut. Nuvarande poster är kalenderhändelser, inte doseringsschema, läkemedelslista eller medicinpåminnelser för intag.
 - **Säkerhetsprincip:** bygg inte en läkemedelsfunktion som kan uppfattas som doseringsstöd förrän datamodell, ansvar och påminnelsebeteende är tydligt specificerade.
-
 **Arbetsordning:** invänta användarens test av Inställningar. Därefter görs en samlad designrunda för startsida och kalender, följt av presentlistor. Behåll befintlig färgpalett, typografi och kortstil; förbättra tydlighet och användbarhet snarare än att göra en generell omdesign.
-
 
 ## November 2026 polish pass
 - [x] Birthday tab opens a birthday-focused editor with a clear person prompt, date-only picker and yearly recurrence preselected
@@ -287,7 +257,6 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Review seasonal hero artwork and spacing on physical iPhone
 - [ ] Verify birthday creation, annual recurrence, member assignment and gift-list navigation on device
 - [ ] Run a fresh simulator test suite and unsigned iPhone build after this polish pass
-
 
 ### Follow-up validation — 18 November 2026
 - [x] Birthday-specific form simplification: person-only selection, annual recurrence default, date-only input, no location/notes/activity reminders

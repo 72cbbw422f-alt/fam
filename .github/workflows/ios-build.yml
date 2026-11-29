@@ -143,6 +143,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Familjen-v${{ github.run_number }}-build${{ github.run_number }}-unsigned-IPA
-          path: ${{ env.IPA_FILE }}
+          path: Familjen-v*.ipa
           if-no-files-found: error
           retention-days: 14

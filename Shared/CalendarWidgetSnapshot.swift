@@ -11,7 +11,13 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
 
     static func make(familyName: String?, members: [FamilyMember], items: [FamilyItem],
                      now: Date = .now) -> CalendarWidgetSnapshot {
-        let memberNames = Dictionary(uniqueKeysWithValues: members.map { ($0.id, $0.displayName) })
+        // Be defensive against duplicate member records in imported or legacy data.
+        // Keep the first display name instead of trapping during widget publication.
+        let memberNames = members.reduce(into: [UUID: String]()) { result, member in
+            if result[member.id] == nil {
+                result[member.id] = member.displayName
+            }
+        }
         let projected = items
             .filter {
                 [.birthday, .event, .school, .activity, .trip, .celebration, .family, .work].contains($0.kind)

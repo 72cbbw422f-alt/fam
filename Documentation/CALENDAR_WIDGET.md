@@ -20,5 +20,7 @@
 
 ## Verification status
 - Unit tests cover sorting, family-member labels, shopping/past-event exclusion, family-wide versus unassigned events, and JSON round-trip.
-- CI build and simulator tests are required before this feature can be called verified.
+- XcodeGen project generation and unsigned physical-device build/package passed in workflow run 1031.
+- Simulator test launch in run 1031 exposed missing CFBundleVersion metadata in the extension placeholder; the widget Info.plist now explicitly defines CFBundleVersion and CFBundleShortVersionString. Run 1032 is validating this correction.
+- CI test and simulator build must pass before this feature can be called verified.
 - Physical-device widget installation and App Group entitlement behavior require a signed build and remain outstanding until signing credentials are available.

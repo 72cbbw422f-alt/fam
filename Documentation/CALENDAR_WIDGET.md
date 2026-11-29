@@ -19,8 +19,11 @@
 - Large: up to seven upcoming events.
 
 ## Verification status
-- Unit tests cover sorting, family-member labels, shopping/past-event exclusion, family-wide versus unassigned events, and JSON round-trip.
+- Unit tests cover sorting, family-member labels, shopping/past-event exclusion, family-wide versus unassigned events, duplicate member IDs, and JSON round-trip.
 - Workflow run 1034: XcodeGen generation and unsigned physical-device build/package passed. Simulator test compilation reached app and widget code, but simulator installation failed because the extension placeholder still lacked a bundle version.
 - Commit 9069981 replaces the generated-plist CFBundleVersion overrides with Xcode's standard CURRENT_PROJECT_VERSION and MARKETING_VERSION build settings, applied to both the app and widget extension.
 - Workflow runs #1035 and #1036 both passed: unit tests, iOS Simulator build, unsigned iPhone build, IPA packaging and artifact upload. The standard CURRENT_PROJECT_VERSION and MARKETING_VERSION settings resolved the extension placeholder metadata failure.
+- Workflow run #1045 passed after the seasonal hero and app Info.plist URL-scheme configuration changes: XcodeGen generation, unit tests, simulator build, unsigned iPhone build, IPA packaging and artifact upload.
+- Widget deep links use the `familjen://calendar` URL scheme, registered in the app Info.plist and handled by the calendar tab shell.
+- Snapshot member-name mapping keeps the first record when duplicate member IDs occur, avoiding a dictionary-construction crash.
 - Physical-device widget installation and App Group entitlement behavior require a signed build and remain outstanding until signing credentials are available.

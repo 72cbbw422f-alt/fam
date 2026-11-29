@@ -41,6 +41,8 @@ private enum ManagedReminderCandidate {
 protocol LocalReminderNotificationCenter {
     func pendingIdentifiers() async -> [String]
     func deliveredIdentifiers() async -> [String]
+    func requestAuthorization() async throws -> Bool
+    func authorizationStatus() async -> UNAuthorizationStatus
     func add(_ request: UNNotificationRequest) async throws
     func removePending(withIdentifiers identifiers: [String])
     func removeDelivered(withIdentifiers identifiers: [String])
@@ -66,6 +68,14 @@ struct SystemLocalReminderNotificationCenter: LocalReminderNotificationCenter {
         }
     }
 
+    func requestAuthorization() async throws -> Bool {
+        try await center.requestAuthorization(options: [.alert, .sound, .badge])
+    }
+
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        await center.notificationSettings().authorizationStatus
+    }
+
     func add(_ request: UNNotificationRequest) async throws {
         try await center.add(request)
     }
@@ -89,10 +99,31 @@ enum LocalReminderScheduler {
     private static let defaultOffsets = [24 * 60 * 60, 60 * 60]
     private static var operationTask: Task<Void, Never>?
 
-    static func requestPermission() async -> Bool {
+    static func requestPermission(
+        notificationCenter: (any LocalReminderNotificationCenter)? = nil
+    ) async -> Bool {
+        let adapter = notificationCenter ?? SystemLocalReminderNotificationCenter()
         do {
-            return try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            return try await adapter.requestAuthorization()
         } catch {
+            return false
+        }
+    }
+
+    static func authorizationStatus(
+        notificationCenter: (any LocalReminderNotificationCenter)? = nil
+    ) async -> UNAuthorizationStatus {
+        let adapter = notificationCenter ?? SystemLocalReminderNotificationCenter()
+        return await adapter.authorizationStatus()
+    }
+
+    static func isAuthorizationGranted(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        case .denied, .notDetermined:
+            return false
+        @unknown default:
             return false
         }
     }

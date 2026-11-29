@@ -1622,3 +1622,14 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
   - `6b3928eec70cc898b5ce4605cdb9e49afac94c60` och `5c4c3573359238b595ad4ab069f099e0a16ff375` – slutlig förenkling av behörighetsgrenarna.
 - Verifiering av behörighetsändringarna: CI körs separat på senaste branch-head och måste passera innan denna del markeras som verifierad. Run #46245870563 gäller den föregående headen och verifierar inte de nya behörighetsändringarna.
 - Ingen merge, ingen signerad IPA och ingen fysisk enhetstestning.
+
+
+## 2026-11-29 – verifiera notisbehörighet på aktuell branch-head
+
+- CI-run [#46249203338](https://github.com/72cbbw422f-alt/fam/actions/runs/46249203338) verifierade exakt commit `cd7cd9e9efc5ca76b057f0d4d496f7953d4990e3` på `feature/calendar-reminder-sync`.
+- XCTest: 146 tester, 0 fel. Simulatorns test- och build-steg passerade.
+- Unsigned iPhone-bygge, IPA-paketering och artefaktuppladdning passerade.
+- Artefakt: `Familjen-unsigned-IPA`, 2 798 200 byte, SHA-256 `1c15d6c725217b3b13357256fda2e8a5cd9d40a4ead23fe20b0db30b310fec5e`, tillgänglig till 2026-12-13.
+- Denna körning verifierar även behörighetsadaptern och de nya testerna som inte ingick i den tidigare körningen med 142 tester.
+- Ingen fysisk iPhone-testning av notisleverans eller verkliga behörighetsövergångar har genomförts. IPA:n är osignerad och inte en distributionsklar release.
+- PR #11 förblir Draft och omörglad. Ingen produktionsgren har ändrats.

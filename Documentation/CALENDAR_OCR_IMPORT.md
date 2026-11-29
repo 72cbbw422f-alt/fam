@@ -1,8 +1,10 @@
 # Calendar OCR import
 
 ## Current behavior
-- The calendar editor accepts image selections through the iOS photo picker.
-- Vision recognizes Swedish and English text locally on the device; image data is not uploaded.
+- The calendar editor accepts image selections through the iOS photo picker and PDF files through the system Files importer.
+- Vision recognizes Swedish and English text locally on the device; image/PDF data is not uploaded.
+- PDFs with an embedded text layer use that text directly. Scanned PDFs are rendered page-by-page and passed through Vision OCR.
+- PDF processing is limited to the first eight pages to bound memory and processing time; password-protected or unreadable PDFs produce an error message.
 - Recognized text is retained in the event details so the user can inspect the source.
 - The reader suggests a health-event title, an explicit date and time, and a family member when their name is present.
 - The reader now also recognizes a location when a line is explicitly labeled `Plats`, `Adress`, `Besöksadress`, `Mottagning`, or `Location`.
@@ -15,7 +17,7 @@
 - CI is enabled for `feature/calendar-ocr-import`.
 
 ## Remaining work
-- PDF input is not implemented yet.
+- PDF extraction is implemented but still requires CI build/test verification and real scanned-PDF testing on an iOS device.
 - Location extraction is intentionally conservative and only accepts explicitly labeled lines; unlabelled addresses remain for manual review.
-- Real screenshots from different appointment providers and physical-device OCR quality still need testing.
+- Real screenshots and both text-based/scanned PDFs from different appointment providers, plus physical-device OCR quality, still need testing.
 - The editor remains the review surface; no automatic save or silent field overwrite is permitted.

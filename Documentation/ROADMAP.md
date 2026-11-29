@@ -81,7 +81,7 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 
 #### P2 – minska manuellt arbete och förbättra iOS-åtkomst
 - [ ] Bygg vidare på befintlig OCR till ett importflöde: bild/PDF → extraherat förslag på titel, datum, tid och plats → användaren granskar → väljer familjemedlem → sparar.
-- [x] Implementera grund för WidgetKit-kalenderwidget i separat extension med App Group-snapshot, tre storlekar och tester (CI godkänd i körning #1035 och #1036; fysisk enhetstestning kräver signerad build).
+- [x] Implementera grund för WidgetKit-kalenderwidget i separat extension med App Group-snapshot, tre storlekar och tester (CI #1050, #1051 och #1052 godkända på aktuell utvecklingsgren; fysisk enhetstestning av installation, App Group och deep link kräver signerad build).
 - [ ] Lägg till snabbregistrering av händelser med rimliga standardvärden och så få tryck som möjligt.
 - [ ] Undersök prenumeration/import av externa kalendrar (t.ex. iCal/ICS) med tydlig källa och utan att blanda ihop importerade poster med Familjens egna.
 

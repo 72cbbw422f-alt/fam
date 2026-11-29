@@ -38,6 +38,48 @@ private enum ManagedReminderCandidate {
 }
 
 @MainActor
+protocol LocalReminderNotificationCenter {
+    func pendingIdentifiers() async -> [String]
+    func deliveredIdentifiers() async -> [String]
+    func add(_ request: UNNotificationRequest) async throws
+    func removePending(withIdentifiers identifiers: [String])
+    func removeDelivered(withIdentifiers identifiers: [String])
+}
+
+@MainActor
+struct SystemLocalReminderNotificationCenter: LocalReminderNotificationCenter {
+    private let center: UNUserNotificationCenter
+
+    init(center: UNUserNotificationCenter = .current()) {
+        self.center = center
+    }
+
+    func pendingIdentifiers() async -> [String] {
+        await center.pendingNotificationRequests().map(\.identifier)
+    }
+
+    func deliveredIdentifiers() async -> [String] {
+        await withCheckedContinuation { continuation in
+            center.getDeliveredNotifications { notifications in
+                continuation.resume(returning: notifications.map { $0.request.identifier })
+            }
+        }
+    }
+
+    func add(_ request: UNNotificationRequest) async throws {
+        try await center.add(request)
+    }
+
+    func removePending(withIdentifiers identifiers: [String]) {
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    func removeDelivered(withIdentifiers identifiers: [String]) {
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+    }
+}
+
+@MainActor
 enum LocalReminderScheduler {
     private static let center = UNUserNotificationCenter.current()
     private static let identifierPrefix = "familjen-item-"
@@ -152,25 +194,19 @@ enum LocalReminderScheduler {
         afterSuccessfulAdds
     }
 
-    private static func deliveredRequests() async -> [UNNotification] {
-        await withCheckedContinuation { continuation in
-            center.getDeliveredNotifications { notifications in
-                continuation.resume(returning: notifications)
-            }
-        }
-    }
-
     static func schedule(for items: [FamilyItem],
                          skipping exceptions: [FamilyOccurrenceException] = [],
                          overrides: [FamilyOccurrenceOverride] = [],
                          healthReminders: [HealthReminder] = [],
-                         privateHealthCalendarIDs: Set<UUID>) async {
+                         privateHealthCalendarIDs: Set<UUID>,
+                         notificationCenter: any LocalReminderNotificationCenter = SystemLocalReminderNotificationCenter()) async {
         let previous = operationTask
         let current = Task { @MainActor in
             await previous?.value
             await performSchedule(for: items, skipping: exceptions, overrides: overrides,
                                   healthReminders: healthReminders,
-                                  privateHealthCalendarIDs: privateHealthCalendarIDs)
+                                  privateHealthCalendarIDs: privateHealthCalendarIDs,
+                                  notificationCenter: notificationCenter)
         }
         operationTask = current
         await current.value
@@ -180,10 +216,11 @@ enum LocalReminderScheduler {
                                         skipping exceptions: [FamilyOccurrenceException],
                                         overrides: [FamilyOccurrenceOverride],
                                         healthReminders: [HealthReminder],
-                                        privateHealthCalendarIDs: Set<UUID>) async {
-        let pending = await center.pendingNotificationRequests()
-        let delivered = await deliveredRequests()
-        let existingIDs = pending.map(\.identifier) + delivered.map { $0.request.identifier }
+                                        privateHealthCalendarIDs: Set<UUID>,
+                                        notificationCenter: any LocalReminderNotificationCenter) async {
+        let pendingIDs = await notificationCenter.pendingIdentifiers()
+        let deliveredIDs = await notificationCenter.deliveredIdentifiers()
+        let existingIDs = pendingIDs + deliveredIDs
         let reminderItems = Self.excludingPrivateHealthItems(
             items, privateHealthCalendarIDs: privateHealthCalendarIDs
         )
@@ -240,7 +277,7 @@ enum LocalReminderScheduler {
                 trigger: trigger
             )
             do {
-                try await center.add(request)
+                try await notificationCenter.add(request)
             } catch {
                 allDesiredAddsSucceeded = false
                 // A failed local reminder must not block calendar usage.
@@ -253,8 +290,8 @@ enum LocalReminderScheduler {
         let obsoleteIDs = obsoleteManagedIdentifiers(
             existingIdentifiers: existingIDs, desiredIdentifiers: desiredIDs
         )
-        center.removePendingNotificationRequests(withIdentifiers: obsoleteIDs)
-        center.removeDeliveredNotifications(withIdentifiers: obsoleteIDs)
+        notificationCenter.removePending(withIdentifiers: obsoleteIDs)
+        notificationCenter.removeDelivered(withIdentifiers: obsoleteIDs)
     }
 
     private static func reminderLabel(for offset: Int) -> String {

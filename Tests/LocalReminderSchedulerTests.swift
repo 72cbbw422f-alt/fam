@@ -211,7 +211,7 @@ final class LocalReminderSchedulerTests: XCTestCase {
         let sameTime = candidates.filter { $0.item.startsAt == sharedEffectiveDate }
 
         XCTAssertEqual(sameTime.count, 2)
-        XCTAssertEqual(Set(sameTime.map(\\.id)).count, 2)
+        XCTAssertEqual(Set(sameTime.map { $0.id }).count, 2)
         XCTAssertEqual(
             sameTime.filter { $0.item.title == "Flyttat till 30 november" }.count, 1
         )

@@ -1543,3 +1543,26 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Verifiering: kodändring incheckad på feature/calendar-reminder-sync; GitHub Actions inväntas. Ingen merge eller fysisk iPhone-testning.
 
 - CI-utlösning: en samlad push efter källkod, regressionstest och dokumentation begär en verifiering av den integrerade head-commiten. Tidigare mellanliggande push-körningar avbröts av workflowens concurrency-regel; de räknas inte som testresultat.
+
+
+### 2026-11-29 – korrigering av projektion för flera kalenderförekomster
+
+**Fynd**
+- CI-run #974 på commit `91e0310471dc9e917057151d1a02e33e6b2b11a4` misslyckades vid kompilering.
+- `DashboardViewModel.project` returnerade nu flera poster per serie men använde fortfarande `compactMap`, vars closure förväntade en enskild `FamilyItem`. Swift rapporterade: `nil cannot be used in context expecting type FamilyItem`.
+- Granskningen visade även att en flyttad förekomst kunde läggas till både under sökningen efter nästa normala förekomst och i den separata samlingen av alla framtida overrides. Det kunde skapa dubbla påminnelser och tränga undan senare förekomster i kön.
+
+**Åtgärd**
+- Bytte projektionen till `flatMap` och returnerar arrayer även för icke-återkommande poster.
+- Ändrade sökloopen så att den hoppar över förekomster med override; overrides läggs till exakt en gång i den separata samlingen.
+- Lade till regressionstest för en flyttad förekomst som sammanfaller med en ordinarie återkomst på samma effektiva tid.
+- Berörda filer: `Sources/Data/DashboardViewModel.swift`, `Tests/LocalReminderSchedulerTests.swift`.
+- Commits:
+  - `914b1f66c131fdcce83326a1b06c8c82ab63d829` – rätta collection-typen.
+  - `e4e92242efbd8e9f3495f16708c88f4a97876629` – undvik dubbla overrides.
+  - `7d0a2b261f8582d1662aa0ebddd55c4bca3ae133` – regressionstest.
+
+**Verifiering**
+- CI-run #974 misslyckades: en kompilatorrad i `DashboardViewModel.swift`; XCTest avbröts och iPhone-bygget misslyckades av samma kompileringsfel. Ingen IPA paketerades.
+- Korrigeringarna är incheckade. Ny CI-körning inväntas; de nya testerna räknas inte som godkända förrän körningen passerat.
+- Ingen fysisk iPhone-testning har genomförts.

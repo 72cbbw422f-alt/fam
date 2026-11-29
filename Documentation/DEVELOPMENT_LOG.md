@@ -1531,3 +1531,13 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Produktionskod ändrades inte. En separat integrationstest med simulerat fel från `UNUserNotificationCenter` införs inte nu eftersom schedulern använder den statiska systeminstansen och en sådan test kräver en större injektions-/adapterändring. Den faktiska iOS-notisleveransen behöver fortfarande enhetstest.
 - Berörd fil: `Tests/LocalReminderSchedulerTests.swift`.
 - Gren: `feature/calendar-reminder-sync`. Teständring incheckad; GitHub Actions för den nya headen inväntas. Ingen lokal Xcode-körning, ingen IPA och ingen merge.
+
+
+## 2026-11-29 – behåll flera flyttade förekomster med samma nya tid
+- Granskning av projektionen och påminnelseschemaläggaren visade att endast den tidigaste förekomsten returnerades och att sökmarkören flyttades en sekund framåt. Flera separata overrides med samma nya starttid kunde därför tappas bort.
+- Påminnelseidentifieraren använde serie-ID, effektiv starttid och intervall. Två overrides i samma serie som flyttats till samma tid kunde därmed få samma identifierare.
+- Projektionen returnerar nu samtliga relevanta kandidater i tidsordning. Schemaläggaren lägger in alla förekomster med samma effektiva starttid innan den går vidare, med fortsatt tak på 12 förekomster per serie.
+- Påminnelseidentifieraren använder ursprungligt förekomstdatum när det finns, så separata overrides får separata identifierare även när de delar ny tid.
+- Lade till regressionstest för två overrides med samma effektiva starttid, unika påminnelse-ID:n och bibehållet 12-förekomsttak.
+- Berörda filer: Sources/Data/DashboardViewModel.swift, Sources/LocalReminderScheduler.swift, Tests/LocalReminderSchedulerTests.swift, Documentation/DEVELOPMENT_LOG.md.
+- Verifiering: kodändring incheckad på feature/calendar-reminder-sync; GitHub Actions inväntas. Ingen merge eller fysisk iPhone-testning.

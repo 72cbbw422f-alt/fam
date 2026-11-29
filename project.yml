@@ -22,6 +22,12 @@ targets:
     sources:
       - path: Sources
       - path: Shared
+    info:
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: se.familjen.app
+            CFBundleURLSchemes:
+              - familjen
     dependencies:
       - target: FamiljenWidget
       - sdk: WidgetKit.framework

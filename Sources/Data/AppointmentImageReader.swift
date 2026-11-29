@@ -25,6 +25,13 @@ enum AppointmentImageReader {
             throw ReaderError.noText
         }
 
+        return try read(text: text, familyMembers: familyMembers)
+    }
+
+    static func read(text: String, familyMembers: [FamilyMember]) throws -> AppointmentImageReadResult {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ReaderError.noText
+        }
         let lower = text.lowercased()
         let healthTerms = ["läkare", "läkar", "tandläk", "folktandvård", "vårdcentral", "sjukhus", "mottagning", "bvc", "specialist"]
         let isHealthVisit = healthTerms.contains { lower.contains($0) }

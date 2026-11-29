@@ -7,10 +7,12 @@ The Advent illustration is rendered locally by `SeasonalFamilyHero` in SwiftUI a
 ## Scope
 
 - Changed: `Sources/SeasonalFamilyHero.swift`
-- The generated photographic screenshot is a visual reference only; it has not been added as a bundled image asset.
+- The photographic screenshot is a visual reference only; it has not been added as a bundled image asset.
 - Other seasonal scenes and date-selection logic are unchanged.
 
 ## Verification
 
-- CI workflow runs #1043 and #1044 were triggered after the related project and artwork changes; final results are pending.
+- Workflow run #1043 completed successfully, including XcodeGen generation, unit tests, simulator build, unsigned iPhone build and IPA packaging.
+- Workflow run #1044 was cancelled after a newer run superseded it.
+- Later full verification on the current branch head is recorded in `Documentation/CALENDAR_WIDGET.md`.
 - Physical-device appearance has not been verified.

@@ -200,7 +200,12 @@ final class DashboardViewModel: ObservableObject {
                 projectedOverride.recurrenceOccurrenceDate = override.occurrenceDate
                 return projectedOverride
             })
-            return projectedCandidates.min { $0.startsAt < $1.startsAt }
+            return projectedCandidates.sorted {
+                if $0.startsAt != $1.startsAt { return $0.startsAt < $1.startsAt }
+                let lhsOccurrence = $0.recurrenceOccurrenceDate ?? $0.startsAt
+                let rhsOccurrence = $1.recurrenceOccurrenceDate ?? $1.startsAt
+                return lhsOccurrence < rhsOccurrence
+            }
         }.sorted { $0.startsAt < $1.startsAt }
     }
 }

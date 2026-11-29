@@ -38,7 +38,7 @@ enum AppointmentPDFReader {
             do {
                 let recognized = try await AppointmentImageReader.read(data: imageData, familyMembers: [])
                 extractedPages.append(recognized.text)
-            } catch {
+            } catch AppointmentImageReader.ReaderError.noText {
                 // A blank or non-text page is allowed; other pages may still contain the appointment.
                 continue
             }

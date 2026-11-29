@@ -497,17 +497,23 @@ final class LocalReminderSchedulerTests: XCTestCase {
         let unrelatedDelivered = "other-app-delivered"
         center.pending = [stalePending, unrelatedPending]
         center.delivered = [staleDelivered, unrelatedDelivered]
-        center.shouldFailAdds = true
+        center.failFirstAdd = true
 
-        let item = FamilyItem(
+        let firstItem = FamilyItem(
             id: UUID(), familyID: UUID(), title: "Tandläkare",
             details: nil, startsAt: Date.now.addingTimeInterval(3_600),
             endsAt: nil, kind: .event, memberID: nil,
             isRecurringYearly: false, reminderOffsets: [0]
         )
+        let secondItem = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Utvecklingssamtal",
+            details: nil, startsAt: Date.now.addingTimeInterval(7_200),
+            endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [0]
+        )
 
         await LocalReminderScheduler.schedule(
-            for: [item],
+            for: [firstItem, secondItem],
             privateHealthCalendarIDs: [],
             notificationCenter: center
         )
@@ -516,7 +522,9 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertTrue(center.delivered.contains(staleDelivered))
         XCTAssertTrue(center.pending.contains(unrelatedPending))
         XCTAssertTrue(center.delivered.contains(unrelatedDelivered))
-        XCTAssertTrue(center.addedRequests.isEmpty)
+        XCTAssertEqual(center.addAttempts, 2)
+        XCTAssertEqual(center.addedRequests.count, 1)
+        XCTAssertTrue(center.pending.contains(center.addedRequests[0].identifier))
     }
 
     func testSchedulingRemovesOnlyObsoleteManagedNotificationsAfterSuccessfulAdds() async {
@@ -557,13 +565,15 @@ private final class FakeLocalReminderNotificationCenter: LocalReminderNotificati
     var pending: [String] = []
     var delivered: [String] = []
     var addedRequests: [UNNotificationRequest] = []
-    var shouldFailAdds = false
+    var failFirstAdd = false
+    private(set) var addAttempts = 0
 
     func pendingIdentifiers() async -> [String] { pending }
     func deliveredIdentifiers() async -> [String] { delivered }
 
     func add(_ request: UNNotificationRequest) async throws {
-        guard !shouldFailAdds else { throw Failure.addRejected }
+        addAttempts += 1
+        guard !(failFirstAdd && addAttempts == 1) else { throw Failure.addRejected }
         addedRequests.append(request)
         if !pending.contains(request.identifier) { pending.append(request.identifier) }
     }

@@ -33,11 +33,14 @@ targets:
       - path: WidgetExtension
       - path: Shared
       - path: Sources/Domain/FamilyModels.swift
+    info:
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.familjen.app.widget
         CODE_SIGN_ENTITLEMENTS: FamiljenWidget.entitlements
-        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
     dependencies:

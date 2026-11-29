@@ -34,6 +34,7 @@ targets:
       - path: Shared
       - path: Sources/Domain/FamilyModels.swift
     info:
+      path: build/FamiljenWidget-Info.plist
       properties:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

@@ -165,15 +165,10 @@ final class DashboardViewModel: ObservableObject {
                     $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrence)
                 }
 
-                if let matchingOverride {
-                    if matchingOverride.item.startsAt >= date {
-                        var projectedOverride = matchingOverride.item
-                        projectedOverride.recurrenceFrequency = frequency
-                        projectedOverride.isRecurringYearly = frequency == .yearly
-                        projectedOverride.recurrenceOccurrenceDate = matchingOverride.occurrenceDate
-                        projectedCandidates.append(projectedOverride)
-                    }
-                } else if !isSkipped {
+                // Overrides are appended once below, independently of their
+                // original occurrence date. Here we only skip overridden dates
+                // while searching for the next unmodified series occurrence.
+                if matchingOverride == nil && !isSkipped {
                     var projected = item
                     projected.startsAt = occurrence
                     projected.recurrenceFrequency = frequency

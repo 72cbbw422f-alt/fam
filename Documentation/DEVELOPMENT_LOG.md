@@ -1642,3 +1642,15 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Tog bort den nu överflödiga direkta UserNotifications-importen från `RootView.swift`.
 - Berörd fil: `Sources/RootView.swift`; dokumentation: `Documentation/DEVELOPMENT_LOG.md`.
 - Ändringen är incheckad på `feature/calendar-reminder-sync`. CI för den nya headen krävs innan den markeras som verifierad. Fysisk enhetstestning återstår. Ingen merge.
+
+
+## 2026-11-29 – unik versionsmärkning för varje CI-IPA
+
+- Uppdaterade `.github/workflows/ios-build.yml` så varje GitHub Actions-körning sätter `MARKETING_VERSION=1.0.<run_number>` och `CURRENT_PROJECT_VERSION=<run_number>` för både simulator- och iPhone-bygget.
+- IPA-filen namnges med appversion och buildnummer: `Familjen-v1.0.<run_number>-build<run_number>-unsigned.ipa`. GitHub-artifactet får motsvarande versionsmärkning.
+- Paketeringssteget skriver ut `CFBundleShortVersionString` och `CFBundleVersion` från den byggda appens Info.plist.
+- Dokumenterade policyn i `Documentation/VERSIONING.md`.
+- Verifierad körning #1004, commit `ec92eccdc002aaf5f5b8dff16f04d1ca5af60ba3`: 146 XCTest passerade utan fel; simulatorbygge och osignerat iPhone-bygge passerade; IPA paketerades och laddades upp.
+- Loggen bekräftar appversion `1.0.1004`, buildnummer `1004` och IPA-fil `Familjen-v1.0.1004-build1004-unsigned.ipa`.
+- Artifact: `Familjen-v1004-build1004-unsigned-IPA`, 2 797 832 byte, SHA-256 `d38b3384b9703a2b8e703d30b00ae0de7dcd32aef227e07885e8b0798fa4cad8`, giltig till 2026-12-13.
+- Kvarstår: fysisk iPhone-verifiering av installerad versionsvisning och verklig notisleverans. IPA är osignerad och inte direkt installationsklar.

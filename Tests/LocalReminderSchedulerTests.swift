@@ -489,6 +489,36 @@ final class LocalReminderSchedulerTests: XCTestCase {
 
 
 
+    func testAuthorizationStatusTreatsAuthorizedProvisionalAndEphemeralAsGranted() {
+        XCTAssertTrue(LocalReminderScheduler.isAuthorizationGranted(.authorized))
+        XCTAssertTrue(LocalReminderScheduler.isAuthorizationGranted(.provisional))
+        XCTAssertTrue(LocalReminderScheduler.isAuthorizationGranted(.ephemeral))
+    }
+
+    func testAuthorizationStatusTreatsDeniedAndNotDeterminedAsNotGranted() {
+        XCTAssertFalse(LocalReminderScheduler.isAuthorizationGranted(.denied))
+        XCTAssertFalse(LocalReminderScheduler.isAuthorizationGranted(.notDetermined))
+    }
+
+    func testAuthorizationStatusCanBeReadFromInjectedNotificationCenter() async {
+        let center = FakeLocalReminderNotificationCenter()
+        center.authorization = .denied
+
+        let status = await LocalReminderScheduler.authorizationStatus(notificationCenter: center)
+
+        XCTAssertEqual(status, .denied)
+    }
+
+    func testPermissionRequestUsesInjectedNotificationCenter() async {
+        let center = FakeLocalReminderNotificationCenter()
+        center.authorizationGranted = true
+
+        let granted = await LocalReminderScheduler.requestPermission(notificationCenter: center)
+
+        XCTAssertTrue(granted)
+        XCTAssertEqual(center.authorizationRequestCount, 1)
+    }
+
     func testSchedulingRetainsOldManagedAndUnrelatedNotificationsWhenAnAddFails() async {
         let center = FakeLocalReminderNotificationCenter()
         let stalePending = "familjen-item-obsolete-pending"
@@ -569,7 +599,16 @@ private final class FakeLocalReminderNotificationCenter: LocalReminderNotificati
     private(set) var addAttempts = 0
 
     func pendingIdentifiers() async -> [String] { pending }
+    var authorization: UNAuthorizationStatus = .authorized
+    var authorizationGranted = true
+    var authorizationRequestCount = 0
+
     func deliveredIdentifiers() async -> [String] { delivered }
+    func requestAuthorization() async throws -> Bool {
+        authorizationRequestCount += 1
+        return authorizationGranted
+    }
+    func authorizationStatus() async -> UNAuthorizationStatus { authorization }
 
     func add(_ request: UNNotificationRequest) async throws {
         addAttempts += 1

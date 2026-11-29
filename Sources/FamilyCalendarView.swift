@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import MapKit
+import UniformTypeIdentifiers
 
 
 @MainActor
@@ -805,6 +806,7 @@ private struct FamilyItemEditor: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var showingPDFImporter = false
     @State private var isReadingImage = false
     @State private var importMessage: String?
 
@@ -839,6 +841,12 @@ private struct FamilyItemEditor: View {
                         Label("Välj skärmdump eller bild", systemImage: "text.viewfinder")
                     }
                     .disabled(isReadingImage)
+                    Button {
+                        showingPDFImporter = true
+                    } label: {
+                        Label("Välj PDF-dokument", systemImage: "doc.text.viewfinder")
+                    }
+                    .disabled(isReadingImage)
                     if isReadingImage {
                         HStack(spacing: 8) {
                             ProgressView()
@@ -848,7 +856,7 @@ private struct FamilyItemEditor: View {
                     if let importMessage {
                         Text(importMessage).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text("Bilden läses på den här iPhone-enheten. Kontrollera alltid uppgifterna innan du sparar.")
+                    Text("Bilder och PDF-filer läses lokalt på enheten. Kontrollera alltid uppgifterna innan du sparar.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 }
@@ -985,6 +993,15 @@ private struct FamilyItemEditor: View {
                 guard let photo else { return }
                 Task { await readAppointmentImage(photo) }
             }
+            .fileImporter(isPresented: $showingPDFImporter, allowedContentTypes: [.pdf], allowsMultipleSelection: false) { result in
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    Task { await readAppointmentPDF(url) }
+                case .failure:
+                    importMessage = "PDF-filen kunde inte öppnas. Prova att välja den igen."
+                }
+            }
             .onChange(of: kind) { _, newKind in
                 if newKind == .birthday { recurrenceFrequency = .yearly }
             }
@@ -1041,22 +1058,51 @@ private struct FamilyItemEditor: View {
                 return
             }
             let result = try await AppointmentImageReader.read(data: data, familyMembers: members)
-            if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
-            if let suggestedDate = result.date { startsAt = suggestedDate }
-            if result.isHealthVisit { kind = .healthVisit }
-            if let member = result.member {
-                isForEveryone = false
-                selectedMemberIDs.insert(member.id)
-            }
-            if !result.text.isEmpty {
-                let existing = details.trimmingCharacters(in: .whitespacesAndNewlines)
-                details = existing.isEmpty ? result.text : existing + "\n\n" + result.text
-            }
+            applyImportedAppointment(result)
             importMessage = result.date == nil
                 ? "Texten är avläst, men jag hittade inget säkert datum och klockslag. Kontrollera och fyll i manuellt."
                 : "Texten är avläst. Kontrollera rubrik, datum, tid och person innan du sparar."
         } catch {
             importMessage = "Det gick inte att läsa bilden. Prova en tydligare skärmdump."
+        }
+    }
+
+    private func readAppointmentPDF(_ url: URL) async {
+        isReadingImage = true
+        importMessage = nil
+        defer { isReadingImage = false }
+
+        let hasAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if hasAccess { url.stopAccessingSecurityScopedResource() }
+        }
+
+        do {
+            let data = try Data(contentsOf: url)
+            let result = try await AppointmentPDFReader.read(data: data, familyMembers: members)
+            applyImportedAppointment(result)
+            importMessage = result.date == nil
+                ? "PDF-texten är avläst, men inget säkert datum och klockslag hittades. Kontrollera och fyll i manuellt."
+                : "PDF-texten är avläst. Kontrollera rubrik, datum, tid och person innan du sparar."
+        } catch let error as AppointmentPDFReader.ReaderError {
+            importMessage = error.localizedDescription
+        } catch {
+            importMessage = "PDF-filen kunde inte läsas. Kontrollera att den inte är skadad eller lösenordsskyddad."
+        }
+    }
+
+    private func applyImportedAppointment(_ result: AppointmentImageReadResult) {
+        if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
+        if let suggestedDate = result.date { startsAt = suggestedDate }
+        if let suggestedLocation = result.location, location.isEmpty { location = suggestedLocation }
+        if result.isHealthVisit { kind = .healthVisit }
+        if let member = result.member {
+            isForEveryone = false
+            selectedMemberIDs.insert(member.id)
+        }
+        if !result.text.isEmpty {
+            let existing = details.trimmingCharacters(in: .whitespacesAndNewlines)
+            details = existing.isEmpty ? result.text : existing + "\n\n" + result.text
         }
     }
 

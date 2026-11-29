@@ -55,6 +55,15 @@ final class AppointmentImageReaderTests: XCTestCase {
         XCTAssertEqual(components(result)?.minute, 15)
     }
 
+    func testSuggestsLocationOnlyFromExplicitLabel() {
+        XCTAssertEqual(AppointmentImageReader.parseLocation(in: "Besöksadress: Storgatan 12, Hudiksvall"), "Storgatan 12, Hudiksvall")
+        XCTAssertEqual(AppointmentImageReader.parseLocation(in: "Plats - Hudiksvalls vårdcentral"), "Hudiksvalls vårdcentral")
+    }
+
+    func testDoesNotGuessLocationFromUnlabelledPlaceName() {
+        XCTAssertNil(AppointmentImageReader.parseLocation(in: "Hudiksvalls vårdcentral\\nBesök 3 december 2026 kl 14:30"))
+    }
+
     func testDoesNotSuggestDateWithoutExplicitTime() {
         XCTAssertNil(AppointmentImageReader.parseDate(
             in: "Besök 7 december 2026",

@@ -7,6 +7,7 @@ struct AppointmentImageReadResult {
     let date: Date?
     let isHealthVisit: Bool
     let member: FamilyMember?
+    let location: String?
 }
 
 enum AppointmentImageReader {
@@ -25,6 +26,13 @@ enum AppointmentImageReader {
             throw ReaderError.noText
         }
 
+        return try read(text: text, familyMembers: familyMembers)
+    }
+
+    static func read(text: String, familyMembers: [FamilyMember]) throws -> AppointmentImageReadResult {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ReaderError.noText
+        }
         let lower = text.lowercased()
         let healthTerms = ["läkare", "läkar", "tandläk", "folktandvård", "vårdcentral", "sjukhus", "mottagning", "bvc", "specialist"]
         let isHealthVisit = healthTerms.contains { lower.contains($0) }
@@ -49,8 +57,23 @@ enum AppointmentImageReader {
             title: title,
             date: parseDate(in: text),
             isHealthVisit: isHealthVisit,
-            member: member
+            member: member,
+            location: parseLocation(in: text)
         )
+    }
+
+    /// Suggests a location only when the source explicitly labels it as a place or address.
+    /// This avoids turning clinic names or unrelated place mentions into an address.
+    static func parseLocation(in text: String) -> String? {
+        let pattern = #"(?im)^\s*(?:plats|adress|besöksadress)\s*[:-]\s*(.+?)\s*$"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let range = NSRange(text.startIndex..., in: text)
+        for match in regex.matches(in: text, range: range) where match.numberOfRanges > 1 {
+            guard let valueRange = Range(match.range(at: 1), in: text) else { continue }
+            let value = String(text[valueRange]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty { return value }
+        }
+        return nil
     }
 
     /// Returns a suggested appointment date only when both a valid calendar date
@@ -134,7 +157,7 @@ enum AppointmentImageReader {
         return String(text[range])
     }
 
-    private enum ReaderError: Error {
+    enum ReaderError: Error {
         case noText
     }
 }

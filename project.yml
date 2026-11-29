@@ -13,6 +13,8 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     PRODUCT_BUNDLE_IDENTIFIER: se.familjen.app
     INFOPLIST_KEY_CFBundleDisplayName: Familjen
+    INFOPLIST_KEY_CFBundleVersion: "1"
+    INFOPLIST_KEY_CFBundleShortVersionString: "1.0"
 targets:
   Familjen:
     type: application
@@ -36,8 +38,6 @@ targets:
     info:
       path: build/FamiljenWidget-Info.plist
       properties:
-        CFBundleVersion: "1"
-        CFBundleShortVersionString: "1.0"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

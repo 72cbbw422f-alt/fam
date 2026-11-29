@@ -35,9 +35,11 @@ enum AppointmentPDFReader {
             do {
                 let result = try await AppointmentImageReader.read(data: imageData, familyMembers: [])
                 pages.append(result.text)
-            } catch {
+            } catch AppointmentImageReader.ReaderError.noText {
                 // A blank scanned page is harmless; other pages may contain the appointment.
                 continue
+            } catch {
+                throw ReaderError.ocrFailed(page: index + 1)
             }
         }
 
@@ -60,7 +62,8 @@ enum AppointmentPDFReader {
             case .invalidPDF: return "Filen är inte en giltig PDF."
             case .emptyPDF: return "PDF-filen innehåller inga sidor."
             case .tooManyPages: return "PDF-filen får innehålla högst 20 sidor."
-            case .pageRenderingFailed(let page): return "Sida \(page) kunde inte läsas."
+            case .pageRenderingFailed(let page): return "Sida \(page) kunde inte förberedas för läsning."
+            case .ocrFailed(let page): return "Textigenkänningen misslyckades på sida \(page)."
             case .noReadableText: return "Ingen läsbar text hittades i PDF-filen."
             }
         }

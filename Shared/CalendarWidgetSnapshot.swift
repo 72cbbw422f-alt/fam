@@ -13,7 +13,10 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
                      now: Date = .now) -> CalendarWidgetSnapshot {
         let memberNames = Dictionary(uniqueKeysWithValues: members.map { ($0.id, $0.displayName) })
         let projected = items
-            .filter { $0.kind != .shopping && $0.startsAt >= now }
+            .filter {
+                [.birthday, .event, .school, .activity, .trip, .celebration, .family, .work].contains($0.kind)
+                    && $0.startsAt >= now
+            }
             .sorted { $0.startsAt < $1.startsAt }
             .prefix(maximumEvents)
             .map { item in

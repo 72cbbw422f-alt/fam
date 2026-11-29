@@ -7,7 +7,7 @@ struct ReminderCandidate: Identifiable {
     let fireDate: Date
 
     var id: String {
-        "\(item.id.uuidString)-\(Int(item.startsAt.timeIntervalSince1970))-\(offset)"
+        "\(item.id.uuidString)-\(Int((item.recurrenceOccurrenceDate ?? item.startsAt).timeIntervalSince1970))-\(offset)"
     }
 }
 
@@ -74,13 +74,18 @@ enum LocalReminderScheduler {
 
             var projected: [FamilyItem] = []
             var cursor = now
-            for _ in 0..<maximumUpcomingOccurrencesPerSeries {
-                guard let occurrence = DashboardViewModel.project(
+            while projected.count < maximumUpcomingOccurrencesPerSeries {
+                let upcoming = DashboardViewModel.project(
                     [sourceItem], from: cursor, skipping: exceptions, overrides: overrides
-                ).first else { break }
-                guard occurrence.startsAt >= cursor else { break }
-                projected.append(occurrence)
-                cursor = occurrence.startsAt.addingTimeInterval(1)
+                )
+                guard let first = upcoming.first, first.startsAt >= cursor else { break }
+
+                // Keep every distinct original occurrence that was moved to the
+                // same effective time. Advancing the cursor must not discard ties.
+                let simultaneous = upcoming.prefix { $0.startsAt == first.startsAt }
+                let remainingCapacity = maximumUpcomingOccurrencesPerSeries - projected.count
+                projected.append(contentsOf: simultaneous.prefix(remainingCapacity))
+                cursor = first.startsAt.addingTimeInterval(1)
             }
             return projected
         }

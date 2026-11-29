@@ -188,6 +188,36 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidates.count, 12)
     }
 
+    func testMovedOccurrenceCoincidingWithNormalOccurrenceIsScheduledOnlyOnceEach() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 8)))
+        let originalMovedOccurrence = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let sharedEffectiveDate = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9)))
+        let item = FamilyItem(id: UUID(), familyID: UUID(), title: "Veckomöte",
+            details: nil, startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [3600], recurrenceFrequency: .weekly)
+        var movedItem = item
+        movedItem.title = "Flyttat till 30 november"
+        movedItem.startsAt = sharedEffectiveDate
+        let override = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: originalMovedOccurrence, item: movedItem
+        )
+
+        let candidates = LocalReminderScheduler.makeCandidates(
+            for: [item], now: now, overrides: [override]
+        )
+        let sameTime = candidates.filter { $0.item.startsAt == sharedEffectiveDate }
+
+        XCTAssertEqual(sameTime.count, 2)
+        XCTAssertEqual(Set(sameTime.map(\\.id)).count, 2)
+        XCTAssertEqual(
+            sameTime.filter { $0.item.title == "Flyttat till 30 november" }.count, 1
+        )
+        XCTAssertEqual(sameTime.filter { $0.item.title == "Veckomöte" }.count, 1)
+    }
+
     func testDuplicateReminderOffsetsProduceOnlyOneCandidatePerOffset() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let item = FamilyItem(id: UUID(), familyID: UUID(), title: "Dubbeltest",

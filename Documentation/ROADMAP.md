@@ -80,7 +80,7 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Stöd årlig återkomst även för vanliga kalenderhändelser, inte bara födelsedagar (FAM-023; CI inväntas).\n- [ ] Utöka återkomst med veckovis/månadsvis och stöd för att ändra en förekomst eller hela serien; kräver en separat serie-/förekomstmodell.
 
 #### P2 – minska manuellt arbete och förbättra iOS-åtkomst
-- [ ] Bygg vidare på befintlig OCR till ett importflöde: bild/PDF → extraherat förslag på titel, datum, tid och plats → användaren granskar → väljer familjemedlem → sparar.
+- [x] Utöka befintlig OCR med PDF-import i kalenderredigeraren: inbäddad PDF-text eller lokal Vision-OCR → granskat förslag på titel, datum/tid och familjemedlem → användaren sparar manuellt. PDF-importen är implementerad; CI och fysisk enhetsverifiering inväntas. Platsförslag från OCR återstår.
 - [ ] Lägg till kalenderwidget med dagens och närmaste familjehändelser.
 - [ ] Lägg till snabbregistrering av händelser med rimliga standardvärden och så få tryck som möjligt.
 - [ ] Undersök prenumeration/import av externa kalendrar (t.ex. iCal/ICS) med tydlig källa och utan att blanda ihop importerade poster med Familjens egna.

@@ -154,7 +154,7 @@ final class DashboardViewModel: ObservableObject {
                 }
             }
 
-            guard var occurrence = next else { return nil }
+            guard var occurrence = next else { return [] }
             var attempts = 0
             var projectedCandidates: [FamilyItem] = []
             while true {

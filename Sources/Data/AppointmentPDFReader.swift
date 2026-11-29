@@ -60,7 +60,7 @@ enum AppointmentPDFReader {
             case .invalidPDF: return "Filen är inte en giltig PDF."
             case .emptyPDF: return "PDF-filen innehåller inga sidor."
             case .tooManyPages: return "PDF-filen får innehålla högst 20 sidor."
-            case .pageRenderingFailed(let page): return "Sida \\(page) kunde inte läsas."
+            case .pageRenderingFailed(let page): return "Sida \(page) kunde inte läsas."
             case .noReadableText: return "Ingen läsbar text hittades i PDF-filen."
             }
         }

@@ -37,6 +37,13 @@ final class AppointmentPDFReaderTests: XCTestCase {
         }
     }
 
+    func testSkipsBlankScannedPageAndReadsTextFromFollowingPage() async throws {
+        let pdf = makePDF(pageCount: 2, text: "Folktandvården Hudiksvall\n3 december 2026 kl 14:30")
+        let result = try await AppointmentPDFReader.read(data: pdf, familyMembers: [])
+        XCTAssertTrue(result.text.contains("Folktandvården"))
+        XCTAssertEqual(result.title, "Tandläkare")
+    }
+
     func testRejectsPDFWithoutReadableText() async {
         let pdf = makePDF(text: nil)
         do {

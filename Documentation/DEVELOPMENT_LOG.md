@@ -1566,3 +1566,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - CI-run #974 misslyckades: en kompilatorrad i `DashboardViewModel.swift`; XCTest avbröts och iPhone-bygget misslyckades av samma kompileringsfel. Ingen IPA paketerades.
 - Korrigeringarna är incheckade. Ny CI-körning inväntas; de nya testerna räknas inte som godkända förrän körningen passerat.
 - Ingen fysisk iPhone-testning har genomförts.
+
+
+### 2026-11-29 – komplettera flatMap-retur för tom återkomstprojektion
+
+- Vid kontroll av väntande CI-run #978 upptäcktes ytterligare ett kompileringsfel i den nya `flatMap`-closure:n: grenen utan nästa förekomst returnerade fortfarande `nil`, trots att closure:n nu ska returnera en array.
+- Ändrade den grenen till en tom array (`[]`), i linje med övriga returvägar.
+- Berörd fil: `Sources/Data/DashboardViewModel.swift`.
+- Commit: `6be08f49ace06085765fc9cc064b99089164f74b`.
+- CI-run #978 hade ännu inga jobb och gav därför inget verifieringsresultat. Denna korrigering kräver en ny CI-körning på den uppdaterade headen. Ingen IPA, ingen fysisk enhetstestning och ingen merge.

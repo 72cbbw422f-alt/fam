@@ -1603,3 +1603,4 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 
 - Uppföljning: flyttade skapandet av standardadaptern in i den MainActor-isolerade schemaläggarmetoden för att undvika actor-isolerad initiering i ett default-argument (`c742f9988bf24d123b517fb18caa56d6fcc59fd5`).
 - Förstärkte feltestet så att första notistillägget misslyckas medan nästa lyckas. Testet ska visa att en lyckad ny notis kan läggas till utan att gamla hanterade notiser rensas när någon annan add-operation fallerar (`0b3ca32139529f74013e7aa339e13cc5a3da7b80`).
+- Säkrade även att systemadaptern hämtar `UNUserNotificationCenter.current()` i sin MainActor-isolerade initializer, inte i ett default-argument (`7a7261f57db048eaf0dea4b7be28981db7aafb0f`).

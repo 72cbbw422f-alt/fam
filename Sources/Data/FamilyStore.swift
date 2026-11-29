@@ -53,6 +53,14 @@ final class FamilyStore: ObservableObject {
         healthReminders = repository.healthReminders
         messages = repository.messages
         persistenceError = repository.persistenceError
+        CalendarWidgetSnapshotWriter.publish(
+            familyName: family?.name,
+            members: members,
+            items: items,
+            skipping: skippedOccurrences,
+            overrides: occurrenceOverrides,
+            healthRecords: healthRecords
+        )
     }
 
     func createFamily(name: String, ownerName: String) { repository.createFamily(name: name, ownerName: ownerName); refresh() }

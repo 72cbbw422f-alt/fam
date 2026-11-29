@@ -200,23 +200,19 @@ private struct AdventCandlesArtwork: View {
 
     var body: some View {
         ZStack {
-            Ellipse().fill(Color.black.opacity(0.16)).frame(width: 166, height: 20).offset(y: 47)
+            // A restrained evergreen arrangement replaces the four detached green dots.
+            PineGarland()
+                .frame(width: 184, height: 45)
+                .offset(y: 49)
+
             HStack(alignment: .bottom, spacing: 10) {
                 candle(height: 66, lit: litCount >= 1)
                 candle(height: 78, lit: litCount >= 2)
                 candle(height: 70, lit: litCount >= 3)
                 candle(height: 60, lit: litCount >= 4)
             }
-            .offset(y: 15)
-            HStack(spacing: 12) {
-                ForEach(0..<4, id: \.self) { index in
-                    Circle()
-                        .fill(Color(red: 0.25, green: 0.42, blue: 0.32))
-                        .frame(width: 28, height: 18)
-                        .rotationEffect(.degrees(Double(index) * 18 - 25))
-                }
-            }
-            .offset(y: 48)
+            .offset(y: 12)
+
             Image(systemName: "sparkles")
                 .font(.system(size: 17, weight: .light))
                 .foregroundStyle(Color(red: 1.0, green: 0.82, blue: 0.48))
@@ -245,6 +241,46 @@ private struct AdventCandlesArtwork: View {
                 .overlay(alignment: .top) {
                     Capsule().fill(Color.white.opacity(0.65)).frame(width: 2, height: 8).offset(x: -5, y: 7)
                 }
+        }
+    }
+}
+
+private struct PineGarland: View {
+    private let green = Color(red: 0.12, green: 0.25, blue: 0.19)
+
+    var body: some View {
+        ZStack {
+            Path { path in
+                path.move(to: CGPoint(x: 4, y: 31))
+                path.addCurve(to: CGPoint(x: 180, y: 28),
+                              control1: CGPoint(x: 48, y: 4),
+                              control2: CGPoint(x: 128, y: 52))
+            }
+            .stroke(green, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+
+            ForEach(0..<18, id: \.self) { index in
+                let x = CGFloat(index) * 10 + 3
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(index.isMultiple(of: 2) ? green : Color(red: 0.20, green: 0.34, blue: 0.24))
+                    .rotationEffect(.degrees(Double(index.isMultiple(of: 2) ? -35 : 145)))
+                    .position(x: x, y: index.isMultiple(of: 2) ? 20 : 37)
+            }
+
+            HStack(spacing: 34) {
+                berryCluster
+                berryCluster
+            }
+            .offset(x: 12, y: 24)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var berryCluster: some View {
+        ZStack {
+            Circle().fill(Color(red: 0.55, green: 0.08, blue: 0.10)).frame(width: 8, height: 8).offset(x: -5, y: 0)
+            Circle().fill(Color(red: 0.68, green: 0.12, blue: 0.13)).frame(width: 7, height: 7).offset(x: 5, y: 2)
+            Circle().fill(Color(red: 0.48, green: 0.07, blue: 0.09)).frame(width: 7, height: 7).offset(x: 0, y: -7)
         }
     }
 }

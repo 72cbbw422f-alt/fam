@@ -78,6 +78,12 @@ private struct FamilyTabShell: View {
         }
         .background(FamiljenTheme.paper.ignoresSafeArea())
         .tint(FamiljenTheme.navy)
+        .onOpenURL { url in
+            guard url.scheme == "familjen", url.host == "calendar" else { return }
+            withAnimation(.easeInOut(duration: 0.16)) {
+                selectedTab = .calendar
+            }
+        }
         .task {
             await requestNotificationPermissionOnFirstLaunch()
         }

@@ -1,0 +1,62 @@
+import Foundation
+
+struct CalendarWidgetSnapshot: Codable, Equatable {
+    static let appGroupIdentifier = "group.se.familjen.shared"
+    static let fileName = "calendar-widget-snapshot.json"
+    static let maximumEvents = 30
+
+    var familyName: String?
+    var generatedAt: Date
+    var events: [CalendarWidgetEvent]
+
+    static func make(familyName: String?, members: [FamilyMember], items: [FamilyItem],
+                     now: Date = .now) -> CalendarWidgetSnapshot {
+        // Be defensive against duplicate member records in imported or legacy data.
+        // Keep the first display name instead of trapping during widget publication.
+        let memberNames = members.reduce(into: [UUID: String]()) { result, member in
+            if result[member.id] == nil {
+                result[member.id] = member.displayName
+            }
+        }
+        let projected = items
+            .filter {
+                [.birthday, .event, .school, .activity, .trip, .celebration, .family, .work].contains($0.kind)
+                    && $0.startsAt >= now
+            }
+            .sorted { $0.startsAt < $1.startsAt }
+            .prefix(maximumEvents)
+            .map { item in
+                CalendarWidgetEvent(
+                    id: item.id, title: item.title, startsAt: item.startsAt,
+                    kindName: item.kind.displayName, symbol: item.kind.symbol,
+                    memberNames: item.memberIDs.compactMap { memberNames[$0] },
+                    isForEveryone: item.isForEveryone
+                )
+            }
+        return CalendarWidgetSnapshot(familyName: familyName, generatedAt: now, events: Array(projected))
+    }
+
+    var todayEvents: [CalendarWidgetEvent] {
+        events.filter { Calendar.current.isDateInToday($0.startsAt) }
+    }
+
+    var tomorrowEvents: [CalendarWidgetEvent] {
+        events.filter { Calendar.current.isDateInTomorrow($0.startsAt) }
+    }
+}
+
+struct CalendarWidgetEvent: Codable, Equatable, Identifiable {
+    var id: UUID
+    var title: String
+    var startsAt: Date
+    var kindName: String
+    var symbol: String
+    var memberNames: [String]
+    var isForEveryone: Bool
+
+    var participantLabel: String {
+        if isForEveryone { return "Hela familjen" }
+        if memberNames.isEmpty { return "Ej tilldelad" }
+        return memberNames.joined(separator: ", ")
+    }
+}

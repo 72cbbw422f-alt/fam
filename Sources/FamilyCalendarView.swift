@@ -1078,13 +1078,15 @@ private struct FamilyItemEditor: View {
                 if didAccess { url.stopAccessingSecurityScopedResource() }
             }
             let data = try Data(contentsOf: url)
-            let readResult = try await AppointmentImageReader.read(data: data, familyMembers: members)
+            let readResult = try await AppointmentPDFReader.read(data: data, familyMembers: members)
             applyAppointmentSuggestions(readResult)
             importMessage = readResult.date == nil
                 ? "PDF-texten är avläst, men jag hittade inget säkert datum och klockslag. Kontrollera och fyll i manuellt."
                 : "PDF-texten är avläst. Kontrollera rubrik, datum, tid och person innan du sparar."
+        } catch let error as AppointmentPDFReader.ReaderError {
+            importMessage = error.localizedDescription
         } catch {
-            importMessage = "Det gick inte att läsa PDF-filen. Kontrollera att den inte är lösenordsskyddad."
+            importMessage = "PDF-filen kunde inte läsas. Kontrollera att den inte är skadad eller lösenordsskyddad."
         }
     }
 

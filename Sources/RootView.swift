@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 struct RootView: View {
     @StateObject private var store = FamilyStore.shared
@@ -98,9 +97,8 @@ private struct FamilyTabShell: View {
     private func reconcileLocalReminders() async {
         guard UserDefaults.standard.bool(forKey: "familjen.localRemindersEnabled") else { return }
 
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        switch settings.authorizationStatus {
-        case .authorized, .provisional, .ephemeral:
+        let authorizationStatus = await LocalReminderScheduler.authorizationStatus()
+        if LocalReminderScheduler.isAuthorizationGranted(authorizationStatus) {
             let store = FamilyStore.shared
             await LocalReminderScheduler.schedule(
                 for: store.items,
@@ -109,12 +107,11 @@ private struct FamilyTabShell: View {
                 healthReminders: store.healthReminders,
                 privateHealthCalendarIDs: Set(store.healthRecords.filter { $0.visibility == .personal }.compactMap(\.calendarItemID))
             )
-        case .denied, .notDetermined:
+        } else if authorizationStatus == .denied || authorizationStatus == .notDetermined {
             UserDefaults.standard.set(false, forKey: "familjen.localRemindersEnabled")
             await LocalReminderScheduler.clearAll()
-        @unknown default:
+        } else {
             // Preserve the user's setting if iOS introduces a new authorization state.
-            break
         }
     }
 

@@ -78,8 +78,8 @@ enum AppointmentImageReader {
 
     private static func parseDate(in text: String) -> Date? {
         let datePatterns = [
-            (#"(?<!\\d)(\\d{1,2})[./-](\\d{1,2})[./-](\\d{4})(?!\\d)"#, false),
-            (#"(?<!\\d)(\\d{4})-(\\d{1,2})-(\\d{1,2})(?!\\d)"#, true)
+            (#"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)"#, false),
+            (#"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)"#, true)
         ]
         var candidates: [DateComponents] = []
         for (pattern, isISO) in datePatterns {
@@ -96,7 +96,7 @@ enum AppointmentImageReader {
         }
 
         let monthNames = "(januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)"
-        let monthPattern = #"(?i)(?<!\\d)(\\d{1,2})\\s+"# + monthNames + #"(?:\\s+(\\d{4}))?"#
+        let monthPattern = #"(?i)(?<!\d)(\d{1,2})\s+"# + monthNames + #"(?:\s+(\d{4}))?"#
         if let regex = try? NSRegularExpression(pattern: monthPattern) {
             let range = NSRange(text.startIndex..., in: text)
             let months = ["januari": 1, "februari": 2, "mars": 3, "april": 4, "maj": 5, "juni": 6,
@@ -112,7 +112,7 @@ enum AppointmentImageReader {
 
         // Only suggest a date when an explicit clock time is also present.
         // Require a colon so a Swedish date such as 17.12.2026 is never a time.
-        guard let timeMatch = firstMatch(#"(?<![\\d.])([01]?\\d|2[0-3]):([0-5]\\d)(?!\\d)"#, in: text),
+        guard let timeMatch = firstMatch(#"(?<![\d.])([01]?\d|2[0-3]):([0-5]\d)(?!\d)"#, in: text),
               let hour = Int(capture(timeMatch, 1, in: text)),
               let minute = Int(capture(timeMatch, 2, in: text)) else { return nil }
 

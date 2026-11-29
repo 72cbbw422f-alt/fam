@@ -141,7 +141,7 @@ enum AppointmentImageReader {
         return String(text[range])
     }
 
-    private enum ReaderError: Error {
+    enum ReaderError: Error {
         case noText
     }
 }

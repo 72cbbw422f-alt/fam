@@ -1,7 +1,5 @@
 import Foundation
 import Vision
-import PDFKit
-import UIKit
 
 struct AppointmentImageReadResult {
     let text: String
@@ -14,12 +12,7 @@ struct AppointmentImageReadResult {
 
 enum AppointmentImageReader {
     static func read(data: Data, familyMembers: [FamilyMember]) async throws -> AppointmentImageReadResult {
-        let text: String
-        if data.starts(with: Data("%PDF".utf8)) {
-            text = try await recognizedText(fromPDF: data)
-        } else {
-            text = try recognizeText(inImageData: data)
-        }
+        let text = try recognizeText(inImageData: data)
         return try parseRecognizedText(text, familyMembers: familyMembers)
     }
 
@@ -33,43 +26,6 @@ enum AppointmentImageReader {
         return (request.results ?? [])
             .compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: "\n")
-    }
-
-    private static func recognizedText(fromPDF data: Data) async throws -> String {
-        guard let document = PDFDocument(data: data), document.pageCount > 0 else {
-            throw ReaderError.invalidDocument
-        }
-
-        // Bound work and memory for unusually long documents. Appointment
-        // confirmations are normally one or two pages; the user can review
-        // the retained extracted text and import another document if needed.
-        let pageLimit = min(document.pageCount, 8)
-        var pageTexts: [String] = []
-        for index in 0..<pageLimit {
-            guard let page = document.page(at: index) else { continue }
-            let embeddedText = page.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if !embeddedText.isEmpty {
-                pageTexts.append(embeddedText)
-                continue
-            }
-
-            let bounds = page.bounds(for: .mediaBox)
-            let scale = min(2_000 / max(bounds.width, 1), 2_500 / max(bounds.height, 1))
-            let size = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
-            let image = page.thumbnail(of: size, for: .mediaBox)
-            guard let cgImage = image.cgImage else { continue }
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = true
-            request.recognitionLanguages = ["sv-SE", "en-US"]
-            try VNImageRequestHandler(cgImage: cgImage).perform([request])
-            let recognized = (request.results ?? [])
-                .compactMap { $0.topCandidates(1).first?.string }
-                .joined(separator: "\n")
-            if !recognized.isEmpty { pageTexts.append(recognized) }
-        }
-        guard !pageTexts.isEmpty else { throw ReaderError.noText }
-        return pageTexts.joined(separator: "\n\n")
     }
 
     // Kept separate from Vision so the extraction rules can be regression-tested

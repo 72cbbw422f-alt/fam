@@ -23,6 +23,7 @@ targets:
       - path: Sources
       - path: Shared
     info:
+      path: build/Familjen-Info.plist
       properties:
         CFBundleURLTypes:
           - CFBundleURLName: se.familjen.app

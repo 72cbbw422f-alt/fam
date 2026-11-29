@@ -5,6 +5,7 @@ struct AppointmentImageReadResult {
     let text: String
     let title: String?
     let date: Date?
+    let location: String?
     let isHealthVisit: Bool
     let member: FamilyMember?
 }
@@ -21,6 +22,12 @@ enum AppointmentImageReader {
         let text = (request.results ?? [])
             .compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: "\n")
+        return try parseRecognizedText(text, familyMembers: familyMembers)
+    }
+
+    // Kept separate from Vision so the extraction rules can be regression-tested
+    // without image fixtures or a device camera/photo library.
+    static func parseRecognizedText(_ text: String, familyMembers: [FamilyMember]) throws -> AppointmentImageReadResult {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ReaderError.noText
         }
@@ -48,9 +55,22 @@ enum AppointmentImageReader {
             text: text,
             title: title,
             date: parseDate(in: text),
+            location: parseLocation(in: text),
             isHealthVisit: isHealthVisit,
             member: member
         )
+    }
+
+    private static func parseLocation(in text: String) -> String? {
+        let labels = #"(?i)^(?:plats|adress|besöksadress|mottagning|location)\s*[:：-]\s*(.+?)\s*$"#
+        for line in text.components(separatedBy: .newlines) {
+            guard let match = firstMatch(labels, in: line),
+                  let value = Range(match.range(at: 1), in: line) else { continue }
+            let candidate = String(line[value]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !candidate.isEmpty, candidate.count <= 160 else { continue }
+            return candidate
+        }
+        return nil
     }
 
     private static func parseDate(in text: String) -> Date? {
@@ -84,8 +104,9 @@ enum AppointmentImageReader {
                 if let month = months[monthName] { dateComponents = DateComponents(year: year, month: month, day: day) }
             }
         }
+
         // Only suggest a date when an explicit clock time was also found.
-        // Never invent a default time for a medical appointment.
+        // Never invent a default time for an appointment.
         guard var components = dateComponents,
               let timeMatch = firstMatch(#"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#, in: text) else {
             return nil

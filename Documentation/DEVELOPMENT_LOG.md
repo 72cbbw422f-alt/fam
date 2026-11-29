@@ -1541,3 +1541,5 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade till regressionstest för två overrides med samma effektiva starttid, unika påminnelse-ID:n och bibehållet 12-förekomsttak.
 - Berörda filer: Sources/Data/DashboardViewModel.swift, Sources/LocalReminderScheduler.swift, Tests/LocalReminderSchedulerTests.swift, Documentation/DEVELOPMENT_LOG.md.
 - Verifiering: kodändring incheckad på feature/calendar-reminder-sync; GitHub Actions inväntas. Ingen merge eller fysisk iPhone-testning.
+
+- CI-utlösning: en samlad push efter källkod, regressionstest och dokumentation begär en verifiering av den integrerade head-commiten. Tidigare mellanliggande push-körningar avbröts av workflowens concurrency-regel; de räknas inte som testresultat.

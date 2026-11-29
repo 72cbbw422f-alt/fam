@@ -1048,6 +1048,9 @@ private struct FamilyItemEditor: View {
             let result = try await AppointmentImageReader.read(data: data, familyMembers: members)
             if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
             if let suggestedDate = result.date { startsAt = suggestedDate }
+            if let suggestedLocation = result.location, location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                location = suggestedLocation
+            }
             if result.isHealthVisit { kind = .healthVisit }
             if let member = result.member {
                 isForEveryone = false

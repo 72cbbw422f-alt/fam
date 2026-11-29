@@ -1600,3 +1600,6 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
   - `5c4138f11e7784657de18630ff1741577b5b219f` – integrationstester.
   - `db036aae90333565ee17415848f099aa215f27f4` – återställ levererad-notisuppslagning för `clearAll`.
 - Verifiering: ändringarna är incheckade på `feature/calendar-reminder-sync`. GitHub Actions för den nya headen måste passera innan tester eller bygge räknas som godkända. Ingen lokal Xcode-körning, ingen IPA från denna ändring och ingen fysisk iPhone-testning. PR #11 förblir Draft; ingen merge.
+
+- Uppföljning: flyttade skapandet av standardadaptern in i den MainActor-isolerade schemaläggarmetoden för att undvika actor-isolerad initiering i ett default-argument (`c742f9988bf24d123b517fb18caa56d6fcc59fd5`).
+- Förstärkte feltestet så att första notistillägget misslyckas medan nästa lyckas. Testet ska visa att en lyckad ny notis kan läggas till utan att gamla hanterade notiser rensas när någon annan add-operation fallerar (`0b3ca32139529f74013e7aa339e13cc5a3da7b80`).

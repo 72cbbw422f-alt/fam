@@ -1585,3 +1585,18 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Tests/LocalReminderSchedulerTests.swift`.
 - Run #980: XCTest ej körda eftersom testmålet inte kompilerade; simulatorbygget hoppades över. iPhone-bygge, IPA-paketering och uppladdning passerade, men artefakten byggdes från en head vars testsuite inte passerade och ska inte betraktas som godkänd testversion.
 - Commit: `73931c90493163d38bfec86b4e765d2515551e11`. Ny CI-verifiering krävs. Ingen merge eller fysisk iPhone-testning.
+
+## 2026-11-29 – injicerbar notisleverantör och integrationstester för städning
+
+- Införde protokollet `LocalReminderNotificationCenter` och en systemadapter runt `UNUserNotificationCenter`. Produktionsflödet använder fortsatt iOS-systemcentret som standard; test kan nu injicera en kontrollerad leverantör utan global mutable state.
+- Schemaläggaren hämtar väntande och levererade identifierare, lägger till önskade notiser och tar bort föråldrade Familjen-notiser via samma adapter.
+- Lade till integrationstester på schemaläggarnivå för två kritiska utfall:
+  - Om tillägg av en önskad notis misslyckas behålls gamla Familjen-notiser och notiser som tillhör andra appar.
+  - När tillägg lyckas tas endast föråldrade Familjen-notiser bort; andra appar lämnas orörda.
+- `clearAll` och behörighetsflödet fortsätter använda den riktiga systeminstansen. Ingen ändring av användarflöde eller notisinnehåll avsedd.
+- Berörda filer: `Sources/LocalReminderScheduler.swift`, `Tests/LocalReminderSchedulerTests.swift`, `Documentation/DEVELOPMENT_LOG.md`.
+- Commits:
+  - `9058dd01dcc23c8ed34c7e5f4a81eb0837b1d686` – injicerbar notisleverantör.
+  - `5c4138f11e7784657de18630ff1741577b5b219f` – integrationstester.
+  - `db036aae90333565ee17415848f099aa215f27f4` – återställ levererad-notisuppslagning för `clearAll`.
+- Verifiering: ändringarna är incheckade på `feature/calendar-reminder-sync`. GitHub Actions för den nya headen måste passera innan tester eller bygge räknas som godkända. Ingen lokal Xcode-körning, ingen IPA från denna ändring och ingen fysisk iPhone-testning. PR #11 förblir Draft; ingen merge.

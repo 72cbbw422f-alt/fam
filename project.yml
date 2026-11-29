@@ -19,6 +19,29 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: Shared
+    dependencies:
+      - target: FamiljenWidget
+      - sdk: WidgetKit.framework
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Familjen.entitlements
+  FamiljenWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: WidgetExtension
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.familjen.app.widget
+        CODE_SIGN_ENTITLEMENTS: FamiljenWidget.entitlements
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
   FamiljenTests:
     type: bundle.unit-test
     platform: iOS
@@ -35,6 +58,7 @@ schemes:
     build:
       targets:
         Familjen: all
+        FamiljenWidget: all
         FamiljenTests: [test]
     test:
       config: Debug

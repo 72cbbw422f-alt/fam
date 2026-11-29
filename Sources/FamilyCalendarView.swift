@@ -1058,17 +1058,7 @@ private struct FamilyItemEditor: View {
                 return
             }
             let result = try await AppointmentImageReader.read(data: data, familyMembers: members)
-            if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
-            if let suggestedDate = result.date { startsAt = suggestedDate }
-            if result.isHealthVisit { kind = .healthVisit }
-            if let member = result.member {
-                isForEveryone = false
-                selectedMemberIDs.insert(member.id)
-            }
-            if !result.text.isEmpty {
-                let existing = details.trimmingCharacters(in: .whitespacesAndNewlines)
-                details = existing.isEmpty ? result.text : existing + "\n\n" + result.text
-            }
+            applyImportedAppointment(result)
             importMessage = result.date == nil
                 ? "Texten är avläst, men jag hittade inget säkert datum och klockslag. Kontrollera och fyll i manuellt."
                 : "Texten är avläst. Kontrollera rubrik, datum, tid och person innan du sparar."
@@ -1104,6 +1094,7 @@ private struct FamilyItemEditor: View {
     private func applyImportedAppointment(_ result: AppointmentImageReadResult) {
         if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
         if let suggestedDate = result.date { startsAt = suggestedDate }
+        if let suggestedLocation = result.location, location.isEmpty { location = suggestedLocation }
         if result.isHealthVisit { kind = .healthVisit }
         if let member = result.member {
             isForEveryone = false

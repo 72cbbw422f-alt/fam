@@ -35,8 +35,13 @@ enum AppointmentPDFReader {
             guard let imageData = image.jpegData(compressionQuality: 0.92) else {
                 throw ReaderError.pageRenderingFailed(page: pageIndex + 1)
             }
-            let recognized = try await AppointmentImageReader.read(data: imageData, familyMembers: [])
-            extractedPages.append(recognized.text)
+            do {
+                let recognized = try await AppointmentImageReader.read(data: imageData, familyMembers: [])
+                extractedPages.append(recognized.text)
+            } catch {
+                // A blank or non-text page is allowed; other pages may still contain the appointment.
+                continue
+            }
         }
 
         let text = extractedPages.joined(separator: "\n\n")

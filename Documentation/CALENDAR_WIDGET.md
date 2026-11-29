@@ -20,7 +20,7 @@
 
 ## Verification status
 - Unit tests cover sorting, family-member labels, shopping/past-event exclusion, family-wide versus unassigned events, and JSON round-trip.
-- XcodeGen project generation and unsigned physical-device build/package passed in workflow run 1031.
-- Simulator test launch in run 1031 exposed missing CFBundleVersion metadata in the extension placeholder; the widget Info.plist now explicitly defines CFBundleVersion and CFBundleShortVersionString. Run 1032 is validating this correction.
-- CI test and simulator build must pass before this feature can be called verified.
+- Workflow run 1034: XcodeGen generation and unsigned physical-device build/package passed. Simulator test compilation reached app and widget code, but simulator installation failed because the extension placeholder still lacked a bundle version.
+- Commit 9069981 replaces the generated-plist CFBundleVersion overrides with Xcode's standard CURRENT_PROJECT_VERSION and MARKETING_VERSION build settings, applied to both the app and widget extension.
+- The next CI run must confirm the extension placeholder receives the version metadata and that unit tests plus simulator build pass.
 - Physical-device widget installation and App Group entitlement behavior require a signed build and remain outstanding until signing credentials are available.

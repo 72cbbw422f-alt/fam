@@ -16,6 +16,7 @@ Kalenderredigeraren kan läsa både bilder och PDF-dokument som underlag för et
 - Ogiltiga, tomma och oläsbara PDF-filer ger ett begripligt felmeddelande.
 - PDF-filer med lösenordsskydd eller skadad struktur kan inte garanteras kunna läsas.
 - Datum föreslås bara när den befintliga datumtolkningen hittar både ett giltigt datum och en uttrycklig klocktid.
+- Plats föreslås bara när dokumentet uttryckligen märker ut en plats-/adressrad; lösa orts- eller kliniknamn tolkas inte som adress.
 - Importen gör inga nätverksanrop och skickar inte dokumentinnehåll till en extern tjänst.
 - Ingen kalenderpost skapas förrän användaren själv sparar.
 
@@ -24,6 +25,7 @@ Kalenderredigeraren kan läsa både bilder och PDF-dokument som underlag för et
 - `Sources/Data/AppointmentImageReader.swift`: gemensam tolkning av extraherad text.
 - `Sources/FamilyCalendarView.swift`: PDF-väljare och granskat importflöde i kalenderredigeraren.
 - `Tests/AppointmentPDFReaderTests.swift`: regressionstester för textbaserad PDF, ogiltig fil, tom fil och sidgräns.
+- `Tests/AppointmentImageReaderTests.swift`: tester för uttryckligt märkta platsrader och skydd mot gissningar.
 
 ## Verifiering
 CI ska köra PDF-testerna tillsammans med hela XCTest-sviten och bygga både iOS Simulator och unsigned iPhone-IPA. Skannade PDF-sidor använder samma Vision OCR som bildimporten; fysisk enhetskontroll av dokumentväljare och representativa skannade PDF-filer återstår efter CI.

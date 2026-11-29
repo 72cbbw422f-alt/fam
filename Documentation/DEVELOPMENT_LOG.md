@@ -1632,4 +1632,4 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Artefakt: `Familjen-unsigned-IPA`, 2 798 200 byte, SHA-256 `1c15d6c725217b3b13357256fda2e8a5cd9d40a4ead23fe20b0db30b310fec5e`, tillgänglig till 2026-12-13.
 - Denna körning verifierar även behörighetsadaptern och de nya testerna som inte ingick i den tidigare körningen med 142 tester.
 - Ingen fysisk iPhone-testning av notisleverans eller verkliga behörighetsövergångar har genomförts. IPA:n är osignerad och inte en distributionsklar release.
-- PR #11 förblir Draft och omörglad. Ingen produktionsgren har ändrats.
+- PR #11 förblir öppen och Draft; ingen merge har utförts. Ingen produktionsgren har ändrats.

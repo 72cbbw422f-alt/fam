@@ -802,6 +802,7 @@ private struct FamilyItemEditor: View {
     @State private var latitude: Double?
     @State private var longitude: Double?
     @State private var startsAt: Date
+    @State private var hasManuallyEditedDate: Bool
     @State private var kind: FamilyItemKind
     @State private var selectedMemberIDs: Set<UUID>
     @State private var isForEveryone: Bool
@@ -827,6 +828,7 @@ private struct FamilyItemEditor: View {
         _latitude = State(initialValue: item?.latitude)
         _longitude = State(initialValue: item?.longitude)
         _startsAt = State(initialValue: item?.startsAt ?? .now)
+        _hasManuallyEditedDate = State(initialValue: item != nil)
         _kind = State(initialValue: item?.kind ?? initialKind ?? .appointment)
         _selectedMemberIDs = State(initialValue: Set(item?.memberIDs ?? []))
         _isForEveryone = State(initialValue: item?.isForEveryone ?? false)
@@ -905,9 +907,9 @@ private struct FamilyItemEditor: View {
                     .padding(.vertical, 4)
                     }
                     if kind == .birthday {
-                        DatePicker("Födelsedatum", selection: $startsAt, displayedComponents: [.date])
+                        DatePicker("Födelsedatum", selection: dateEditorBinding, displayedComponents: [.date])
                     } else {
-                        DatePicker("Datum och tid", selection: $startsAt, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("Datum och tid", selection: dateEditorBinding, displayedComponents: [.date, .hourAndMinute])
                     }
                     if !singleOccurrence {
                         Picker("Upprepning", selection: $recurrenceFrequency) { ForEach(FamilyRecurrenceFrequency.allCases) { frequency in Text(frequency.title).tag(frequency) } }
@@ -1090,9 +1092,22 @@ private struct FamilyItemEditor: View {
         }
     }
 
+    private var dateEditorBinding: Binding<Date> {
+        Binding(
+            get: { startsAt },
+            set: { value in
+                startsAt = value
+                hasManuallyEditedDate = true
+            }
+        )
+    }
+
     private func applyAppointmentSuggestions(_ result: AppointmentImageReadResult) {
         if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
-        if let suggestedDate = result.date { startsAt = suggestedDate }
+        if let suggestedDate = result.date, !hasManuallyEditedDate {
+            startsAt = suggestedDate
+            hasManuallyEditedDate = false
+        }
         if let suggestedLocation = result.location, location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             location = suggestedLocation
         }

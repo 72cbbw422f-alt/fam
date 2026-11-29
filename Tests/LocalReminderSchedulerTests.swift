@@ -152,6 +152,42 @@ final class LocalReminderSchedulerTests: XCTestCase {
         )))
     }
 
+    func testMovedOccurrencesAtSameEffectiveTimeKeepDistinctReminderIdentifiers() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 8)))
+        let item = FamilyItem(id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [3600], recurrenceFrequency: .weekly)
+        let firstOriginal = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let secondOriginal = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9)))
+        let sharedMovedDate = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 25, hour: 11)))
+        var firstItem = item
+        firstItem.title = "Flyttat tillfälle 1"
+        firstItem.startsAt = sharedMovedDate
+        var secondItem = item
+        secondItem.title = "Flyttat tillfälle 2"
+        secondItem.startsAt = sharedMovedDate
+        let overrides = [
+            FamilyOccurrenceOverride(seriesID: item.id, occurrenceDate: firstOriginal, item: firstItem),
+            FamilyOccurrenceOverride(seriesID: item.id, occurrenceDate: secondOriginal, item: secondItem)
+        ]
+
+        let candidates = LocalReminderScheduler.makeCandidates(
+            for: [item], now: now, overrides: overrides
+        )
+        let movedCandidates = candidates.filter { $0.item.startsAt == sharedMovedDate }
+
+        XCTAssertEqual(movedCandidates.count, 2)
+        XCTAssertEqual(Set(movedCandidates.map(\.id)).count, 2)
+        XCTAssertEqual(
+            Set(movedCandidates.compactMap { $0.item.recurrenceOccurrenceDate }),
+            Set([firstOriginal, secondOriginal])
+        )
+        XCTAssertEqual(candidates.count, 12)
+    }
+
     func testDuplicateReminderOffsetsProduceOnlyOneCandidatePerOffset() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let item = FamilyItem(id: UUID(), familyID: UUID(), title: "Dubbeltest",

@@ -1575,3 +1575,13 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Sources/Data/DashboardViewModel.swift`.
 - Commit: `6be08f49ace06085765fc9cc064b99089164f74b`.
 - CI-run #978 hade ännu inga jobb och gav därför inget verifieringsresultat. Denna korrigering kräver en ny CI-körning på den uppdaterade headen. Ingen IPA, ingen fysisk enhetstestning och ingen merge.
+
+
+### 2026-11-29 – rätta Swift-syntax i nytt regressionstest
+
+- CI-run #980 kompilerade appmålet och byggde samt paketerade en unsigned iPhone-IPA utan fel.
+- Simulatorjobbets XCTest-kompilering stoppades av en felaktigt escapad keypath i det nya testet för sammanfallande händelser: `sameTime.map(\\.id)`.
+- Ersatte uttrycket med en vanlig closure (`sameTime.map { $0.id }`). Det är en testkodskorrigering; ingen produktionslogik ändrades.
+- Berörd fil: `Tests/LocalReminderSchedulerTests.swift`.
+- Run #980: XCTest ej körda eftersom testmålet inte kompilerade; simulatorbygget hoppades över. iPhone-bygge, IPA-paketering och uppladdning passerade, men artefakten byggdes från en head vars testsuite inte passerade och ska inte betraktas som godkänd testversion.
+- Commit: `73931c90493163d38bfec86b4e765d2515551e11`. Ny CI-verifiering krävs. Ingen merge eller fysisk iPhone-testning.

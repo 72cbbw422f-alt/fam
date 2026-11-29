@@ -55,6 +55,7 @@ enum AppointmentPDFReader {
         case emptyPDF
         case tooManyPages
         case pageRenderingFailed(page: Int)
+        case ocrFailed(page: Int)
         case noReadableText
 
         var errorDescription: String? {

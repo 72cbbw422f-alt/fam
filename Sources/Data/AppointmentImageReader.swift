@@ -77,51 +77,60 @@ enum AppointmentImageReader {
     }
 
     private static func parseDate(in text: String) -> Date? {
-        let patterns = [
-            #"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)"#,
-            #"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)"#
+        let datePatterns = [
+            (#"(?<!\\d)(\\d{1,2})[./-](\\d{1,2})[./-](\\d{4})(?!\\d)"#, false),
+            (#"(?<!\\d)(\\d{4})-(\\d{1,2})-(\\d{1,2})(?!\\d)"#, true)
         ]
-        var dateComponents: DateComponents?
-        for (index, pattern) in patterns.enumerated() {
-            guard let match = firstMatch(pattern, in: text), match.numberOfRanges == 4,
-                  let a = Int(capture(match, 1, in: text)),
-                  let b = Int(capture(match, 2, in: text)),
-                  let c = Int(capture(match, 3, in: text)) else { continue }
-            if index == 0 {
-                dateComponents = DateComponents(year: c, month: b, day: a)
-            } else {
-                dateComponents = DateComponents(year: a, month: b, day: c)
-            }
-            break
-        }
-
-        if dateComponents == nil {
-            let monthNames = "(januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)"
-            let pattern = #"(?i)(\d{1,2})\s+"# + monthNames + #"(?:\s+(\d{4}))?"#
-            if let match = firstMatch(pattern, in: text),
-               let day = Int(capture(match, 1, in: text)),
-               let monthName = capture(match, 2, in: text).lowercased().nilIfEmpty {
-                let months = ["januari": 1, "februari": 2, "mars": 3, "april": 4, "maj": 5, "juni": 6,
-                              "juli": 7, "augusti": 8, "september": 9, "oktober": 10, "november": 11, "december": 12]
-                let year = Int(capture(match, 3, in: text)) ?? Calendar.current.component(.year, from: .now)
-                if let month = months[monthName] { dateComponents = DateComponents(year: year, month: month, day: day) }
+        var candidates: [DateComponents] = []
+        for (pattern, isISO) in datePatterns {
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
+            let range = NSRange(text.startIndex..., in: text)
+            for match in regex.matches(in: text, range: range) where match.numberOfRanges == 4 {
+                guard let first = Int(capture(match, 1, in: text)),
+                      let second = Int(capture(match, 2, in: text)),
+                      let third = Int(capture(match, 3, in: text)) else { continue }
+                candidates.append(isISO
+                    ? DateComponents(year: first, month: second, day: third)
+                    : DateComponents(year: third, month: second, day: first))
             }
         }
 
-        // Only suggest a date when an explicit clock time was also found.
-        // Never invent a default time for an appointment.
-        guard var components = dateComponents,
-              let timeMatch = firstMatch(#"(?<![\d.])([01]?\d|2[0-3]):([0-5]\d)(?!\d)"#, in: text) else {
-            return nil
+        let monthNames = "(januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)"
+        let monthPattern = #"(?i)(?<!\\d)(\\d{1,2})\\s+"# + monthNames + #"(?:\\s+(\\d{4}))?"#
+        if let regex = try? NSRegularExpression(pattern: monthPattern) {
+            let range = NSRange(text.startIndex..., in: text)
+            let months = ["januari": 1, "februari": 2, "mars": 3, "april": 4, "maj": 5, "juni": 6,
+                          "juli": 7, "augusti": 8, "september": 9, "oktober": 10, "november": 11, "december": 12]
+            let currentYear = Calendar.current.component(.year, from: .now)
+            for match in regex.matches(in: text, range: range) {
+                guard let day = Int(capture(match, 1, in: text)),
+                      let month = months[capture(match, 2, in: text).lowercased()] else { continue }
+                let year = Int(capture(match, 3, in: text)) ?? currentYear
+                candidates.append(DateComponents(year: year, month: month, day: day))
+            }
         }
-        components.hour = Int(capture(timeMatch, 1, in: text))
-        components.minute = Int(capture(timeMatch, 2, in: text))
+
+        // Only suggest a date when an explicit clock time is also present.
+        // Require a colon so a Swedish date such as 17.12.2026 is never a time.
+        guard let timeMatch = firstMatch(#"(?<![\\d.])([01]?\\d|2[0-3]):([0-5]\\d)(?!\\d)"#, in: text),
+              let hour = Int(capture(timeMatch, 1, in: text)),
+              let minute = Int(capture(timeMatch, 2, in: text)) else { return nil }
+
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
-        guard let date = calendar.date(from: components) else { return nil }
-        let check = calendar.dateComponents([.year, .month, .day], from: date)
-        guard check.year == components.year, check.month == components.month, check.day == components.day else { return nil }
-        return date
+        for var components in candidates {
+            guard let year = components.year, let month = components.month, let day = components.day,
+                  (1...12).contains(month), (1...31).contains(day) else { continue }
+            components.hour = hour
+            components.minute = minute
+            components.second = 0
+            guard let date = calendar.date(from: components) else { continue }
+            let check = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            guard check.year == year, check.month == month, check.day == day,
+                  check.hour == hour, check.minute == minute else { continue }
+            return date
+        }
+        return nil
     }
 
     private static func firstMatch(_ pattern: String, in text: String) -> NSTextCheckingResult? {

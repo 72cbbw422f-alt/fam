@@ -55,12 +55,14 @@ private struct CalendarFamilyWidgetView: View {
     }
 
     private func small(_ snapshot: CalendarWidgetSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header("IDAG")
+        let todayEvent = snapshot.todayEvents.first
+        let displayedEvent = todayEvent ?? snapshot.events.first
+        return VStack(alignment: .leading, spacing: 8) {
+            header(todayEvent == nil && displayedEvent != nil ? "NÄSTA" : "IDAG")
             Text(Date.now.formatted(.dateTime.day().month(.abbreviated)))
                 .font(.system(size: 25, weight: .semibold, design: .rounded)).foregroundStyle(navy)
             Spacer(minLength: 0)
-            if let next = snapshot.events.first { eventLine(next, compact: true) }
+            if let next = displayedEvent { eventLine(next, compact: true) }
             else { Text("Inget planerat ännu").font(.subheadline).foregroundStyle(navy.opacity(0.7)) }
         }.padding(4)
     }

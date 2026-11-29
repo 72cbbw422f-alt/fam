@@ -1633,3 +1633,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Denna körning verifierar även behörighetsadaptern och de nya testerna som inte ingick i den tidigare körningen med 142 tester.
 - Ingen fysisk iPhone-testning av notisleverans eller verkliga behörighetsövergångar har genomförts. IPA:n är osignerad och inte en distributionsklar release.
 - PR #11 förblir öppen och Draft; ingen merge har utförts. Ingen produktionsgren har ändrats.
+
+
+## 2026-11-29 – använd samma behörighetsadapter vid appens livscykelsynk
+
+- Efter att behörighetsadaptern verifierats i CI granskades samtliga anropsvägar. Appens start-/aktiv-livscykel i `FamilyTabShell` läste fortfarande `UNUserNotificationCenter` direkt, medan inställningsvyn använde den nya adaptern.
+- Ändrade `reconcileLocalReminders()` så att den läser status via `LocalReminderScheduler.authorizationStatus()` och använder den gemensamma `isAuthorizationGranted`-policyn. Nekad/ej begärd behörighet stänger fortsatt av påminnelser och rensar hanterade notiser; okända framtida statusar lämnar användarens val orört.
+- Tog bort den nu överflödiga direkta UserNotifications-importen från `RootView.swift`.
+- Berörd fil: `Sources/RootView.swift`; dokumentation: `Documentation/DEVELOPMENT_LOG.md`.
+- Ändringen är incheckad på `feature/calendar-reminder-sync`. CI för den nya headen krävs innan den markeras som verifierad. Fysisk enhetstestning återstår. Ingen merge.

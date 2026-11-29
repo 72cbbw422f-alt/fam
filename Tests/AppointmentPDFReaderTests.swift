@@ -38,7 +38,7 @@ final class AppointmentPDFReaderTests: XCTestCase {
     }
 
     func testSkipsBlankScannedPageAndReadsTextFromFollowingPage() async throws {
-        let pdf = makePDF(pageCount: 2, text: "Folktandvården Hudiksvall\n3 december 2026 kl 14:30")
+        let pdf = makePDF(pageCount: 2, text: "Folktandvården Hudiksvall\n3 december 2026 kl 14:30", blankFirstPage: true)
         let result = try await AppointmentPDFReader.read(data: pdf, familyMembers: [])
         XCTAssertTrue(result.text.contains("Folktandvården"))
         XCTAssertEqual(result.title, "Tandläkare")
@@ -56,13 +56,13 @@ final class AppointmentPDFReaderTests: XCTestCase {
         }
     }
 
-    private func makePDF(pageCount: Int = 1, text: String?) -> Data {
+    private func makePDF(pageCount: Int = 1, text: String?, blankFirstPage: Bool = false) -> Data {
         let bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
         let renderer = UIGraphicsPDFRenderer(bounds: bounds)
         return renderer.pdfData { context in
-            for _ in 0..<pageCount {
+            for pageIndex in 0..<pageCount {
                 context.beginPage()
-                if let text {
+                if let text, !(blankFirstPage && pageIndex == 0) {
                     (text as NSString).draw(
                         at: CGPoint(x: 40, y: 40),
                         withAttributes: [.font: UIFont.systemFont(ofSize: 20)]

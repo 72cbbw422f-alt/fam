@@ -142,8 +142,8 @@ struct FamilySettingsView: View {
         isUpdatingReminders = true
         defer { isUpdatingReminders = false }
 
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        switch settings.authorizationStatus {
+        let authorizationStatus = await LocalReminderScheduler.authorizationStatus()
+        switch authorizationStatus {
         case .authorized, .provisional, .ephemeral:
             await LocalReminderScheduler.schedule(
                 for: store.items,

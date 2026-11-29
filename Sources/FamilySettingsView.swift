@@ -143,8 +143,7 @@ struct FamilySettingsView: View {
         defer { isUpdatingReminders = false }
 
         let authorizationStatus = await LocalReminderScheduler.authorizationStatus()
-        switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral:
+        if LocalReminderScheduler.isAuthorizationGranted(authorizationStatus) {
             await LocalReminderScheduler.schedule(
                 for: store.items,
                 skipping: store.skippedOccurrences,
@@ -153,12 +152,17 @@ struct FamilySettingsView: View {
                 privateHealthCalendarIDs: Set(store.healthRecords.filter { $0.visibility == .personal }.compactMap(\.calendarItemID))
             )
             reminderStatus = "Påminnelser är aktiverade på den här enheten."
-        case .denied, .notDetermined:
-            localRemindersEnabled = false
-            await LocalReminderScheduler.clearAll()
-            reminderStatus = "Notisbehörighet saknas. Aktivera notiser för Familjen i iOS-inställningarna och slå sedan på påminnelser igen."
-        @unknown default:
-            reminderStatus = "Kunde inte kontrollera notisbehörigheten. Kontrollera iOS-inställningarna."
+        } else {
+            switch authorizationStatus {
+            case .denied, .notDetermined:
+                localRemindersEnabled = false
+                await LocalReminderScheduler.clearAll()
+                reminderStatus = "Notisbehörighet saknas. Aktivera notiser för Familjen i iOS-inställningarna och slå sedan på påminnelser igen."
+            @unknown default:
+                reminderStatus = "Kunde inte kontrollera notisbehörigheten. Kontrollera iOS-inställningarna."
+            case .authorized, .provisional, .ephemeral:
+                assertionFailure("Granted authorization should have been handled above.")
+            }
         }
     }
 

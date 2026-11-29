@@ -38,6 +38,20 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.events[1].participantLabel, "Ej tilldelad")
     }
 
+
+    func testSnapshotHandlesDuplicateMemberIDsWithoutCrashing() {
+        let familyID = UUID(), memberID = UUID()
+        let first = FamilyMember(id: memberID, familyID: familyID, displayName: "Alva", role: .child, linkedUserID: nil)
+        let duplicate = FamilyMember(id: memberID, familyID: familyID, displayName: "Felaktig dubblett", role: .child, linkedUserID: nil)
+        let event = item(familyID: familyID, title: "Träning", days: 1, memberIDs: [memberID])
+
+        let snapshot = CalendarWidgetSnapshot.make(
+            familyName: "Familjen", members: [first, duplicate], items: [event]
+        )
+
+        XCTAssertEqual(snapshot.events.first?.participantLabel, "Alva")
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let snapshot = CalendarWidgetSnapshot.make(
             familyName: "Testfamiljen", members: [],

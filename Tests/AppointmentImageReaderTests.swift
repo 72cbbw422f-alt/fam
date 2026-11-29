@@ -47,6 +47,19 @@ final class AppointmentImageReaderTests: XCTestCase {
         XCTAssertNil(result.date)
     }
 
+    func testContinuesAfterInvalidDateCandidate() throws {
+        let result = try AppointmentImageReader.parseRecognizedText(
+            "Felaktigt datum 31.02.2026, korrekt datum 02.03.2026 kl 11:20",
+            familyMembers: []
+        )
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: try XCTUnwrap(result.date))
+        XCTAssertEqual(components.year, 2026)
+        XCTAssertEqual(components.month, 3)
+        XCTAssertEqual(components.day, 2)
+        XCTAssertEqual(components.hour, 11)
+        XCTAssertEqual(components.minute, 20)
+    }
+
     func testRejectsEmptyRecognizedText() {
         XCTAssertThrowsError(
             try AppointmentImageReader.parseRecognizedText("  \n ", familyMembers: [])

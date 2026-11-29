@@ -207,14 +207,15 @@ enum LocalReminderScheduler {
                          overrides: [FamilyOccurrenceOverride] = [],
                          healthReminders: [HealthReminder] = [],
                          privateHealthCalendarIDs: Set<UUID>,
-                         notificationCenter: any LocalReminderNotificationCenter = SystemLocalReminderNotificationCenter()) async {
+                         notificationCenter: (any LocalReminderNotificationCenter)? = nil) async {
+        let centerAdapter = notificationCenter ?? SystemLocalReminderNotificationCenter()
         let previous = operationTask
         let current = Task { @MainActor in
             await previous?.value
             await performSchedule(for: items, skipping: exceptions, overrides: overrides,
                                   healthReminders: healthReminders,
                                   privateHealthCalendarIDs: privateHealthCalendarIDs,
-                                  notificationCenter: notificationCenter)
+                                  notificationCenter: centerAdapter)
         }
         operationTask = current
         await current.value

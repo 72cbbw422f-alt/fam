@@ -489,11 +489,90 @@ final class LocalReminderSchedulerTests: XCTestCase {
 
 
 
-    func testObsoleteRemindersAreRemovedOnlyAfterEveryDesiredAddSucceeds() {
-        XCTAssertTrue(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: true))
+    func testSchedulingRetainsOldManagedAndUnrelatedNotificationsWhenAnAddFails() async {
+        let center = FakeLocalReminderNotificationCenter()
+        let stalePending = "familjen-item-obsolete-pending"
+        let staleDelivered = "familjen-health-obsolete-delivered"
+        let unrelatedPending = "other-app-pending"
+        let unrelatedDelivered = "other-app-delivered"
+        center.pending = [stalePending, unrelatedPending]
+        center.delivered = [staleDelivered, unrelatedDelivered]
+        center.shouldFailAdds = true
+
+        let item = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Tandläkare",
+            details: nil, startsAt: Date.now.addingTimeInterval(3_600),
+            endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [0]
+        )
+
+        await LocalReminderScheduler.schedule(
+            for: [item],
+            privateHealthCalendarIDs: [],
+            notificationCenter: center
+        )
+
+        XCTAssertTrue(center.pending.contains(stalePending))
+        XCTAssertTrue(center.delivered.contains(staleDelivered))
+        XCTAssertTrue(center.pending.contains(unrelatedPending))
+        XCTAssertTrue(center.delivered.contains(unrelatedDelivered))
+        XCTAssertTrue(center.addedRequests.isEmpty)
     }
 
-    func testObsoleteRemindersAreRetainedWhenAnyDesiredAddFails() {
-        XCTAssertFalse(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: false))
+    func testSchedulingRemovesOnlyObsoleteManagedNotificationsAfterSuccessfulAdds() async {
+        let center = FakeLocalReminderNotificationCenter()
+        let stalePending = "familjen-item-obsolete-pending"
+        let staleDelivered = "familjen-health-obsolete-delivered"
+        let unrelatedPending = "other-app-pending"
+        let unrelatedDelivered = "other-app-delivered"
+        center.pending = [stalePending, unrelatedPending]
+        center.delivered = [staleDelivered, unrelatedDelivered]
+
+        let item = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Tandläkare",
+            details: nil, startsAt: Date.now.addingTimeInterval(3_600),
+            endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [0]
+        )
+
+        await LocalReminderScheduler.schedule(
+            for: [item],
+            privateHealthCalendarIDs: [],
+            notificationCenter: center
+        )
+
+        XCTAssertFalse(center.pending.contains(stalePending))
+        XCTAssertFalse(center.delivered.contains(staleDelivered))
+        XCTAssertTrue(center.pending.contains(unrelatedPending))
+        XCTAssertTrue(center.delivered.contains(unrelatedDelivered))
+        XCTAssertEqual(center.addedRequests.count, 1)
+        XCTAssertTrue(center.pending.contains(center.addedRequests[0].identifier))
+    }
+}
+
+@MainActor
+private final class FakeLocalReminderNotificationCenter: LocalReminderNotificationCenter {
+    enum Failure: Error { case addRejected }
+
+    var pending: [String] = []
+    var delivered: [String] = []
+    var addedRequests: [UNNotificationRequest] = []
+    var shouldFailAdds = false
+
+    func pendingIdentifiers() async -> [String] { pending }
+    func deliveredIdentifiers() async -> [String] { delivered }
+
+    func add(_ request: UNNotificationRequest) async throws {
+        guard !shouldFailAdds else { throw Failure.addRejected }
+        addedRequests.append(request)
+        if !pending.contains(request.identifier) { pending.append(request.identifier) }
+    }
+
+    func removePending(withIdentifiers identifiers: [String]) {
+        pending.removeAll { identifiers.contains($0) }
+    }
+
+    func removeDelivered(withIdentifiers identifiers: [String]) {
+        delivered.removeAll { identifiers.contains($0) }
     }
 }

@@ -155,7 +155,7 @@ enum AppointmentImageReader {
         // Only suggest a date when an explicit clock time was also found.
         // Never invent a default time for an appointment.
         guard var components = dateComponents,
-              let timeMatch = firstMatch(#"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#, in: text) else {
+              let timeMatch = firstMatch(#"(?<![\d.])([01]?\d|2[0-3]):([0-5]\d)(?!\d)"#, in: text) else {
             return nil
         }
         components.hour = Int(capture(timeMatch, 1, in: text))

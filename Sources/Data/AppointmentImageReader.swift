@@ -65,7 +65,7 @@ enum AppointmentImageReader {
     /// Suggests a location only when the source explicitly labels it as a place or address.
     /// This avoids turning clinic names or unrelated place mentions into an address.
     static func parseLocation(in text: String) -> String? {
-        let pattern = #"(?im)^\\s*(?:plats|adress|besöksadress)\\s*[:\\-]\\s*(.+?)\\s*$"#
+        let pattern = #"(?im)^\s*(?:plats|adress|besöksadress)\s*[:-]\s*(.+?)\s*$"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let range = NSRange(text.startIndex..., in: text)
         for match in regex.matches(in: text, range: range) where match.numberOfRanges > 1 {

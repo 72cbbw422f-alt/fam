@@ -7,7 +7,7 @@ struct ReminderCandidate: Identifiable {
     let fireDate: Date
 
     var id: String {
-        "\(item.id.uuidString)-\(Int(item.startsAt.timeIntervalSince1970))-\(offset)"
+        "\(item.id.uuidString)-\(Int((item.recurrenceOccurrenceDate ?? item.startsAt).timeIntervalSince1970))-\(offset)"
     }
 }
 
@@ -38,18 +38,92 @@ private enum ManagedReminderCandidate {
 }
 
 @MainActor
+protocol LocalReminderNotificationCenter {
+    func pendingIdentifiers() async -> [String]
+    func deliveredIdentifiers() async -> [String]
+    func requestAuthorization() async throws -> Bool
+    func authorizationStatus() async -> UNAuthorizationStatus
+    func add(_ request: UNNotificationRequest) async throws
+    func removePending(withIdentifiers identifiers: [String])
+    func removeDelivered(withIdentifiers identifiers: [String])
+}
+
+@MainActor
+struct SystemLocalReminderNotificationCenter: LocalReminderNotificationCenter {
+    private let center: UNUserNotificationCenter
+
+    init() {
+        self.center = .current()
+    }
+
+    func pendingIdentifiers() async -> [String] {
+        await center.pendingNotificationRequests().map(\.identifier)
+    }
+
+    func deliveredIdentifiers() async -> [String] {
+        await withCheckedContinuation { continuation in
+            center.getDeliveredNotifications { notifications in
+                continuation.resume(returning: notifications.map { $0.request.identifier })
+            }
+        }
+    }
+
+    func requestAuthorization() async throws -> Bool {
+        try await center.requestAuthorization(options: [.alert, .sound, .badge])
+    }
+
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        await center.notificationSettings().authorizationStatus
+    }
+
+    func add(_ request: UNNotificationRequest) async throws {
+        try await center.add(request)
+    }
+
+    func removePending(withIdentifiers identifiers: [String]) {
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    func removeDelivered(withIdentifiers identifiers: [String]) {
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+    }
+}
+
+@MainActor
 enum LocalReminderScheduler {
     private static let center = UNUserNotificationCenter.current()
     private static let identifierPrefix = "familjen-item-"
     private static let healthIdentifierPrefix = "familjen-health-"
     private static let maximumPendingReminders = 60
+    private static let maximumUpcomingOccurrencesPerSeries = 12
     private static let defaultOffsets = [24 * 60 * 60, 60 * 60]
     private static var operationTask: Task<Void, Never>?
 
-    static func requestPermission() async -> Bool {
+    static func requestPermission(
+        notificationCenter: (any LocalReminderNotificationCenter)? = nil
+    ) async -> Bool {
+        let adapter = notificationCenter ?? SystemLocalReminderNotificationCenter()
         do {
-            return try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            return try await adapter.requestAuthorization()
         } catch {
+            return false
+        }
+    }
+
+    static func authorizationStatus(
+        notificationCenter: (any LocalReminderNotificationCenter)? = nil
+    ) async -> UNAuthorizationStatus {
+        let adapter = notificationCenter ?? SystemLocalReminderNotificationCenter()
+        return await adapter.authorizationStatus()
+    }
+
+    static func isAuthorizationGranted(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        case .denied, .notDetermined:
+            return false
+        @unknown default:
             return false
         }
     }
@@ -60,8 +134,35 @@ enum LocalReminderScheduler {
                                overrides: [FamilyOccurrenceOverride] = []) -> [ReminderCandidate] {
         var candidates: [ReminderCandidate] = []
 
-        // Project recurring items to their next occurrence before calculating reminders.
-        let upcomingItems = DashboardViewModel.project(items, from: now, skipping: exceptions, overrides: overrides)
+        // Keep a rolling queue of upcoming occurrences for each recurring series.
+        // iOS does not provide a reliable callback to refill a notification as soon
+        // as it fires, so scheduling only the next occurrence can leave later weeks
+        // without reminders while the app remains unopened.
+        let upcomingItems = items.flatMap { sourceItem -> [FamilyItem] in
+            let frequency = sourceItem.recurrenceFrequency == .none && sourceItem.isRecurringYearly
+                ? FamilyRecurrenceFrequency.yearly : sourceItem.recurrenceFrequency
+            guard frequency != .none else {
+                return sourceItem.startsAt >= now ? [sourceItem] : []
+            }
+
+            var projected: [FamilyItem] = []
+            var cursor = now
+            while projected.count < maximumUpcomingOccurrencesPerSeries {
+                let upcoming = DashboardViewModel.project(
+                    [sourceItem], from: cursor, skipping: exceptions, overrides: overrides
+                )
+                guard let first = upcoming.first, first.startsAt >= cursor else { break }
+
+                // Keep every distinct original occurrence that was moved to the
+                // same effective time. Advancing the cursor must not discard ties.
+                let simultaneous = upcoming.prefix { $0.startsAt == first.startsAt }
+                let remainingCapacity = maximumUpcomingOccurrencesPerSeries - projected.count
+                projected.append(contentsOf: simultaneous.prefix(remainingCapacity))
+                cursor = first.startsAt.addingTimeInterval(1)
+            }
+            return projected
+        }
+
         for item in upcomingItems {
             let offsets = item.reminderOffsets ?? defaultOffsets
             for offset in Set(offsets) where offset >= 0 {
@@ -78,7 +179,15 @@ enum LocalReminderScheduler {
             }
             return $0.offset < $1.offset
         }
-        return Array(candidates.prefix(maximumPendingReminders))
+        return candidates
+    }
+
+    /// Personal health appointments are excluded from local calendar notifications.
+    /// Their linked calendar rows may exist in storage, but must never leak through
+    /// a notification generated from the shared calendar collection.
+    static func excludingPrivateHealthItems(_ items: [FamilyItem],
+                                            privateHealthCalendarIDs: Set<UUID>) -> [FamilyItem] {
+        items.filter { !privateHealthCalendarIDs.contains($0.id) }
     }
 
     static func makeHealthCandidates(for reminders: [HealthReminder], now: Date) -> [HealthReminderCandidate] {
@@ -92,12 +201,24 @@ enum LocalReminderScheduler {
     }
 
     static func obsoleteManagedIdentifiers(existingIdentifiers: [String], desiredIdentifiers: Set<String>) -> [String] {
-        existingIdentifiers
-            .filter {
-                ($0.hasPrefix(identifierPrefix) || $0.hasPrefix(healthIdentifierPrefix))
-                    && !desiredIdentifiers.contains($0)
-            }
-            .sorted()
+        Array(Set(existingIdentifiers.filter {
+            ($0.hasPrefix(identifierPrefix) || $0.hasPrefix(healthIdentifierPrefix))
+                && !desiredIdentifiers.contains($0)
+        })).sorted()
+    }
+
+    /// Selects the nearest reminders across both sources under one shared capacity limit.
+    /// Kept generic so the ordering/cap policy can be tested without UserNotifications.
+    static func selectCandidates<Candidate>(calendar: [Candidate], health: [Candidate], limit: Int,
+                                            fireDate: (Candidate) -> Date,
+                                            identifier: (Candidate) -> String) -> [Candidate] {
+        guard limit > 0 else { return [] }
+        return (calendar + health).sorted {
+            let lhsDate = fireDate($0)
+            let rhsDate = fireDate($1)
+            if lhsDate != rhsDate { return lhsDate < rhsDate }
+            return identifier($0) < identifier($1)
+        }.prefix(limit).map { $0 }
     }
 
     static func shouldRemoveObsoleteReminders(afterSuccessfulAdds: Bool) -> Bool {
@@ -115,12 +236,17 @@ enum LocalReminderScheduler {
     static func schedule(for items: [FamilyItem],
                          skipping exceptions: [FamilyOccurrenceException] = [],
                          overrides: [FamilyOccurrenceOverride] = [],
-                         healthReminders: [HealthReminder] = []) async {
+                         healthReminders: [HealthReminder] = [],
+                         privateHealthCalendarIDs: Set<UUID>,
+                         notificationCenter: (any LocalReminderNotificationCenter)? = nil) async {
+        let centerAdapter = notificationCenter ?? SystemLocalReminderNotificationCenter()
         let previous = operationTask
         let current = Task { @MainActor in
             await previous?.value
             await performSchedule(for: items, skipping: exceptions, overrides: overrides,
-                                  healthReminders: healthReminders)
+                                  healthReminders: healthReminders,
+                                  privateHealthCalendarIDs: privateHealthCalendarIDs,
+                                  notificationCenter: centerAdapter)
         }
         operationTask = current
         await current.value
@@ -129,18 +255,27 @@ enum LocalReminderScheduler {
     private static func performSchedule(for items: [FamilyItem],
                                         skipping exceptions: [FamilyOccurrenceException],
                                         overrides: [FamilyOccurrenceOverride],
-                                        healthReminders: [HealthReminder]) async {
-        let pending = await center.pendingNotificationRequests()
-        let delivered = await deliveredRequests()
-        let existingIDs = pending.map(\.identifier) + delivered.map { $0.request.identifier }
-        let calendarCandidates = makeCandidates(for: items, now: .now, skipping: exceptions, overrides: overrides)
-            .map(ManagedReminderCandidate.calendar)
+                                        healthReminders: [HealthReminder],
+                                        privateHealthCalendarIDs: Set<UUID>,
+                                        notificationCenter: any LocalReminderNotificationCenter) async {
+        let pendingIDs = await notificationCenter.pendingIdentifiers()
+        let deliveredIDs = await notificationCenter.deliveredIdentifiers()
+        let existingIDs = pendingIDs + deliveredIDs
+        let reminderItems = Self.excludingPrivateHealthItems(
+            items, privateHealthCalendarIDs: privateHealthCalendarIDs
+        )
+        let calendarCandidates = makeCandidates(
+            for: reminderItems, now: .now, skipping: exceptions, overrides: overrides
+        ).map(ManagedReminderCandidate.calendar)
         let healthCandidates = makeHealthCandidates(for: healthReminders, now: .now)
             .map(ManagedReminderCandidate.health)
-        let candidates = (calendarCandidates + healthCandidates).sorted {
-            if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
-            return $0.identifier < $1.identifier
-        }.prefix(maximumPendingReminders)
+        let candidates = Self.selectCandidates(
+            calendar: calendarCandidates,
+            health: healthCandidates,
+            limit: maximumPendingReminders,
+            fireDate: { $0.fireDate },
+            identifier: { $0.identifier }
+        )
         let desiredIDs = Set(candidates.map(\.identifier))
 
         // Add/update desired reminders before removing obsolete ones. Calendar and
@@ -182,7 +317,7 @@ enum LocalReminderScheduler {
                 trigger: trigger
             )
             do {
-                try await center.add(request)
+                try await notificationCenter.add(request)
             } catch {
                 allDesiredAddsSucceeded = false
                 // A failed local reminder must not block calendar usage.
@@ -195,12 +330,8 @@ enum LocalReminderScheduler {
         let obsoleteIDs = obsoleteManagedIdentifiers(
             existingIdentifiers: existingIDs, desiredIdentifiers: desiredIDs
         )
-        center.removePendingNotificationRequests(withIdentifiers: obsoleteIDs)
-        center.removeDeliveredNotifications(withIdentifiers: obsoleteIDs)
-    }
-
-    private static func identifier(for candidate: ReminderCandidate) -> String {
-        candidate.id
+        notificationCenter.removePending(withIdentifiers: obsoleteIDs)
+        notificationCenter.removeDelivered(withIdentifiers: obsoleteIDs)
     }
 
     private static func reminderLabel(for offset: Int) -> String {

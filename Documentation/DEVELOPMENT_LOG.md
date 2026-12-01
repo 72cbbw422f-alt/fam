@@ -1125,6 +1125,8 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade till ett ViewModel-nära regressionstest som går igenom det faktiska flödet för att redigera ett enskilt veckotillfälle.
 - Testet verifierar att originalseriens ankardatum och veckofrekvens bevaras, att en förekomstoverride lagras med den nya tiden och påminnelseinställningen samt att nästa ordinarie veckotillfälle fortfarande projiceras.
 - Berörd fil: `Tests/CalendarRecurrenceProjectionTests.swift`.
+- Kodcommit med de två nya flödestesterna och interpoleringskorrigeringen: `5b8ea3965ec7b1a9d85d6bb9e8b26a040d6e0809`.
+- Den tillfälliga ändringen av Actions push-triggern återställdes eftersom Actions är avstängt; grenen innehåller nu endast relevanta test- och dokumentationsändringar.
 
 **Verifiering**
 - Testet är incheckat men inte kört. GitHub Actions är avstängt för det privata repot enligt projektbeslutet.

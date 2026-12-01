@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import MapKit
+import UniformTypeIdentifiers
 
 
 @MainActor
@@ -801,6 +802,7 @@ private struct FamilyItemEditor: View {
     @State private var latitude: Double?
     @State private var longitude: Double?
     @State private var startsAt: Date
+    @State private var hasManuallyEditedDate: Bool
     @State private var kind: FamilyItemKind
     @State private var selectedMemberIDs: Set<UUID>
     @State private var isForEveryone: Bool
@@ -810,6 +812,7 @@ private struct FamilyItemEditor: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var isImportingPDF = false
     @State private var isReadingImage = false
     @State private var importMessage: String?
 
@@ -825,6 +828,7 @@ private struct FamilyItemEditor: View {
         _latitude = State(initialValue: item?.latitude)
         _longitude = State(initialValue: item?.longitude)
         _startsAt = State(initialValue: item?.startsAt ?? .now)
+        _hasManuallyEditedDate = State(initialValue: item != nil)
         _kind = State(initialValue: item?.kind ?? initialKind ?? .appointment)
         _selectedMemberIDs = State(initialValue: Set(item?.memberIDs ?? []))
         _isForEveryone = State(initialValue: item?.isForEveryone ?? false)
@@ -844,6 +848,12 @@ private struct FamilyItemEditor: View {
                         Label("Välj skärmdump eller bild", systemImage: "text.viewfinder")
                     }
                     .disabled(isReadingImage)
+                    Button {
+                        isImportingPDF = true
+                    } label: {
+                        Label("Välj PDF från Filer", systemImage: "doc.richtext")
+                    }
+                    .disabled(isReadingImage)
                     if isReadingImage {
                         HStack(spacing: 8) {
                             ProgressView()
@@ -853,7 +863,7 @@ private struct FamilyItemEditor: View {
                     if let importMessage {
                         Text(importMessage).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text("Bilden läses på den här iPhone-enheten. Kontrollera alltid uppgifterna innan du sparar.")
+                    Text("Bild och PDF läses lokalt på enheten. Kontrollera alltid uppgifterna innan du sparar.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 }
@@ -897,9 +907,9 @@ private struct FamilyItemEditor: View {
                     .padding(.vertical, 4)
                     }
                     if kind == .birthday {
-                        DatePicker("Födelsedatum", selection: $startsAt, displayedComponents: [.date])
+                        DatePicker("Födelsedatum", selection: dateEditorBinding, displayedComponents: [.date])
                     } else {
-                        DatePicker("Datum och tid", selection: $startsAt, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("Datum och tid", selection: dateEditorBinding, displayedComponents: [.date, .hourAndMinute])
                     }
                     if !singleOccurrence {
                         Picker("Upprepning", selection: $recurrenceFrequency) { ForEach(FamilyRecurrenceFrequency.allCases) { frequency in Text(frequency.title).tag(frequency) } }
@@ -986,6 +996,9 @@ private struct FamilyItemEditor: View {
                     Section { Text(errorMessage).font(.footnote).foregroundStyle(.red) }
                 }
             }
+            .fileImporter(isPresented: $isImportingPDF, allowedContentTypes: [.pdf], allowsMultipleSelection: false) { result in
+                Task { await readAppointmentPDF(result) }
+            }
             .onChange(of: selectedPhoto) { _, photo in
                 guard let photo else { return }
                 Task { await readAppointmentImage(photo) }
@@ -1046,22 +1059,66 @@ private struct FamilyItemEditor: View {
                 return
             }
             let result = try await AppointmentImageReader.read(data: data, familyMembers: members)
-            if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
-            if let suggestedDate = result.date { startsAt = suggestedDate }
-            if result.isHealthVisit { kind = .healthVisit }
-            if let member = result.member {
-                isForEveryone = false
-                selectedMemberIDs.insert(member.id)
-            }
-            if !result.text.isEmpty {
-                let existing = details.trimmingCharacters(in: .whitespacesAndNewlines)
-                details = existing.isEmpty ? result.text : existing + "\n\n" + result.text
-            }
+            applyAppointmentSuggestions(result)
             importMessage = result.date == nil
                 ? "Texten är avläst, men jag hittade inget säkert datum och klockslag. Kontrollera och fyll i manuellt."
                 : "Texten är avläst. Kontrollera rubrik, datum, tid och person innan du sparar."
         } catch {
             importMessage = "Det gick inte att läsa bilden. Prova en tydligare skärmdump."
+        }
+    }
+
+    private func readAppointmentPDF(_ result: Result<[URL], Error>) async {
+        isReadingImage = true
+        importMessage = nil
+        defer { isReadingImage = false }
+        do {
+            let urls = try result.get()
+            guard let url = urls.first else { return }
+            let didAccess = url.startAccessingSecurityScopedResource()
+            defer {
+                if didAccess { url.stopAccessingSecurityScopedResource() }
+            }
+            let data = try Data(contentsOf: url)
+            let readResult = try await AppointmentPDFReader.read(data: data, familyMembers: members)
+            applyAppointmentSuggestions(readResult)
+            importMessage = readResult.date == nil
+                ? "PDF-texten är avläst, men jag hittade inget säkert datum och klockslag. Kontrollera och fyll i manuellt."
+                : "PDF-texten är avläst. Kontrollera rubrik, datum, tid och person innan du sparar."
+        } catch let error as AppointmentPDFReader.ReaderError {
+            importMessage = error.localizedDescription
+        } catch {
+            importMessage = "PDF-filen kunde inte läsas. Kontrollera att den inte är skadad eller lösenordsskyddad."
+        }
+    }
+
+    private var dateEditorBinding: Binding<Date> {
+        Binding(
+            get: { startsAt },
+            set: { value in
+                startsAt = value
+                hasManuallyEditedDate = true
+            }
+        )
+    }
+
+    private func applyAppointmentSuggestions(_ result: AppointmentImageReadResult) {
+        if let suggestedTitle = result.title, title.isEmpty { title = suggestedTitle }
+        if let suggestedDate = result.date, !hasManuallyEditedDate {
+            startsAt = suggestedDate
+            hasManuallyEditedDate = false
+        }
+        if let suggestedLocation = result.location, location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            location = suggestedLocation
+        }
+        if result.isHealthVisit { kind = .healthVisit }
+        if let member = result.member {
+            isForEveryone = false
+            selectedMemberIDs.insert(member.id)
+        }
+        if !result.text.isEmpty {
+            let existing = details.trimmingCharacters(in: .whitespacesAndNewlines)
+            details = existing.isEmpty ? result.text : existing + "\n\n" + result.text
         }
     }
 

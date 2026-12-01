@@ -148,4 +148,30 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(regularOccurrence.startsAt, inSameDayAs: date(2026, 11, 30)))
     }
 
+    func testMovedMonthlyOccurrenceIsNotReintroducedAfterItsNewDatePasses() throws {
+        let item = recurringItem(frequency: .monthly, anchor: date(2027, 1, 31))
+        let originalOccurrence = date(2027, 2, 28)
+        let movedDate = date(2027, 2, 26, 10, 30)
+        var movedItem = item
+        movedItem.title = "Månadsrutin – flyttad"
+        movedItem.startsAt = movedDate
+        let override = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: originalOccurrence, item: movedItem
+        )
+
+        let beforeMovedDate = DashboardViewModel.project(
+            [item], from: date(2027, 2, 1, 8, 0), overrides: [override]
+        )
+        let moved = try XCTUnwrap(beforeMovedDate.first)
+        XCTAssertEqual(moved.title, "Månadsrutin – flyttad")
+        XCTAssertEqual(moved.startsAt, movedDate)
+
+        let afterMovedDate = DashboardViewModel.project(
+            [item], from: date(2027, 2, 27, 8, 0), overrides: [override]
+        )
+        let nextRegular = try XCTUnwrap(afterMovedDate.first)
+        XCTAssertEqual(nextRegular.title, "Återkommande aktivitet")
+        XCTAssertTrue(calendar.isDate(nextRegular.startsAt, inSameDayAs: date(2027, 3, 31)))
+    }
+
 }

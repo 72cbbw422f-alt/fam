@@ -1174,3 +1174,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Granskning av lagringsoperation, rollback och SwiftUI-observation genomförd.
 - Testerna är incheckade men inte körda. GitHub Actions är avstängt; ingen lokal Xcode-byggmiljö finns tillgänglig.
 - Fysisk iPhone-verifiering av att redan levererade notiser tas bort och att väntande notiser uppdateras återstår.
+## 2026-12-01 – tidszon och sommartid i återkommande kalenderhändelser
+
+**Granskning**
+- Recurrence-projektionen använde tidigare Calendar.current implicit genom TimeZone.current. Det gjorde tidszonsberoendet svårt att isolera i tester.
+- Veckofrekvensen beräknas genom kalenderdagar, inte genom ett fast intervall på 7 × 24 timmar. Det är rätt grund för att behålla lokal klocktid när UTC-offset ändras, men behöver regressionstester kring svenska DST-datum.
+
+**Ändrat**
+- Gjorde tidszonen explicit injicerbar i DashboardViewModel.project med standardvärdet .current. Befintliga anrop behåller därmed nuvarande beteende.
+- Lade till deterministiska tester med Europe/Stockholm för veckovis återkomst över vårens CET→CEST-övergång och höstens CEST→CET-övergång. Båda ska behålla lokal tid 09:15 trots att UTC-offset ändras.
+- Berörda filer: Sources/Data/DashboardViewModel.swift och Tests/CalendarRecurrenceProjectionTests.swift.
+- Senaste kod-/testcommit: c0cc8da9a3d4c9a946a119d78f40f69f5033115b (tidszonsparameter i föregående commit b032c2c9ef620761296896b90691422f8d0b294d).
+
+**Verifiering**
+- Testfallen är incheckade men inte körda. GitHub Actions är avstängt och ingen lokal Xcode-miljö finns tillgänglig.
+- Ingen fysisk enhetskontroll av kalenderhändelser eller notisleverans över sommartidsbytet har genomförts.
+- Samlad bygg-/testomgång vid månadsskiftet ska inkludera dessa två DST-regressioner.

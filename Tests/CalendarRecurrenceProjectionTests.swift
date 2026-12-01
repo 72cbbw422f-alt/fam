@@ -96,4 +96,56 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(leapOccurrence.startsAt, inSameDayAs: date(2028, 2, 29)))
     }
 
+    func testEditingSingleOccurrenceCreatesOverrideWithoutChangingSeries() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenRecurrenceViewModel-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        let anchor = date(2026, 11, 2, 9, 15)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [3600],
+            location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let model = FamilyCalendarViewModel(store: store)
+        await model.load()
+
+        let originalOccurrence = date(2026, 11, 23, 9, 15)
+        let movedDate = date(2026, 11, 24, 11, 45)
+        let saved = await model.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalOccurrence,
+            title: "Veckomöte – flyttat", details: "Ny tid", location: nil,
+            startsAt: movedDate, kind: .event, memberIDs: [],
+            isForEveryone: true, responsibleMemberID: nil, reminderOffsets: [1800]
+        )
+
+        XCTAssertTrue(saved)
+        XCTAssertEqual(store.items.count, 1, "The original recurring series must remain stored")
+        XCTAssertEqual(store.items.first?.startsAt, anchor, "Editing one occurrence must not move the series anchor")
+        XCTAssertEqual(store.items.first?.recurrenceFrequency, .weekly)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+
+        let upcoming = DashboardViewModel.project(
+            store.items, from: date(2026, 11, 17, 8, 0),
+            skipping: store.skippedOccurrences, overrides: store.occurrenceOverrides
+        )
+        let movedOccurrence = try XCTUnwrap(upcoming.first)
+        XCTAssertEqual(movedOccurrence.title, "Veckomöte – flyttat")
+        XCTAssertEqual(movedOccurrence.startsAt, movedDate)
+        XCTAssertEqual(movedOccurrence.reminderOffsets, [1800])
+
+        let followingWeek = DashboardViewModel.project(
+            store.items, from: date(2026, 11, 25, 8, 0),
+            skipping: store.skippedOccurrences, overrides: store.occurrenceOverrides
+        )
+        let regularOccurrence = try XCTUnwrap(followingWeek.first)
+        XCTAssertEqual(regularOccurrence.title, "Veckomöte")
+        XCTAssertTrue(calendar.isDate(regularOccurrence.startsAt, inSameDayAs: date(2026, 11, 30)))
+    }
+
 }

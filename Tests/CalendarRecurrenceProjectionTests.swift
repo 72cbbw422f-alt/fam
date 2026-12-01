@@ -188,7 +188,7 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         let anchor = try localDate(2027, 3, 22, 9, 15)
         let reference = try localDate(2027, 3, 23, 8, 0)
         let item = recurringItem(frequency: .weekly, anchor: anchor)
-        let projected = try XCTUnwrap(DashboardViewModel.project([item], from: reference).first)
+        let projected = try XCTUnwrap(DashboardViewModel.project([item], from: reference, timeZone: stockholm.timeZone).first)
         let parts = stockholm.dateComponents([.year, .month, .day, .hour, .minute], from: projected.startsAt)
 
         XCTAssertEqual(parts.year, 2027)
@@ -213,7 +213,7 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         let anchor = try localDate(2027, 10, 25, 9, 15)
         let reference = try localDate(2027, 10, 26, 8, 0)
         let item = recurringItem(frequency: .weekly, anchor: anchor)
-        let projected = try XCTUnwrap(DashboardViewModel.project([item], from: reference).first)
+        let projected = try XCTUnwrap(DashboardViewModel.project([item], from: reference, timeZone: stockholm.timeZone).first)
         let parts = stockholm.dateComponents([.year, .month, .day, .hour, .minute], from: projected.startsAt)
 
         XCTAssertEqual(parts.year, 2027)

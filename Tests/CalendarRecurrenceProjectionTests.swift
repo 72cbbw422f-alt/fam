@@ -98,7 +98,7 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
 
     func testEditingSingleOccurrenceCreatesOverrideWithoutChangingSeries() async throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("FamiljenRecurrenceViewModel-\\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FamiljenRecurrenceViewModel-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 

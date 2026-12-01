@@ -1132,5 +1132,5 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Kodgranskning har bekräftat att testet använder befintliga publika modell-/repositorymetoder och den befintliga projektionsfunktionen.
 
 **Nästa steg**
-- Fortsätt med regressionstäckning för månadsvis redigering av en enskild förekomst, samt för att flytta en förekomst bakåt i tiden utan att den återkommer som framtida händelse.
+- Lade även till test för en månadsvis förekomst som flyttas till ett tidigare datum: den flyttade förekomsten visas före sitt nya datum, försvinner efter att datumet passerat och den ordinarie månadsserien fortsätter därefter.
 - Vid månadsskiftet görs samlad bygg- och testverifiering.

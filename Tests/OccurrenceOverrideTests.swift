@@ -116,4 +116,85 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(projected.first?.startsAt, movedDate)
     }
 
+
+    func testDeletingRecurringSeriesRemovesAllOverridesAndSkipsPersistently() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let skippedDate = anchor.addingTimeInterval(7 * 86_400)
+        let overriddenDate = anchor.addingTimeInterval(14 * 86_400)
+        var overriddenItem = series
+        overriddenItem.title = "Flyttat möte"
+        overriddenItem.startsAt = overriddenDate.addingTimeInterval(3600)
+
+        store.skipOccurrence(of: FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: skippedDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        ))
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: overriddenDate, item: overriddenItem
+        )
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+
+        store.deleteItem(series)
+
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertTrue(store.skippedOccurrences.isEmpty)
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.items.isEmpty)
+        XCTAssertTrue(reloaded.skippedOccurrences.isEmpty)
+        XCTAssertTrue(reloaded.occurrenceOverrides.isEmpty)
+    }
+
+    func testFailedSeriesDeletionRestoresSeriesAndOccurrenceMetadata() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let skippedDate = anchor.addingTimeInterval(7 * 86_400)
+        let overrideDate = anchor.addingTimeInterval(14 * 86_400)
+        var overrideItem = series
+        overrideItem.title = "Ändrat möte"
+        overrideItem.startsAt = overrideDate.addingTimeInterval(3600)
+        store.skipOccurrence(of: FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: skippedDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        ))
+        store.saveOccurrenceOverride(seriesID: series.id, occurrenceDate: overrideDate, item: overrideItem)
+        let previousItems = store.items
+        let previousSkips = store.skippedOccurrences
+        let previousOverrides = store.occurrenceOverrides
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+        store.deleteItem(series)
+
+        XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.skippedOccurrences, previousSkips)
+        XCTAssertEqual(store.occurrenceOverrides, previousOverrides)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
 }

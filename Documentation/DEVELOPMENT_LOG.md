@@ -1136,3 +1136,24 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Nästa steg**
 - Lade även till test för en månadsvis förekomst som flyttas till ett tidigare datum: den flyttade förekomsten visas före sitt nya datum, försvinner efter att datumet passerat och den ordinarie månadsserien fortsätter därefter.
 - Vid månadsskiftet görs samlad bygg- och testverifiering.
+
+## 2026-12-01 – regressionstester för omplanering av lokala påminnelser
+
+**Granskning**
+- Granskade Sources/LocalReminderScheduler.swift tillsammans med kalenderns förekomstoverride- och undantagsflöden.
+- Schemaläggaren bygger identifieraren av serie-/aktivitets-ID, förekomstens starttid och påminnelseoffset. En flyttad förekomst får därmed ett nytt notis-ID.
+- Schemaläggaren lägger in önskade notiser innan den rensar gamla Familjen-notiser. Om ett tillägg misslyckas behålls gamla notiser för att undvika att tappa påminnelser.
+- Kandidatgenereringen deduplicerar offsets och ignorerar negativa offsets. Endast nästa projicerade förekomst per serie schemaläggs; det är nuvarande avsiktliga kapacitetsmodell, inte en fullständig långtidskö för alla framtida upprepningar.
+
+**Ändrat**
+- Lade till tester för att en flyttad förekomst får nytt identifierar-ID och att det gamla ID:t blir inaktuellt.
+- Lade till test för ändrade påminnelseoffsets: borttagna offsets ska rensas, medan kvarvarande påminnelser och andra appars notiser ska skyddas.
+- Lade till test för att dubbla och negativa offsets inte skapar dubbla eller ogiltiga kandidater.
+- Berörd fil: Tests/LocalReminderSchedulerTests.swift.
+- Testcommit: bbdd3c675ed0819355c7a55165271154e30a5b53.
+
+**Verifiering**
+- Källkod och testflöde är granskade mot schemaläggarens faktiska identifierar- och avstädningslogik.
+- Testerna är incheckade men inte körda. GitHub Actions är avstängt och ingen lokal Xcode-miljö finns tillgänglig i denna arbetsinsats.
+- Ingen fysisk iPhone-testning av faktisk notisleverans har genomförts.
+- Vid den samlade bygg-/testomgången i slutet av december ska hela testsviten köras, följt av enhetskontroll av flyttad, ändrad, överhoppad och raderad kalenderförekomst.

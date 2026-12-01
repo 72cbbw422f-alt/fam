@@ -1117,3 +1117,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - CI körs på grenen efter att push-triggern lagts till; verifiering av den slutliga commiten inväntas.
 - Interaktionerna är inte fysiskt verifierade på iPhone i denna arbetsinsats; särskilt långtryck/context menu, listscroll och månadsväljaren behöver kontrolleras på enheten.
 - Arbetsgren: `feature/calendar-event-details`.
+
+
+## 2026-12-01 – integrationstest för redigering av en återkommande förekomst
+
+**Ändring**
+- Lade till ett ViewModel-nära regressionstest som går igenom det faktiska flödet för att redigera ett enskilt veckotillfälle.
+- Testet verifierar att originalseriens ankardatum och veckofrekvens bevaras, att en förekomstoverride lagras med den nya tiden och påminnelseinställningen samt att nästa ordinarie veckotillfälle fortfarande projiceras.
+- Berörd fil: `Tests/CalendarRecurrenceProjectionTests.swift`.
+
+**Verifiering**
+- Testet är incheckat men inte kört. GitHub Actions är avstängt för det privata repot enligt projektbeslutet.
+- Ingen simulatorbyggning eller fysisk iPhone-testning har genomförts i denna arbetsinsats.
+- Kodgranskning har bekräftat att testet använder befintliga publika modell-/repositorymetoder och den befintliga projektionsfunktionen.
+
+**Nästa steg**
+- Fortsätt med regressionstäckning för månadsvis redigering av en enskild förekomst, samt för att flytta en förekomst bakåt i tiden utan att den återkommer som framtida händelse.
+- Vid månadsskiftet görs samlad bygg- och testverifiering.

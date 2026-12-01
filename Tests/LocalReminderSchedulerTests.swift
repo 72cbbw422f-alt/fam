@@ -111,4 +111,75 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidate.fireDate, movedDate.addingTimeInterval(-3600))
     }
 
+
+    func testMovedOccurrenceProducesNewIdentifierAndObsoletesOldReminder() throws {
+        let seriesID = UUID()
+        let oldOccurrence = Date(timeIntervalSince1970: 1_800_000_000)
+        let movedOccurrence = oldOccurrence.addingTimeInterval(86_400)
+        let oldCandidate = ReminderCandidate(
+            item: FamilyItem(id: seriesID, familyID: UUID(), title: "Möte",
+                details: nil, startsAt: oldOccurrence, endsAt: nil, kind: .event,
+                memberID: nil, isRecurringYearly: false, reminderOffsets: [3600]),
+            offset: 3600,
+            fireDate: oldOccurrence.addingTimeInterval(-3600)
+        )
+        let movedCandidate = ReminderCandidate(
+            item: FamilyItem(id: seriesID, familyID: oldCandidate.item.familyID, title: "Möte",
+                details: nil, startsAt: movedOccurrence, endsAt: nil, kind: .event,
+                memberID: nil, isRecurringYearly: false, reminderOffsets: [3600]),
+            offset: 3600,
+            fireDate: movedOccurrence.addingTimeInterval(-3600)
+        )
+        let oldIdentifier = "familjen-item-" + oldCandidate.id
+        let movedIdentifier = "familjen-item-" + movedCandidate.id
+
+        XCTAssertNotEqual(oldIdentifier, movedIdentifier)
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: [oldIdentifier, "other-app-reminder"],
+                desiredIdentifiers: [movedIdentifier]
+            ),
+            [oldIdentifier]
+        )
+    }
+
+    func testChangedReminderOffsetsObsoleteOnlyRemovedOffset() throws {
+        let itemID = UUID()
+        let occurrence = Date(timeIntervalSince1970: 1_800_000_000)
+        let oldOffsetIDs = [3600, 900].map { offset in
+            "familjen-item-" + ReminderCandidate(
+                item: FamilyItem(id: itemID, familyID: UUID(), title: "Besök",
+                    details: nil, startsAt: occurrence, endsAt: nil, kind: .appointment,
+                    memberID: nil, isRecurringYearly: false, reminderOffsets: [offset]),
+                offset: offset,
+                fireDate: occurrence.addingTimeInterval(TimeInterval(-offset))
+            ).id
+        }
+        let retainedID = oldOffsetIDs[0]
+
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: oldOffsetIDs + ["familjen-health-unrelated"],
+                desiredIdentifiers: [retainedID, "familjen-health-unrelated"]
+            ),
+            [oldOffsetIDs[1]]
+        )
+    }
+
+    func testDuplicateAndNegativeReminderOffsetsDoNotCreateDuplicateCandidates() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let startsAt = try XCTUnwrap(calendar.date(byAdding: .hour, value: 4, to: now))
+        let item = FamilyItem(id: UUID(), familyID: UUID(), title: "Läkarbesök",
+            details: nil, startsAt: startsAt, endsAt: nil, kind: .appointment,
+            memberID: nil, isRecurringYearly: false,
+            reminderOffsets: [3600, 3600, -60, 0])
+
+        let candidates = LocalReminderScheduler.makeCandidates(for: [item], now: now)
+
+        XCTAssertEqual(candidates.filter { $0.offset == 3600 }.count, 1)
+        XCTAssertFalse(candidates.contains { $0.offset < 0 })
+        XCTAssertTrue(candidates.contains { $0.offset == 0 })
+    }
+
 }

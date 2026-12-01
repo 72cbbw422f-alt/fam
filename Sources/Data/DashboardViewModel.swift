@@ -67,9 +67,9 @@ final class DashboardViewModel: ObservableObject {
     }
 
     static func project(_ source: [FamilyItem], from date: Date, skipping exceptions: [FamilyOccurrenceException] = [],
-                        overrides: [FamilyOccurrenceOverride] = []) -> [FamilyItem] {
+                        overrides: [FamilyOccurrenceOverride] = [], timeZone: TimeZone = .current) -> [FamilyItem] {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
+        calendar.timeZone = timeZone
 
         return source.compactMap { item in
             let frequency = item.recurrenceFrequency == .none && item.isRecurringYearly

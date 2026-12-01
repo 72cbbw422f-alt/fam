@@ -1,6 +1,7 @@
 import XCTest
 @testable import Familjen
 
+@MainActor
 final class CalendarRecurrenceProjectionTests: XCTestCase {
     private var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)

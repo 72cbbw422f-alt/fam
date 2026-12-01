@@ -174,4 +174,55 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(nextRegular.startsAt, inSameDayAs: date(2027, 3, 31)))
     }
 
+
+    func testWeeklyProjectionPreservesLocalTimeAcrossSpringDSTTransition() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        func localDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try XCTUnwrap(stockholm.date(from: DateComponents(
+                year: year, month: month, day: day, hour: hour, minute: minute
+            )))
+        }
+
+        // Sweden moves from CET to CEST on 28 March 2027.
+        let anchor = try localDate(2027, 3, 22, 9, 15)
+        let reference = try localDate(2027, 3, 23, 8, 0)
+        let item = recurringItem(frequency: .weekly, anchor: anchor)
+        let projected = try XCTUnwrap(DashboardViewModel.project([item], from: reference).first)
+        let parts = stockholm.dateComponents([.year, .month, .day, .hour, .minute], from: projected.startsAt)
+
+        XCTAssertEqual(parts.year, 2027)
+        XCTAssertEqual(parts.month, 3)
+        XCTAssertEqual(parts.day, 29)
+        XCTAssertEqual(parts.hour, 9)
+        XCTAssertEqual(parts.minute, 15)
+        XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: anchor), 3600)
+        XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: projected.startsAt), 7200)
+    }
+
+    func testWeeklyProjectionPreservesLocalTimeAcrossAutumnDSTTransition() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        func localDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try XCTUnwrap(stockholm.date(from: DateComponents(
+                year: year, month: month, day: day, hour: hour, minute: minute
+            )))
+        }
+
+        // Sweden moves from CEST to CET on 31 October 2027.
+        let anchor = try localDate(2027, 10, 25, 9, 15)
+        let reference = try localDate(2027, 10, 26, 8, 0)
+        let item = recurringItem(frequency: .weekly, anchor: anchor)
+        let projected = try XCTUnwrap(DashboardViewModel.project([item], from: reference).first)
+        let parts = stockholm.dateComponents([.year, .month, .day, .hour, .minute], from: projected.startsAt)
+
+        XCTAssertEqual(parts.year, 2027)
+        XCTAssertEqual(parts.month, 11)
+        XCTAssertEqual(parts.day, 1)
+        XCTAssertEqual(parts.hour, 9)
+        XCTAssertEqual(parts.minute, 15)
+        XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: anchor), 7200)
+        XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: projected.startsAt), 3600)
+    }
+
 }

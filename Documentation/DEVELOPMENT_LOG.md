@@ -1157,3 +1157,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testerna är incheckade men inte körda. GitHub Actions är avstängt och ingen lokal Xcode-miljö finns tillgänglig i denna arbetsinsats.
 - Ingen fysisk iPhone-testning av faktisk notisleverans har genomförts.
 - Vid den samlade bygg-/testomgången i slutet av december ska hela testsviten köras, följt av enhetskontroll av flyttad, ändrad, överhoppad och raderad kalenderförekomst.
+## 2026-12-01 – radering av återkommande kalender-serier
+
+**Granskning**
+- LocalFamilyStore.deleteItem tar bort själva serien, samtliga undantag och samtliga förekomstöverskrivningar med samma serie-ID.
+- Om snapshot-skrivningen misslyckas återställs serier, undantag, overrides och länkade hälsoärenden i minnet. Kalenderns ViewModel laddar sedan om från store och exponerar persistenceError.
+- FamilyCalendarView observerar ändringar i sourceItems, skippedOccurrences och occurrenceOverrides och begär då en ny lokal påminnelsesynkronisering. Schemaläggaren tar bort inaktuella Familjen-notiser efter att önskade notiser har lagts till.
+
+**Ändrat**
+- Lade till persistensprov som tar bort en serie med både ett överhoppat tillfälle och en ändrad förekomst och verifierar att all metadata försvinner även efter omladdning.
+- Lade till felprov som blockerar snapshot-skrivningen och verifierar att serie, undantag och override återställs.
+- Berörd fil: Tests/OccurrenceOverrideTests.swift.
+- Testcommit: d5e9e80ac792d978b7941821282d18433246f9c2.
+
+**Verifiering**
+- Granskning av lagringsoperation, rollback och SwiftUI-observation genomförd.
+- Testerna är incheckade men inte körda. GitHub Actions är avstängt; ingen lokal Xcode-byggmiljö finns tillgänglig.
+- Fysisk iPhone-verifiering av att redan levererade notiser tas bort och att väntande notiser uppdateras återstår.

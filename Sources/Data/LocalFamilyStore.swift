@@ -318,7 +318,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousGiftIdeas = giftIdeas
         let linkedHealthRecordIDs = Set(healthRecords
             .filter { $0.calendarItemID == item.id }
-            .map(\\.id))
+            .map(\.id))
         items.removeAll { $0.id == item.id }
         skippedOccurrences.removeAll { $0.seriesID == item.id }
         occurrenceOverrides.removeAll { $0.seriesID == item.id }

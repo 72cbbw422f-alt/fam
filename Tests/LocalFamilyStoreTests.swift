@@ -1158,6 +1158,41 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }
 
+    func testFailedShoppingItemCreationRollsBackInMemoryItems() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let originalItems = store.shoppingItems
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+
+        store.addShoppingItem("Mjölk", category: .dairy)
+
+        XCTAssertEqual(store.shoppingItems, originalItems)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
+    func testFailedShoppingItemCheckRollsBackInMemoryState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addShoppingItem("Mjölk", category: .dairy)
+        let item = try XCTUnwrap(store.shoppingItems.first)
+        let originalItems = store.shoppingItems
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+
+        store.setShoppingItem(item.id, checked: true)
+
+        XCTAssertEqual(store.shoppingItems, originalItems)
+        XCTAssertEqual(store.shoppingItems.first?.isChecked, false)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
     func testShoppingSuggestionCatalogHasUniqueEntriesAndBroadCoverage() {
         let catalog = ShoppingItemSuggestion.catalog
         XCTAssertGreaterThan(catalog.count, 300)

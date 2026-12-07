@@ -77,6 +77,52 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
+    func testFailedFamilyCreationRollsBackInMemoryState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try Data("blocking file".utf8).write(to: snapshotURL)
+
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        XCTAssertNil(store.family)
+        XCTAssertTrue(store.members.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: snapshotURL, encoding: .utf8), "blocking file")
+    }
+
+    func testFailedFamilyRenameRollsBackInMemoryName() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let originalFamily = try XCTUnwrap(store.family)
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try FileManager.default.removeItem(at: snapshotURL)
+        try Data("blocking file".utf8).write(to: snapshotURL)
+
+        store.renameFamily(name: "Nytt namn")
+
+        XCTAssertEqual(store.family, originalFamily)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
+    func testFailedMemberCreationRollsBackInMemoryProfile() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let originalMembers = store.members
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try FileManager.default.removeItem(at: snapshotURL)
+        try Data("blocking file".utf8).write(to: snapshotURL)
+
+        store.addChild(name: "Cleo")
+        store.addMember(name: "Villemo", role: .member)
+
+        XCTAssertEqual(store.members, originalMembers)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: snapshotURL, encoding: .utf8), "blocking file")
+    }
+
     func testDeletingMemberPreservesCalendarItemsAndClearsAssignment() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -1469,3 +1469,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+## 2026-12-07 – validera datum innan återkommande tillfälle hoppas över
+
+**Granskning**
+- Raderings-/hoppa över-flödet för en återkommande aktivitet litade på datumet i objektet som skickades från vyn.
+- Till skillnad från redigering av en förekomst kontrollerades inte att datumet faktiskt tillhörde seriens återkomstmönster. Ett felaktigt eller manipulerat objekt kunde därför skapa ett undantag på ett datum som inte var ett giltigt tillfälle.
+
+**Ändrat**
+- Hoppa över-operationen slår nu upp den kanoniska serien i den aktiva familjen.
+- Datumet måste vara ett faktiskt projicerat tillfälle i serien och vara ett giltigt tidsvärde.
+- Undantaget sparas med det kanoniska projicerade datumet, och dubbletter kontrolleras mot samma datum.
+- Ogiltiga datum avvisas utan att ändra undantagslistan.
+- Lade till regressionstest för ogiltigt datum och ett giltigt tillfälle.
+
+**Verifiering**
+- Kod och regressionstest är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

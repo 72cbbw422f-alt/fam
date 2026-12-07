@@ -296,3 +296,34 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Re-run simulator tests and unsigned iPhone build after Advent date correction
 - [ ] Physical-device scroll verification remains outstanding; successful compilation does not prove gesture behavior
 - [ ] Review seasonal illustrations and birthday workflow on device before distributing the next IPA
+
+
+## Tvåtelefonstest och CloudKit-förberedelser
+
+**Nuvarande läge**
+- Familjen använder fortfarande lokal JSON-lagring via `LocalFamilyStore`.
+- `FamilyRepository` och `FamilyStore` ger redan ett utbytbart lagringslager; standardfabriken pekar ännu på den lokala implementationen.
+- Familjeprofiler har ett valfritt `linkedUserID`, men det finns ännu inget konto-/inbjudningsflöde som kopplar en profil till en annan persons Apple-konto.
+- Ingen iCloud-container, CloudKit-delning eller push-entitlement är aktiverad i projektet. Appen ska inte visa att familjedelning är aktiv innan den faktiskt fungerar.
+
+**Plan när Apple Developer-kontot är aktivt**
+1. Skapa och konfigurera appens iCloud/CloudKit-container under rätt Apple Developer Team och lägg till nödvändiga entitlements och provisioning.
+2. Implementera CloudKit-baserad familjedelning med en ägare som skapar familjen och bjuder in en andra Apple-kontoinnehavare via en delad CloudKit-post (`CKShare`).
+3. Koppla den accepterade deltagaridentiteten till rätt familjeprofil; behåll barnprofiler som profiler utan egen inloggning.
+4. Byt repository-fabrik från lokal lagring till CloudKit först när läsning, skrivning, delning och felhantering är testade. Behåll lokal lagring som offlinecache och återhämtningsväg.
+5. Lägg till CloudKit-notiser för ändringar som behöver synas på den andra enheten. Lokala kalenderpåminnelser ska fortsatt schemaläggas separat på varje telefon och respektera respektive telefons notisbehörighet.
+6. Säkerställ att privata hälsouppgifter inte delas oavsiktligt. Delning ska följa varje hälsoposts uttryckliga synlighetsnivå och aldrig förutsätta att allt i Hälsa är gemensamt.
+
+**Tvåtelefonstest – godkännandekriterier**
+- Niklas skapar familjen på sin iPhone och skickar en inbjudan till Villemo.
+- Villemo accepterar inbjudan på sin iPhone och ser samma familj och rätt familjeprofiler.
+- Kalender: skapa, ändra, flytta, hoppa över och radera en återkommande aktivitet; verifiera att båda enheterna visar samma resultat utan dubbla poster.
+- Inköpslista och presentlistor: ändringar på den ena telefonen blir synliga på den andra.
+- Meddelanden: avsändare, mottagare och lässtatus hanteras konsekvent.
+- Offline: gör ändringar utan nätverk, återanslut och verifiera att inga ändringar tappas eller dupliceras.
+- Behörigheter: neka notiser på en telefon och verifiera att det inte påverkar den andra telefonens lokala påminnelser.
+- Återkalla en deltagare och verifiera att delad åtkomst upphör utan att ägarens familjedata försvinner.
+
+**Avgränsning före kontot**
+- Fortsätt färdigställa och testa lokala funktioner, datavalidering, återkomst från bakgrunden och regressionstester.
+- Skapa inte tillfälliga Apple-identiteter, hårdkodade container-ID:n eller låtsasdelning. Den riktiga tvåtelefonstesten görs först när rätt Apple Team, CloudKit-container och signering finns.

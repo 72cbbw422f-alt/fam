@@ -1292,3 +1292,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstester incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.
+
+
+## 2026-12-07 – transaktionssäker familjeprofilhantering
+
+**Granskning**
+- Skapande och namnbyte av familj samt tillägg av familjeprofiler ändrade minnesläget även när snapshot-skrivningen misslyckades.
+- Det kunde visa en familj eller profil som inte fanns beständigt sparad.
+
+**Ändrat**
+- Familjeskapande återställer hela tidigare lokala tillståndet om skrivningen misslyckas.
+- Familjenamn återställs vid skrivfel.
+- Tillägg av barn och övriga familjemedlemmar återställer medlemslistan vid skrivfel.
+- Tre regressionstester täcker misslyckad familjeinitialisering, namnbyte och profilskapande.
+
+**Verifiering**
+- Kod och regressionstester incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.

@@ -107,10 +107,12 @@ final class OccurrenceOverrideTests: XCTestCase {
         let beforeOverrides = store.occurrenceOverrides
         let beforeSkips = store.skippedOccurrences
 
-        var mismatchedIdentity = series
-        mismatchedIdentity.id = UUID()
-        mismatchedIdentity.recurrenceFrequency = .none
-        mismatchedIdentity.isRecurringYearly = false
+        let mismatchedIdentity = FamilyItem(
+            id: UUID(), familyID: series.familyID, title: series.title,
+            details: nil, startsAt: anchor, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        )
         store.saveOccurrenceOverride(
             seriesID: series.id, occurrenceDate: anchor, item: mismatchedIdentity
         )

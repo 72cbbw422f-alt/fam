@@ -351,4 +351,105 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(next?.startsAt, originalOccurrence.addingTimeInterval(7 * 86_400))
         XCTAssertNil(store.persistenceError)
     }
+    func testEditingSeriesTimePreservesValidSkippedAndOverriddenOccurrences() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 2, hour: 9
+        )))
+        let skippedDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 9, hour: 9
+        )))
+        let overriddenDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 16, hour: 9
+        )))
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        store.skipOccurrence(of: FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: skippedDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        ))
+        var overrideItem = series
+        overrideItem.title = "Möte flyttat"
+        overrideItem.startsAt = overriddenDate.addingTimeInterval(3600)
+        overrideItem.recurrenceFrequency = .none
+        overrideItem.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: overriddenDate, item: overrideItem
+        )
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+
+        store.saveCalendarItem(
+            id: series.id, title: "Veckomöte – uppdaterat", details: nil,
+            startsAt: anchor.addingTimeInterval(3600), kind: .event,
+            memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: [], recurrenceFrequency: .weekly
+        )
+
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.skippedOccurrences.first?.occurrenceDate, skippedDate)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.first?.occurrenceDate, overriddenDate)
+        XCTAssertNil(store.persistenceError)
+    }
+
+    func testEditingSeriesWeekdayRemovesExceptionsThatNoLongerMatch() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 2, hour: 9
+        )))
+        let skippedDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 9, hour: 9
+        )))
+        let overriddenDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 16, hour: 9
+        )))
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        store.skipOccurrence(of: FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: skippedDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        ))
+        var overrideItem = series
+        overrideItem.startsAt = overriddenDate.addingTimeInterval(3600)
+        overrideItem.recurrenceFrequency = .none
+        overrideItem.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: overriddenDate, item: overrideItem
+        )
+
+        store.saveCalendarItem(
+            id: series.id, title: series.title, details: nil,
+            startsAt: anchor.addingTimeInterval(86_400), kind: .event,
+            memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: [], recurrenceFrequency: .weekly
+        )
+
+        XCTAssertTrue(store.skippedOccurrences.isEmpty)
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
 }

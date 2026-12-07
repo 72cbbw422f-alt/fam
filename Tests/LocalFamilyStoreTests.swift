@@ -1145,6 +1145,63 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(store.giftIdeas.first?.title, "Bok")
     }
 
+    func testChangingBirthdayMembersRemovesOnlyIdeasForRemovedMembers() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let first = try XCTUnwrap(store.members.first)
+        store.addMember(name: "Villemo")
+        let second = try XCTUnwrap(store.members.first(where: { $0.displayName == "Villemo" }))
+
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Gemensam födelsedag", details: nil, startsAt: date,
+            kind: .birthday, memberIDs: [first.id, second.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first(where: { $0.kind == .birthday }))
+        store.addGiftIdea(memberID: first.id, birthdayItemID: birthday.id,
+                          title: "Niklas present", note: nil)
+        store.addGiftIdea(memberID: second.id, birthdayItemID: birthday.id,
+                          title: "Villemos present", note: nil)
+
+        store.saveCalendarItem(
+            id: birthday.id, title: birthday.title, details: nil, startsAt: date,
+            kind: .birthday, memberIDs: [second.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+
+        XCTAssertEqual(store.giftIdeas.map(\\.memberID), [second.id])
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.giftIdeas.map(\\.memberID), [second.id])
+    }
+
+    func testConvertingBirthdayToAnotherEventRemovesGiftIdeas() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Födelsedag", details: nil, startsAt: date,
+            kind: .birthday, memberIDs: [member.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first(where: { $0.kind == .birthday }))
+        store.addGiftIdea(memberID: member.id, birthdayItemID: birthday.id,
+                          title: "Presentidé", note: nil)
+
+        store.saveCalendarItem(
+            id: birthday.id, title: "Vanlig aktivitet", details: nil, startsAt: date,
+            kind: .event, memberIDs: [member.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        XCTAssertTrue(store.giftIdeas.isEmpty)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.giftIdeas.isEmpty)
+    }
+
     func testGiftIdeasRejectBlankTitlesAndNonBirthdayItems() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

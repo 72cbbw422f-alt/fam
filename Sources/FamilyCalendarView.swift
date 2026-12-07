@@ -416,6 +416,16 @@ struct FamilyCalendarView: View {
         return hasRecurrenceFrequency || item.isRecurringYearly
     }
 
+    /// The visible date of a moved occurrence is not its identity in the series.
+    /// Keep editing anchored to the original recurrence date.
+    private func originalOccurrenceDate(for item: FamilyItem) -> Date {
+        let calendar = Calendar.current
+        return model.occurrenceOverrides.first(where: {
+            $0.seriesID == item.id
+                && calendar.isDate($0.item.startsAt, inSameDayAs: item.startsAt)
+        })?.occurrenceDate ?? item.startsAt
+    }
+
     private var pageTitle: String {
         switch selectedKind {
         case .healthVisit: return "Hälsa"
@@ -655,7 +665,7 @@ struct FamilyCalendarView: View {
             FamilyItemEditor(item: editingItem, members: model.members, singleOccurrence: editingSingleOccurrence, initialKind: selectedKind) { title, details, location, latitude, longitude, date, kind, memberIDs, isForEveryone, responsibleMemberID, recurrenceFrequency, reminderOffsets in
                 if editingSingleOccurrence, let item = editingItem {
                     return await model.saveOccurrenceOverride(
-                        seriesID: item.id, occurrenceDate: item.startsAt, title: title,
+                        seriesID: item.id, occurrenceDate: originalOccurrenceDate(for: item), title: title,
                         details: details, location: location, latitude: latitude, longitude: longitude, startsAt: date, kind: kind,
                         memberIDs: memberIDs, isForEveryone: isForEveryone,
                         responsibleMemberID: responsibleMemberID, reminderOffsets: reminderOffsets

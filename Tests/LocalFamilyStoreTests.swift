@@ -1479,6 +1479,30 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
+    func testDeletingBirthdayUsesStoredKindWhenViewCopyIsStale() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        store.saveItem(
+            id: nil, title: "Födelsedag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .birthday, memberID: member.id, recurring: true, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first(where: { $0.kind == .birthday }))
+        store.addGiftIdea(memberID: member.id, birthdayItemID: birthday.id,
+                          title: "Presentidé", note: nil)
+
+        var staleViewCopy = birthday
+        staleViewCopy.kind = .event
+        store.deleteItem(staleViewCopy)
+
+        XCTAssertFalse(store.items.contains(where: { $0.id == birthday.id }))
+        XCTAssertTrue(store.giftIdeas.isEmpty)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.giftIdeas.isEmpty)
+    }
+
     func testDeletingBirthdayRemovesItsGiftIdeasAndPersistsCleanup() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

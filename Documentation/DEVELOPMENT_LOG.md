@@ -1501,3 +1501,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Regressionstestet är incheckat men inte kört.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+## 2026-12-07 – hoppa över en flyttad återkommande förekomst
+
+**Granskning**
+- En flyttad förekomst visas på sitt nya datum, men undantaget måste fortfarande kopplas till ursprungsdatumet i återkomstserien.
+- Den tidigare kontrollen validerade det flyttade datumet direkt mot grundseriens veckodag. En flytt från exempelvis måndag till tisdag kunde därför inte hoppas över från kalendern.
+
+**Ändrat**
+- Hoppa över-operationen känner nu igen en sparad flyttad förekomst via dess nya datum.
+- Den skapar undantaget på förekomstens ursprungliga datum och tar bort den flyttade override-posten i samma snapshot-skrivning.
+- Vid skrivfel återställs både undantag och override tillsammans.
+- Lade till regressionstest som flyttar en måndagsförekomst till tisdag och sedan hoppar över den från det flyttade datumet.
+
+**Verifiering**
+- Kod och regressionstest är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

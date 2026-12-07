@@ -77,6 +77,51 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
+    func testFailedGiftAndChristmasGiftCreationRollsBackInMemoryState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        store.saveItem(id: nil, title: "Födelsedag", details: nil,
+                       startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+                       kind: .birthday, memberID: member.id, recurring: true, reminderOffsets: [])
+        let birthday = try XCTUnwrap(store.items.first)
+        let originalIdeas = store.giftIdeas
+        let originalChristmasGifts = store.christmasGifts
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+
+        store.addGiftIdea(memberID: member.id, birthdayItemID: birthday.id,
+                          title: "Hörlurar", note: nil)
+        store.addChristmasGift(recipient: "Cleo", title: "Bok",
+                               note: nil, responsibleMemberID: member.id)
+
+        XCTAssertEqual(store.giftIdeas, originalIdeas)
+        XCTAssertEqual(store.christmasGifts, originalChristmasGifts)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
+    func testFailedMessageCreationAndReadUpdateRollBack() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.sendMessage("Vi ses", conversationID: "family", kind: .family)
+        let originalMessages = store.messages
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+
+        store.sendMessage("Ny text", conversationID: "family", kind: .family)
+        XCTAssertEqual(store.messages, originalMessages)
+
+        store.markConversationRead("family")
+        XCTAssertEqual(store.messages, originalMessages)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
     func testFailedFamilyCreationRollsBackInMemoryState() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

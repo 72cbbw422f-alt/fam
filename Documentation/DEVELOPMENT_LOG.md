@@ -1190,3 +1190,21 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testfallen är incheckade men inte körda. GitHub Actions är avstängt och ingen lokal Xcode-miljö finns tillgänglig.
 - Ingen fysisk enhetskontroll av kalenderhändelser eller notisleverans över sommartidsbytet har genomförts.
 - Samlad bygg-/testomgång vid månadsskiftet ska inkludera dessa två DST-regressioner.
+
+## 2026-12-07 – påminnelser över sommartidsbyte
+
+**Granskning**
+- Kalendereditorn erbjuder uttryckligen "En vecka före" och "En dag före" tillsammans med tim- och minutbaserade alternativ.
+- Påminnelseschemaläggaren räknade tidigare samtliga alternativ som fasta sekunder. Det kan flytta en dag-/veckopåminnelse en timme på lokal klocka när Sverige byter mellan CET och CEST.
+
+**Ändrat**
+- Dagbaserade val (7 dagar och 1 dag) beräknas nu med kalenderaritmetik och behåller därmed händelsens lokala klockslag över DST.
+- Timme, 15 minuter och övriga offsetvärden behåller elapsed-time-semantik och räknas fortsatt som faktiska sekunder.
+- Lade till tre regressionstester: vårövergång, höstövergång samt att tim-/minutpåminnelser fortfarande är fasta tidsintervall.
+- Berörda filer: Sources/LocalReminderScheduler.swift och Tests/LocalReminderSchedulerTests.swift.
+- Senaste commit för påminnelseändringen: e9314443c2a2fa85d2ee5d54b842b449966dbb5f.
+
+**Verifiering**
+- Koden och testfallen är incheckade men inte körda.
+- Ingen byggning eller IPA har gjorts. Byggning pausas tills användaren har Apple Developer-konto.
+- GitHub Actions är avstängt; faktisk testkörning återstår till senare samlad verifiering.

@@ -318,16 +318,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     func addShoppingItem(_ title: String, category: ShoppingCategory) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 160 else { return }
+        let previous = shoppingItems
         shoppingItems.append(ShoppingItem(id: UUID(), listID: family.id,
                                           title: clean, isChecked: false,
                                           createdAt: .now, category: category))
-        saveToDisk()
+        if !saveToDisk() { shoppingItems = previous }
     }
 
     func setShoppingItem(_ id: UUID, checked: Bool) {
         guard let index = shoppingItems.firstIndex(where: { $0.id == id }) else { return }
+        let previous = shoppingItems
         shoppingItems[index].isChecked = checked
-        saveToDisk()
+        if !saveToDisk() { shoppingItems = previous }
     }
 
     func deleteShoppingItem(_ id: UUID) {

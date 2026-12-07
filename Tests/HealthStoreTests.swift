@@ -193,6 +193,53 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.healthReminders.map(\.id), [unrelatedReminder.id])
     }
 
+    func testDeletingHealthRecordRemovesLinkedCalendarRecurrenceState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 1, day: 4, hour: 10, minute: 0
+        )))
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Återkommande vårdbesök", startsAt: start
+        )
+        store.saveHealthRecord(record)
+        let linkedID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        store.saveCalendarItem(
+            id: linkedID, title: "Återkommande vårdbesök", details: nil, startsAt: start,
+            kind: .healthVisit, memberIDs: [member.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first(where: { $0.id == linkedID }))
+        store.skipOccurrence(of: series)
+        let nextDate = try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: start))
+        var overrideItem = series
+        overrideItem.title = "Flyttat vårdbesök"
+        overrideItem.startsAt = nextDate.addingTimeInterval(3600)
+        overrideItem.recurrenceFrequency = .none
+        overrideItem.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: linkedID, occurrenceDate: nextDate, item: overrideItem
+        )
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+
+        store.deleteHealthRecord(record.id)
+
+        XCTAssertFalse(store.items.contains { $0.id == linkedID })
+        XCTAssertFalse(store.skippedOccurrences.contains { $0.seriesID == linkedID })
+        XCTAssertFalse(store.occurrenceOverrides.contains { $0.seriesID == linkedID })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertFalse(reloaded.skippedOccurrences.contains { $0.seriesID == linkedID })
+        XCTAssertFalse(reloaded.occurrenceOverrides.contains { $0.seriesID == linkedID })
+    }
+
     func testDeletingPrescriptionDetachesPickupHistoryAndRemovesRenewalReminder() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

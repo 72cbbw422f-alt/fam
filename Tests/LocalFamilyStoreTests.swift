@@ -496,6 +496,31 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertNotNil(reloaded.messages.first?.readAt)
     }
 
+    func testMarkingConversationReadOnlyUpdatesMessagesInThatConversation() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addMember(name: "Villemo", role: .member)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let ownerID = try XCTUnwrap(store.members.first(where: { $0.role == .owner })?.id)
+        let otherID = try XCTUnwrap(store.members.first(where: { $0.displayName == "Villemo" })?.id)
+
+        store.sendMessage("Till familjen", conversationID: "family", kind: .family)
+        store.sendMessage("Privat meddelande", conversationID: otherID.uuidString, kind: .direct)
+        let familyMessageID = try XCTUnwrap(store.messages.first(where: { $0.conversationID == "family" })?.id)
+        let directMessageID = try XCTUnwrap(store.messages.first(where: { $0.conversationID == otherID.uuidString })?.id)
+
+        store.markConversationRead("family")
+
+        XCTAssertNotNil(store.messages.first(where: { $0.id == familyMessageID })?.readAt)
+        XCTAssertNil(store.messages.first(where: { $0.id == directMessageID })?.readAt)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertNotNil(reloaded.messages.first(where: { $0.id == familyMessageID })?.readAt)
+        XCTAssertNil(reloaded.messages.first(where: { $0.id == directMessageID })?.readAt)
+        XCTAssertEqual(reloaded.family?.id, familyID)
+        XCTAssertEqual(reloaded.members.first(where: { $0.id == ownerID })?.role, .owner)
+    }
+
     func testInvalidFamilyAndOwnerNamesDoNotCreateFamily() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

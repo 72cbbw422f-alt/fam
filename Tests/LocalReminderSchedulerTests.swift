@@ -246,3 +246,27 @@ final class LocalReminderSchedulerTests: XCTestCase {
     }
 
 }
+    func testMovedOccurrenceWithNoSelectedRemindersDoesNotInheritSeriesReminders() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 8)))
+        let originalOccurrence = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let movedDate = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 11)))
+        let series = FamilyItem(id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [3600], recurrenceFrequency: .weekly)
+        var movedItem = series
+        movedItem.startsAt = movedDate
+        movedItem.reminderOffsets = []
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalOccurrence, item: movedItem
+        )
+
+        let candidates = LocalReminderScheduler.makeCandidates(
+            for: [series], now: now, overrides: [override]
+        )
+
+        XCTAssertTrue(candidates.isEmpty)
+    }
+}

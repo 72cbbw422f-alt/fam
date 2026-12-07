@@ -349,6 +349,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             return
         }
 
+        var occurrenceCalendar = Calendar(identifier: .gregorian)
+        occurrenceCalendar.timeZone = .current
+        let expectedOccurrence = DashboardViewModel.project([series], from: occurrenceDate).first
+        guard let expectedOccurrence,
+              occurrenceCalendar.isDate(expectedOccurrence.startsAt, inSameDayAs: occurrenceDate) else {
+            persistenceError = "Datumet tillhör inte den återkommande aktivitetens serie."
+            return
+        }
+
         let cleanTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanTitle.isEmpty, cleanTitle.count <= 160 else {
             persistenceError = "Aktiviteten måste ha en rubrik på högst 160 tecken."

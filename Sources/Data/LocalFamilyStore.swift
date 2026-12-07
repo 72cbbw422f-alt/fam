@@ -57,6 +57,23 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard family == nil,
               !cleanFamilyName.isEmpty, cleanFamilyName.count <= 80,
               !cleanOwnerName.isEmpty, cleanOwnerName.count <= 80 else { return }
+        let previousFamily = self.family
+        let previousMembers = members
+        let previousItems = items
+        let previousSkippedOccurrences = skippedOccurrences
+        let previousOccurrenceOverrides = occurrenceOverrides
+        let previousShoppingItems = shoppingItems
+        let previousFavorites = favoriteShoppingItemTitles
+        let previousGiftIdeas = giftIdeas
+        let previousChristmasGifts = christmasGifts
+        let previousNotifications = notifications
+        let previousHealthRecords = healthRecords
+        let previousPrescriptions = healthPrescriptions
+        let previousPickups = medicationPickups
+        let previousProfileInformation = healthProfileInformation
+        let previousHealthReminders = healthReminders
+        let previousMessages = messages
+
         let family = Family(id: UUID(), name: cleanFamilyName)
         let owner = FamilyMember(id: UUID(), familyID: family.id,
                                  displayName: cleanOwnerName,
@@ -77,7 +94,24 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         healthProfileInformation = []
         healthReminders = []
         messages = []
-        saveToDisk()
+        if !saveToDisk() {
+            self.family = previousFamily
+            members = previousMembers
+            items = previousItems
+            skippedOccurrences = previousSkippedOccurrences
+            occurrenceOverrides = previousOccurrenceOverrides
+            shoppingItems = previousShoppingItems
+            favoriteShoppingItemTitles = previousFavorites
+            giftIdeas = previousGiftIdeas
+            christmasGifts = previousChristmasGifts
+            notifications = previousNotifications
+            healthRecords = previousHealthRecords
+            healthPrescriptions = previousPrescriptions
+            medicationPickups = previousPickups
+            healthProfileInformation = previousProfileInformation
+            healthReminders = previousHealthReminders
+            messages = previousMessages
+        }
     }
 
     func renameFamily(name: String) {
@@ -85,25 +119,27 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80 else { return }
         self.family = Family(id: family.id, name: clean)
-        saveToDisk()
+        if !saveToDisk() { self.family = family }
     }
 
     func addChild(name: String) {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 80 else { return }
+        let previous = members
         members.append(FamilyMember(id: UUID(), familyID: family.id,
                                     displayName: clean,
                                     role: .child, linkedUserID: nil))
-        saveToDisk()
+        if !saveToDisk() { members = previous }
     }
 
     func addMember(name: String, role: MemberRole = .member) {
         guard let family else { return }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80, role != .owner else { return }
+        let previous = members
         members.append(FamilyMember(id: UUID(), familyID: family.id,
                                     displayName: clean, role: role, linkedUserID: nil))
-        saveToDisk()
+        if !saveToDisk() { members = previous }
     }
 
     func renameMember(id: UUID, name: String) {

@@ -236,9 +236,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousGiftIdeas = giftIdeas
         items.removeAll { $0.id == item.id }
         skippedOccurrences.removeAll { $0.seriesID == item.id }
         occurrenceOverrides.removeAll { $0.seriesID == item.id }
+        // Gift ideas belong to the birthday record and must not become orphaned.
+        if item.kind == .birthday {
+            giftIdeas.removeAll { $0.birthdayItemID == item.id }
+        }
         // A calendar deletion cancels the linked health appointment but keeps its history.
         for index in healthRecords.indices where healthRecords[index].calendarItemID == item.id {
             healthRecords[index].calendarItemID = nil
@@ -250,6 +255,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            giftIdeas = previousGiftIdeas
         }
     }
 

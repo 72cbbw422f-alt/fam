@@ -401,6 +401,11 @@ final class HealthStoreTests: XCTestCase {
         )
         store.saveHealthRecord(record)
         let linkedItem = try XCTUnwrap(store.items.first)
+        let recordReminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .record,
+            targetID: record.id, title: "Vårdbesök", firesAt: linkedItem.startsAt
+        )
+        store.saveHealthReminder(recordReminder)
         let movedDate = linkedItem.startsAt.addingTimeInterval(86_400)
 
         store.saveCalendarItem(
@@ -422,6 +427,10 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(store.healthRecords.first?.status, .cancelled)
         XCTAssertNil(store.healthRecords.first?.calendarItemID)
         XCTAssertTrue(store.items.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.healthRecords.first?.status, .cancelled)
+        XCTAssertTrue(reloaded.healthReminders.isEmpty)
     }
 
 

@@ -308,4 +308,47 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }
 
+    func testSkippingMovedOccurrenceUsesOriginalSeriesDateAndRemovesOverride() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 2, hour: 9
+        )))
+        let originalOccurrence = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 9, hour: 9
+        )))
+        let movedDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 10, hour: 11
+        )))
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [3600],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        var movedItem = series
+        movedItem.title = "Veckomöte – flyttat"
+        movedItem.startsAt = movedDate
+        movedItem.recurrenceFrequency = .none
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalOccurrence, item: movedItem
+        )
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+
+        store.skipOccurrence(of: movedItem)
+
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.skippedOccurrences.first?.occurrenceDate, originalOccurrence)
+        let next = DashboardViewModel.project(
+            [series], from: originalOccurrence.addingTimeInterval(-60),
+            skipping: store.skippedOccurrences, overrides: store.occurrenceOverrides
+        ).first
+        XCTAssertEqual(next?.startsAt, originalOccurrence.addingTimeInterval(7 * 86_400))
+        XCTAssertNil(store.persistenceError)
+    }
 }

@@ -372,7 +372,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         normalizedItem.title = cleanTitle
         // Validate references against the current family rather than trusting
         // identifiers supplied by a view or decoded payload.
-        let validMemberIDs = Set(members.map(\\.id))
+        let validMemberIDs = Set(members.map(\.id))
         normalizedItem.memberIDs = item.isForEveryone ? [] : Array(Set(item.memberIDs.filter {
             validMemberIDs.contains($0)
         }))

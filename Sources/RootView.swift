@@ -50,7 +50,7 @@ private struct FamilyTabShell: View {
         }
     }
 
-    @Environment(\\.scenePhase) private var scenePhase
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: Tab = .overview
     @State private var overviewNavigationID = UUID()
 

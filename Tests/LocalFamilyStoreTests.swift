@@ -467,6 +467,38 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(store.members.first?.role, .owner)
     }
 
+    func testShoppingListIgnoresItemsFromAnotherFamilyAndCannotMutateThem() async throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addShoppingItem("Mjölk")
+        let currentItem = try XCTUnwrap(store.shoppingItems.first)
+        let foreignListID = UUID()
+
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        let data = try Data(contentsOf: snapshotURL)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var shoppingItems = try XCTUnwrap(snapshot["shoppingItems"] as? [[String: Any]])
+        shoppingItems[0]["list_id"] = foreignListID.uuidString
+        snapshot["shoppingItems"] = shoppingItems
+        let modifiedData = try JSONSerialization.data(withJSONObject: snapshot)
+        try modifiedData.write(to: snapshotURL)
+
+        let reloaded = LocalFamilyStore(fileURL: snapshotURL)
+        let model = ShoppingListViewModel(store: reloaded)
+        await model.load()
+        XCTAssertTrue(model.items.isEmpty)
+
+        reloaded.setShoppingItem(currentItem.id, checked: true)
+        reloaded.deleteShoppingItem(currentItem.id)
+        reloaded.clearCompletedShoppingItems()
+        reloaded.clearAllShoppingItems()
+
+        XCTAssertEqual(reloaded.shoppingItems.count, 1)
+        XCTAssertEqual(reloaded.shoppingItems.first?.listID, foreignListID)
+        XCTAssertEqual(reloaded.shoppingItems.first?.isChecked, false)
+    }
+
     func testShoppingItemCanBeCheckedAndDeleted() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

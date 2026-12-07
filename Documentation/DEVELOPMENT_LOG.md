@@ -1554,3 +1554,18 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Befintligt lagringstest täcker att en befintlig flyttad override kan ersättas utan att skapa dubblett.
 - UI-ändringen är incheckad men inte körd i simulator eller på enhet.
 - Ingen byggning eller IPA har gjorts.
+
+
+## 2026-12-07 – bevara hälsopåminnelser vid kalenderuppdatering
+
+**Granskning**
+- Kalenderns schemaläggning skickade bara kalenderposter, överhoppade datum och förekomstöverskrivningar.
+- Schemaläggaren hanterar kalender- och hälsopåminnelser i samma identifieringsutrymme och tar bort hanterade notiser som inte längre finns i den önskade mängden. Ett kalenderanrop utan hälsopåminnelser kunde därför ta bort redan schemalagda hälsopåminnelser.
+
+**Ändrat**
+- Kalenderns uppdatering skickar nu även familjelagrets aktuella hälsopåminnelser till schemaläggaren.
+- Kalenderändringar kan därmed uppdatera sina egna notiser utan att oavsiktligt rensa hälsopåminnelser.
+
+**Verifiering**
+- Koden är incheckad men inte körd på enhet. Faktisk notisleverans behöver verifieras vid kommande samlade test.
+- Ingen byggning eller IPA har gjorts.

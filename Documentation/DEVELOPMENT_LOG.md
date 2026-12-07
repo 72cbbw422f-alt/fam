@@ -1436,3 +1436,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+## 2026-12-07 – synkronisera presentidéer när födelsedagar ändras
+
+**Granskning**
+- Presentidéer är kopplade till både födelsedagspost och familjemedlem.
+- När en befintlig födelsedag ändrade deltagare kunde idéer för den tidigare personen ligga kvar trots att personen inte längre var kopplad till födelsedagen.
+- Om en födelsedag ändrades till en vanlig aktivitet kunde dess presentidéer också bli kvar utan giltig födelsedagskoppling.
+
+**Ändrat**
+- När en födelsedag får ändrad medlemslista rensas endast presentidéer för personer som tagits bort från posten. Idéer för kvarvarande deltagare bevaras.
+- När posten ändras från födelsedag till annan aktivitet rensas samtliga presentidéer som hör till den.
+- Rensningen sker i samma snapshot-transaktion som kalenderändringen och återställs vid skrivfel.
+- Lade till regressionstester för ändrad ägare/deltagarlista samt konvertering till vanlig aktivitet.
+
+**Verifiering**
+- Kod och regressionstester är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

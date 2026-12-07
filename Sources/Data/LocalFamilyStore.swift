@@ -330,6 +330,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteItem(_ item: FamilyItem) {
+        // Use the canonical stored record, not a potentially stale view copy.
+        // Its kind determines which linked data must be cleaned up.
+        guard let storedItem = items.first(where: {
+            $0.id == item.id && $0.familyID == family?.id
+        }) else { return }
+
         let previousItems = items
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
@@ -339,15 +345,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let linkedHealthRecordIDs = Set(healthRecords
             .filter { $0.calendarItemID == item.id }
             .map(\.id))
-        items.removeAll { $0.id == item.id }
-        skippedOccurrences.removeAll { $0.seriesID == item.id }
-        occurrenceOverrides.removeAll { $0.seriesID == item.id }
+        items.removeAll { $0.id == storedItem.id }
+        skippedOccurrences.removeAll { $0.seriesID == storedItem.id }
+        occurrenceOverrides.removeAll { $0.seriesID == storedItem.id }
         // Gift ideas belong to the birthday record and must not become orphaned.
-        if item.kind == .birthday {
-            giftIdeas.removeAll { $0.birthdayItemID == item.id }
+        if storedItem.kind == .birthday {
+            giftIdeas.removeAll { $0.birthdayItemID == storedItem.id }
         }
         // A calendar deletion cancels the linked health appointment but keeps its history.
-        for index in healthRecords.indices where healthRecords[index].calendarItemID == item.id {
+        for index in healthRecords.indices where healthRecords[index].calendarItemID == storedItem.id {
             healthRecords[index].calendarItemID = nil
             healthRecords[index].status = .cancelled
             healthRecords[index].updatedAt = .now

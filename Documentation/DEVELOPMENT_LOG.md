@@ -1537,3 +1537,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstester är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+
+## 2026-12-07 – redigera en redan flyttad förekomst
+
+**Granskning**
+- Kalendern visar en flyttad förekomst på dess nya datum, men förekomsten identifieras internt av sitt ursprungliga datum i återkomstserien.
+- Redigeringsflödet skickade tidigare det synliga, flyttade datumet som ursprungsdatum till lagringen. Valideringen kunde då avvisa redigeringen eftersom det nya datumet inte nödvändigtvis följer seriens återkomstmönster.
+
+**Ändrat**
+- Kalendern slår nu upp den sparade override-posten via serie-ID och synligt datum.
+- Vid ny redigering skickas override-postens ursprungliga förekomstdatum vidare. För vanliga, ej flyttade förekomster används fortfarande det synliga datumet.
+- Detta gör att en flyttad förekomst kan öppnas och redigeras flera gånger utan att tappa kopplingen till sin serie.
+
+**Verifiering**
+- Befintligt lagringstest täcker att en befintlig flyttad override kan ersättas utan att skapa dubblett.
+- UI-ändringen är incheckad men inte körd i simulator eller på enhet.
+- Ingen byggning eller IPA har gjorts.

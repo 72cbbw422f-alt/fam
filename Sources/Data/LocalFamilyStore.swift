@@ -502,7 +502,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     func addGiftIdea(memberID: UUID, birthdayItemID: UUID, title: String, note: String?) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard members.contains(where: { $0.id == memberID }),
-              items.contains(where: { $0.id == birthdayItemID && $0.kind == .birthday }),
+              items.contains(where: {
+                  $0.id == birthdayItemID && $0.kind == .birthday && $0.memberIDs.contains(memberID)
+              }),
               !clean.isEmpty, clean.count <= 160 else { return }
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         let previous = giftIdeas
@@ -512,9 +514,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func updateGiftIdea(_ idea: GiftIdea) {
-        guard let index = giftIdeas.firstIndex(where: { $0.id == idea.id }),
+        guard let index = giftIdeas.firstIndex(where: {
+                  $0.id == idea.id
+                    && $0.memberID == idea.memberID
+                    && $0.birthdayItemID == idea.birthdayItemID
+              }),
               members.contains(where: { $0.id == idea.memberID }),
-              items.contains(where: { $0.id == idea.birthdayItemID && $0.kind == .birthday }) else { return }
+              items.contains(where: {
+                  $0.id == idea.birthdayItemID && $0.kind == .birthday && $0.memberIDs.contains(idea.memberID)
+              }) else { return }
         let clean = idea.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 160 else { return }
         let previous = giftIdeas[index]

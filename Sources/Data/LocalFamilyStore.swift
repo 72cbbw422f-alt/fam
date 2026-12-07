@@ -448,16 +448,37 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func skipOccurrence(of item: FamilyItem) {
-        guard let series = items.first(where: { $0.id == item.id }),
-              series.recurrenceFrequency != .none || series.isRecurringYearly else {
-            deleteItem(item)
+        guard let series = items.first(where: {
+            $0.id == item.id && $0.familyID == family?.id
+        }) else { return }
+        guard series.recurrenceFrequency != .none || series.isRecurringYearly else {
+            deleteItem(series)
             return
         }
+
+        guard item.familyID == series.familyID,
+              item.startsAt.timeIntervalSince1970.isFinite else {
+            persistenceError = "Tillfället tillhör inte den valda kalenderaktiviteten."
+            return
+        }
+
+        var occurrenceCalendar = Calendar(identifier: .gregorian)
+        occurrenceCalendar.timeZone = .current
+        let expectedOccurrence = DashboardViewModel.project([series], from: item.startsAt).first
+        guard let expectedOccurrence,
+              occurrenceCalendar.isDate(expectedOccurrence.startsAt, inSameDayAs: item.startsAt) else {
+            persistenceError = "Datumet tillhör inte den återkommande aktivitetens serie."
+            return
+        }
+
         guard !skippedOccurrences.contains(where: {
-            $0.seriesID == item.id && Calendar.current.isDate($0.occurrenceDate, inSameDayAs: item.startsAt)
+            $0.seriesID == series.id
+                && occurrenceCalendar.isDate($0.occurrenceDate, inSameDayAs: expectedOccurrence.startsAt)
         }) else { return }
         let previous = skippedOccurrences
-        skippedOccurrences.append(FamilyOccurrenceException(seriesID: item.id, occurrenceDate: item.startsAt))
+        skippedOccurrences.append(FamilyOccurrenceException(
+            seriesID: series.id, occurrenceDate: expectedOccurrence.startsAt
+        ))
         if !saveToDisk() { skippedOccurrences = previous }
     }
 

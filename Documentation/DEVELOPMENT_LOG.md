@@ -1208,3 +1208,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Koden och testfallen är incheckade men inte körda.
 - Ingen byggning eller IPA har gjorts. Byggning pausas tills användaren har Apple Developer-konto.
 - GitHub Actions är avstängt; faktisk testkörning återstår till senare samlad verifiering.
+
+## 2026-12-07 – födelsedagsålder och skottdagsdatum
+
+**Granskning**
+- Födelsedagsvyn beräknade ålder direkt i SwiftUI-vyn genom att subtrahera födelseåret från det projicerade födelseårets kalenderår.
+- Den befintliga återkomstprojektionen klämmer 29 februari till 28 februari under icke-skottår och återgår till 29 februari under skottår. Åldersvisningen ska följa just den projicerade födelsedagsförekomsten.
+
+**Ändrat**
+- Flyttade åldersberäkningen till den fristående BirthdayDateLogic.age-funktionen i Sources/FamilyBirthdaysView.swift.
+- Födelsedagsvyn använder nu samma logik och skickar in en uttrycklig gregoriansk kalender med enhetens tidszon.
+- Lade till regressionstest för 29 februari 2008: ålder 17 vid den projicerade födelsedagen 2025-02-28, ålder 20 vid 2028-02-29 samt ingen ålder före födelseåret.
+- Berörda filer: Sources/FamilyBirthdaysView.swift och Tests/CalendarRecurrenceProjectionTests.swift.
+- Senaste commit: c9f9f891d4a2bd9f839c0cd50af3f61c06b8663a.
+
+**Verifiering**
+- Ändring och test är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.

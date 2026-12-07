@@ -92,6 +92,45 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }
+    func testOccurrenceOverrideRejectsMismatchedIdentityAndInvalidCoordinates() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Återkommande möte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let beforeOverrides = store.occurrenceOverrides
+        let beforeSkips = store.skippedOccurrences
+
+        var mismatchedIdentity = series
+        mismatchedIdentity.id = UUID()
+        mismatchedIdentity.recurrenceFrequency = .none
+        mismatchedIdentity.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: anchor, item: mismatchedIdentity
+        )
+        XCTAssertEqual(store.occurrenceOverrides, beforeOverrides)
+        XCTAssertEqual(store.skippedOccurrences, beforeSkips)
+        XCTAssertNotNil(store.persistenceError)
+
+        var invalidCoordinates = series
+        invalidCoordinates.recurrenceFrequency = .none
+        invalidCoordinates.isRecurringYearly = false
+        invalidCoordinates.latitude = 91
+        invalidCoordinates.longitude = 10
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: anchor, item: invalidCoordinates
+        )
+        XCTAssertEqual(store.occurrenceOverrides, beforeOverrides)
+        XCTAssertEqual(store.skippedOccurrences, beforeSkips)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testMovedOverrideFromPastOriginalDateRemainsUpcoming() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current

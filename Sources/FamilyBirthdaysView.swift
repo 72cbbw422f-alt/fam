@@ -3,7 +3,7 @@ import SwiftUI
 enum BirthdayDateLogic {
     static func age(for birthDate: Date, at occurrenceDate: Date,
                     calendar inputCalendar: Calendar = .current) -> Int? {
-        var calendar = inputCalendar
+        let calendar = inputCalendar
         let birthYear = calendar.component(.year, from: birthDate)
         let occurrenceYear = calendar.component(.year, from: occurrenceDate)
         guard birthYear < occurrenceYear else { return nil }

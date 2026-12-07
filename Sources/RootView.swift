@@ -50,6 +50,7 @@ private struct FamilyTabShell: View {
         }
     }
 
+    @Environment(\\.scenePhase) private var scenePhase
     @State private var selectedTab: Tab = .overview
     @State private var overviewNavigationID = UUID()
 
@@ -81,18 +82,27 @@ private struct FamilyTabShell: View {
         .task {
             await requestNotificationPermissionOnFirstLaunch()
         }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await scheduleLocalRemindersIfEnabled() }
+        }
     }
 
     @MainActor
     private func requestNotificationPermissionOnFirstLaunch() async {
         let key = "familjen.didAskForNotificationPermission"
-        let store = FamilyStore.shared
         if !UserDefaults.standard.bool(forKey: key) {
             UserDefaults.standard.set(true, forKey: key)
             let granted = await LocalReminderScheduler.requestPermission()
             UserDefaults.standard.set(granted, forKey: "familjen.localRemindersEnabled")
         }
+        await scheduleLocalRemindersIfEnabled()
+    }
+
+    @MainActor
+    private func scheduleLocalRemindersIfEnabled() async {
         guard UserDefaults.standard.bool(forKey: "familjen.localRemindersEnabled") else { return }
+        let store = FamilyStore.shared
         await LocalReminderScheduler.schedule(
             for: store.items,
             skipping: store.skippedOccurrences,

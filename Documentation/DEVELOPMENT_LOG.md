@@ -1326,3 +1326,22 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstester incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.
+
+
+## 2026-12-07 – validering av kalenderundantag
+
+**Granskning**
+- Lagringsgränsen för enskilda återkommande kalenderhändelser litade på att anroparen skickade rätt serie-ID, familje-ID och koordinater.
+- En felaktig eller manipulerad payload kunde skapa en override som inte hörde till den återkommande serien eller innehöll ogiltig platsdata.
+
+**Ändrat**
+- En override måste nu tillhöra en befintlig återkommande serie och använda samma händelse-ID och familje-ID.
+- Override-händelsen får inte själv vara återkommande.
+- Rubrik, datum och koordinater valideras innan någon lagringsändring görs.
+- Deltagare och ansvarig person filtreras mot aktuella familjemedlemmar.
+- Påminnelseintervall dedupliceras och negativa värden tas bort.
+- Ett regressionstest täcker identitetsavvikelse och ogiltiga koordinater.
+
+**Verifiering**
+- Kod och regressionstest incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.

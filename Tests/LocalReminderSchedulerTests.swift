@@ -182,4 +182,67 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertTrue(candidates.contains { $0.offset == 0 })
     }
 
+
+    func testDayBasedRemindersPreserveLocalTimeAcrossSpringDST() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        func localDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try XCTUnwrap(stockholm.date(from: DateComponents(
+                year: year, month: month, day: day, hour: hour, minute: minute
+            )))
+        }
+
+        let occurrence = try localDate(2027, 3, 29, 9, 15)
+        let weekBefore = LocalReminderScheduler.fireDate(
+            for: occurrence, offset: 7 * 24 * 60 * 60, calendar: stockholm
+        )
+        let dayBefore = LocalReminderScheduler.fireDate(
+            for: occurrence, offset: 24 * 60 * 60, calendar: stockholm
+        )
+
+        XCTAssertTrue(stockholm.isDate(weekBefore, inSameDayAs: try localDate(2027, 3, 22, 9, 15)))
+        XCTAssertEqual(stockholm.component(.hour, from: weekBefore), 9)
+        XCTAssertEqual(stockholm.component(.minute, from: weekBefore), 15)
+        XCTAssertTrue(stockholm.isDate(dayBefore, inSameDayAs: try localDate(2027, 3, 28, 9, 15)))
+        XCTAssertEqual(stockholm.component(.hour, from: dayBefore), 9)
+        XCTAssertEqual(stockholm.component(.minute, from: dayBefore), 15)
+    }
+
+    func testDayBasedRemindersPreserveLocalTimeAcrossAutumnDST() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        func localDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try XCTUnwrap(stockholm.date(from: DateComponents(
+                year: year, month: month, day: day, hour: hour, minute: minute
+            )))
+        }
+
+        let occurrence = try localDate(2027, 11, 1, 9, 15)
+        let weekBefore = LocalReminderScheduler.fireDate(
+            for: occurrence, offset: 7 * 24 * 60 * 60, calendar: stockholm
+        )
+        let dayBefore = LocalReminderScheduler.fireDate(
+            for: occurrence, offset: 24 * 60 * 60, calendar: stockholm
+        )
+
+        XCTAssertTrue(stockholm.isDate(weekBefore, inSameDayAs: try localDate(2027, 10, 25, 9, 15)))
+        XCTAssertEqual(stockholm.component(.hour, from: weekBefore), 9)
+        XCTAssertEqual(stockholm.component(.minute, from: weekBefore), 15)
+        XCTAssertTrue(stockholm.isDate(dayBefore, inSameDayAs: try localDate(2027, 10, 31, 9, 15)))
+        XCTAssertEqual(stockholm.component(.hour, from: dayBefore), 9)
+        XCTAssertEqual(stockholm.component(.minute, from: dayBefore), 15)
+    }
+
+    func testHourAndMinuteRemindersRemainElapsedTimeOffsets() throws {
+        let occurrence = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(
+            LocalReminderScheduler.fireDate(for: occurrence, offset: 3600),
+            occurrence.addingTimeInterval(-3600)
+        )
+        XCTAssertEqual(
+            LocalReminderScheduler.fireDate(for: occurrence, offset: 15 * 60),
+            occurrence.addingTimeInterval(-15 * 60)
+        )
+    }
+
 }

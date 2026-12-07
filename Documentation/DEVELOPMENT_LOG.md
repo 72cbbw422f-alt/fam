@@ -1362,3 +1362,24 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod incheckad men inte byggd eller körd.
 - Kontroll på fysisk iPhone krävs för att verifiera återkomst från bakgrunden och leverans av nästa återkommande påminnelse.
+
+
+## 2026-12-07 – städning av hälsopåminnelser och kalenderundantag
+
+**Granskning**
+- När ett vårdbesök raderades från Hälsa togs den länkade kalenderposten bort, men eventuella undantag och förekomstöverskrivningar för en återkommande serie kunde bli kvar i snapshoten.
+- När en kalenderpost för ett vårdbesök raderades behölls hälsoposten som avbokad historik, men dess postbundna påminnelse kunde fortsätta vara schemalagd.
+
+**Ändrat**
+- Radering av en hälsopost tar nu bort dess länkade kalenderpost, serieundantag och förekomstöverskrivningar i samma transaktion.
+- Om lagringen misslyckas återställs även dessa samlingar.
+- Radering av en kalenderpost avbokar fortsatt den länkade hälsoposten och bevarar historiken, men tar bort påminnelser som hör till det avbokade besöket.
+- Rollback omfattar även hälsopåminnelser.
+
+**Regressionstester**
+- Täcker radering av hälsopost med kopplad återkommande kalenderdata och kontroll efter omladdning.
+- Täcker att avbokad kalenderpost behåller historiken men inte en aktiv påminnelse.
+
+**Verifiering**
+- Kod och tester incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. Detta är fortsatt pausat tills Apple Developer-kontot finns.

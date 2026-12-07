@@ -1383,3 +1383,21 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och tester incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. Detta är fortsatt pausat tills Apple Developer-kontot finns.
+
+
+## 2026-12-07 – meddelanden uppdaterar lässtatus i öppet samtal
+
+**Granskning**
+- Samtalsvyn markerade meddelanden som lästa när den öppnades.
+- Om ett nytt meddelande tillkom medan samtalet redan var öppet kördes inte läsmarkeringen igen förrän användaren lämnade och öppnade samtalet på nytt.
+
+**Ändrat**
+- Samtalsvyn markerar nu om den aktuella konversationen som läst när meddelandeantalet ändras.
+- Uppdateringen är avgränsad till den öppna konversationen; privata och familjegemensamma samtal påverkar inte varandras lässtatus.
+
+**Regressionstest**
+- Verifierar att läsmarkering för familjechatten inte ändrar lässtatus för ett privat samtal, även efter omladdning av lokal lagring.
+
+**Verifiering**
+- Kod och regressionstest incheckade men inte körda.
+- Meddelanden är fortsatt lokal testfunktion tills CloudKit-delning finns på plats.

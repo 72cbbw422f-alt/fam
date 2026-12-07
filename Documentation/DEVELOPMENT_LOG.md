@@ -1453,3 +1453,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstester är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+## 2026-12-07 – säker radering från aktuell kalenderpost
+
+**Granskning**
+- Kalenderns raderingsmetod tog emot en modellkopia från vyn och använde dess aktivitetstyp för att avgöra vilken kopplad data som skulle rensas.
+- En inaktuell vy-kopia kunde därför ha en annan aktivitetstyp än den sparade posten. Om en födelsedag exempelvis skickades in som en vanlig aktivitet kunde presentidéerna lämnas kvar.
+
+**Ändrat**
+- Raderingen slår nu först upp den kanoniska posten i den aktiva familjens lagring.
+- Den sparade postens faktiska aktivitetstyp styr rensningen av presentidéer.
+- Saknad post eller post från annan familj avvisas utan att något ändras.
+- Lade till regressionstest där en föråldrad vy-kopia har fel aktivitetstyp men radering ändå städar födelsedagens kopplade presentidéer.
+
+**Verifiering**
+- Kod och regressionstest är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

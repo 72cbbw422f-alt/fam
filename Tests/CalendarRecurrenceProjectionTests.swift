@@ -225,4 +225,27 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: projected.startsAt), 3600)
     }
 
+
+    func testBirthdayAgeUsesProjectedOccurrenceYearForLeapDayBirthdays() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        func localDate(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+            try XCTUnwrap(stockholm.date(from: DateComponents(year: year, month: month, day: day)))
+        }
+
+        let birthDate = try localDate(2008, 2, 29)
+        let nonLeapOccurrence = try localDate(2025, 2, 28)
+        let leapOccurrence = try localDate(2028, 2, 29)
+
+        XCTAssertEqual(BirthdayDateLogic.age(
+            for: birthDate, at: nonLeapOccurrence, calendar: stockholm
+        ), 17)
+        XCTAssertEqual(BirthdayDateLogic.age(
+            for: birthDate, at: leapOccurrence, calendar: stockholm
+        ), 20)
+        XCTAssertNil(BirthdayDateLogic.age(
+            for: birthDate, at: try localDate(2008, 2, 29), calendar: stockholm
+        ))
+    }
+
 }

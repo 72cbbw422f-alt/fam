@@ -1517,3 +1517,23 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+
+## 2026-12-07 – bevara giltiga undantag vid redigering av återkommande serie
+
+**Granskning**
+- En ändring av seriens startdatum eller återkomstfrekvens raderade tidigare samtliga överhoppade och överskrivna förekomster.
+- Även om en ändring bara flyttade klockslaget samma dag kunde användarens individuella undantag försvinna, trots att datumen fortfarande tillhörde serien.
+
+**Ändrat**
+- Vid ändring av seriens ankare eller frekvens valideras nu varje sparat undantags ursprungsdatum mot den uppdaterade serien.
+- Undantag som fortfarande är giltiga bevaras; endast datum som inte längre tillhör återkomstmönstret tas bort.
+- En serie som ändras till icke återkommande får därmed inga kvarvarande förekomstundantag.
+
+**Regressionstester**
+- Verifierar att flytt av seriens klockslag bevarar ett giltigt överhoppat datum och en giltig flyttad förekomst.
+- Verifierar att byte av veckodag rensar undantag som inte längre matchar serien.
+
+**Verifiering**
+- Kod och regressionstester är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

@@ -133,6 +133,39 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+    func testOccurrenceOverrideRejectsDateOutsideRecurringSeries() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 2, hour: 9, minute: 15
+        )))
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let unrelatedDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 11, day: 25, hour: 9, minute: 15
+        )))
+        let beforeAnchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 10, day: 26, hour: 9, minute: 15
+        )))
+        let beforeOverrides = store.occurrenceOverrides
+
+        for invalidDate in [unrelatedDate, beforeAnchor] {
+            store.saveOccurrenceOverride(
+                seriesID: series.id, occurrenceDate: invalidDate, item: series
+            )
+            XCTAssertEqual(store.occurrenceOverrides, beforeOverrides)
+            XCTAssertNotNil(store.persistenceError)
+        }
+    }
+
     func testMovedOverrideFromPastOriginalDateRemainsUpcoming() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current

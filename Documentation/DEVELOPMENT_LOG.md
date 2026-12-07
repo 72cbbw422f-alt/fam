@@ -1569,3 +1569,18 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Koden är incheckad men inte körd på enhet. Faktisk notisleverans behöver verifieras vid kommande samlade test.
 - Ingen byggning eller IPA har gjorts.
+
+
+## 2026-12-07 – rensa gamla notiser när lokala påminnelser stängs av
+
+**Granskning**
+- Kalenderns uppdateringsfunktion returnerade direkt när huvudinställningen för lokala påminnelser var avstängd.
+- Det stoppade nya schemaläggningar men tog inte bort notiser som redan låg kvar i iOS-notiscentret.
+
+**Ändrat**
+- När huvudinställningen är avstängd anropas nu schemaläggarens rensning av Familjens hanterade kalender- och hälsopåminnelser.
+- När inställningen är aktiv fortsätter kalendern att schemalägga både kalenderposter och hälsopåminnelser tillsammans.
+
+**Verifiering**
+- Kodändringen är incheckad. iOS-notiscentrets faktiska pending/delivered-listor är inte verifierade i denna miljö.
+- Ingen byggning eller IPA har gjorts.

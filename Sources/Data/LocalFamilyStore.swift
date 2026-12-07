@@ -450,28 +450,31 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func setShoppingItem(_ id: UUID, checked: Bool) {
-        guard let index = shoppingItems.firstIndex(where: { $0.id == id }) else { return }
+        guard let family,
+              let index = shoppingItems.firstIndex(where: { $0.id == id && $0.listID == family.id }) else { return }
         let previous = shoppingItems
         shoppingItems[index].isChecked = checked
         if !saveToDisk() { shoppingItems = previous }
     }
 
     func deleteShoppingItem(_ id: UUID) {
+        guard let family, shoppingItems.contains(where: { $0.id == id && $0.listID == family.id }) else { return }
         let previous = shoppingItems
-        shoppingItems.removeAll { $0.id == id }
+        shoppingItems.removeAll { $0.id == id && $0.listID == family.id }
         if !saveToDisk() { shoppingItems = previous }
     }
 
     func clearCompletedShoppingItems() {
+        guard let family, shoppingItems.contains(where: { $0.listID == family.id && $0.isChecked }) else { return }
         let previous = shoppingItems
-        shoppingItems.removeAll(where: \.isChecked)
+        shoppingItems.removeAll { $0.listID == family.id && $0.isChecked }
         if !saveToDisk() { shoppingItems = previous }
     }
 
     func clearAllShoppingItems() {
-        guard !shoppingItems.isEmpty else { return }
+        guard let family, shoppingItems.contains(where: { $0.listID == family.id }) else { return }
         let previous = shoppingItems
-        shoppingItems.removeAll()
+        shoppingItems.removeAll { $0.listID == family.id }
         if !saveToDisk() { shoppingItems = previous }
     }
 

@@ -1346,3 +1346,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.
+
+
+## 2026-12-07 – uppdatera lokala påminnelser vid återkomst till appen
+
+**Granskning**
+- Kalenderns återkommande aktiviteter projiceras till nästa förekomst när påminnelser schemaläggs.
+- Appens första laddning schemalade påminnelser, men en återkomst från bakgrunden körde inte samma uppdatering igen. Nästa återkommande förekomst kunde därför bli oschemalagd efter att föregående påminnelse passerat.
+
+**Ändrat**
+- Appen kontrollerar nu scenläget och schemalägger om lokala kalender- och hälsopåminnelser när appen blir aktiv.
+- Första-startens behörighetsflöde återanvänder samma schemaläggningsmetod.
+- Avstängda lokala påminnelser lämnas orörda.
+
+**Verifiering**
+- Kod incheckad men inte byggd eller körd.
+- Kontroll på fysisk iPhone krävs för att verifiera återkomst från bakgrunden och leverans av nästa återkommande påminnelse.

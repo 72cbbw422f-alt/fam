@@ -338,7 +338,49 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
-        guard items.contains(where: { $0.id == seriesID }) else { return }
+        guard let series = items.first(where: { $0.id == seriesID }),
+              series.recurrenceFrequency != .none || series.isRecurringYearly,
+              item.id == series.id,
+              item.familyID == series.familyID,
+              item.recurrenceFrequency == .none,
+              !item.isRecurringYearly,
+              occurrenceDate.timeIntervalSince1970.isFinite else {
+            persistenceError = "Aktiviteten kunde inte sparas. Kontrollera att den tillhör en återkommande aktivitet."
+            return
+        }
+
+        let cleanTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty, cleanTitle.count <= 160 else {
+            persistenceError = "Aktiviteten måste ha en rubrik på högst 160 tecken."
+            return
+        }
+        let hasLatitude = item.latitude != nil
+        let hasLongitude = item.longitude != nil
+        guard hasLatitude == hasLongitude else {
+            persistenceError = "Platsens koordinater är ofullständiga."
+            return
+        }
+        if let latitude = item.latitude, let longitude = item.longitude {
+            guard latitude.isFinite, longitude.isFinite,
+                  (-90...90).contains(latitude), (-180...180).contains(longitude) else {
+                persistenceError = "Platsens koordinater är ogiltiga."
+                return
+            }
+        }
+
+        var normalizedItem = item
+        normalizedItem.title = cleanTitle
+        // Validate references against the current family rather than trusting
+        // identifiers supplied by a view or decoded payload.
+        let validMemberIDs = Set(members.map(\\.id))
+        normalizedItem.memberIDs = item.isForEveryone ? [] : Array(Set(item.memberIDs.filter {
+            validMemberIDs.contains($0)
+        }))
+        normalizedItem.responsibleMemberID = item.responsibleMemberID.flatMap {
+            validMemberIDs.contains($0) ? $0 : nil
+        }
+        normalizedItem.reminderOffsets = Array(Set(item.reminderOffsets.filter { $0 >= 0 })).sorted(by: >)
+
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
         let calendar = Calendar.current
@@ -352,7 +394,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             $0.seriesID == seriesID && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)
         }
         occurrenceOverrides.append(FamilyOccurrenceOverride(
-            seriesID: seriesID, occurrenceDate: occurrenceDate, item: item
+            seriesID: seriesID, occurrenceDate: occurrenceDate, item: normalizedItem
         ))
 
         if !saveToDisk() {

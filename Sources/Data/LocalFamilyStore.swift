@@ -124,13 +124,35 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func deleteMember(id: UUID) {
         guard members.contains(where: { $0.id == id && $0.role != .owner }) else { return }
+
         let previousMembers = members
         let previousItems = items
+        let previousSkippedOccurrences = skippedOccurrences
+        let previousOccurrenceOverrides = occurrenceOverrides
         let previousGiftIdeas = giftIdeas
         let previousChristmasGifts = christmasGifts
-        members.removeAll { $0.id == id }
+        let previousHealthRecords = healthRecords
+        let previousPrescriptions = healthPrescriptions
+        let previousPickups = medicationPickups
+        let previousProfileInformation = healthProfileInformation
+        let previousHealthReminders = healthReminders
 
-        // Preserve calendar history, but remove references to the deleted profile.
+        // Remove health-owned calendar entries together with their source records.
+        // Unrelated family calendar history remains, with only the deleted profile
+        // assignment and responsibility references cleared.
+        let linkedHealthCalendarIDs = Set(healthRecords
+            .filter { $0.memberID == id }
+            .compactMap(\.calendarItemID))
+        members.removeAll { $0.id == id }
+        healthRecords.removeAll { $0.memberID == id }
+        healthPrescriptions.removeAll { $0.memberID == id }
+        medicationPickups.removeAll { $0.memberID == id }
+        healthProfileInformation.removeAll { $0.memberID == id }
+        healthReminders.removeAll { $0.memberID == id }
+        items.removeAll { linkedHealthCalendarIDs.contains($0.id) }
+        skippedOccurrences.removeAll { linkedHealthCalendarIDs.contains($0.seriesID) }
+        occurrenceOverrides.removeAll { linkedHealthCalendarIDs.contains($0.seriesID) }
+
         for index in items.indices {
             items[index].memberIDs.removeAll { $0 == id }
             if items[index].responsibleMemberID == id {
@@ -138,10 +160,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             }
         }
 
-        // Gift ideas are owned by a family member and cannot remain without that person.
+        // Gift ideas belong to a person; Christmas gifts remain useful without
+        // a coordinator, so preserve them and clear only the deleted reference.
         giftIdeas.removeAll { $0.memberID == id }
-
-        // Keep Christmas gifts and their recipient text; only clear the deleted coordinator.
         for index in christmasGifts.indices where christmasGifts[index].responsibleMemberID == id {
             christmasGifts[index].responsibleMemberID = nil
         }
@@ -149,8 +170,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         if !saveToDisk() {
             members = previousMembers
             items = previousItems
+            skippedOccurrences = previousSkippedOccurrences
+            occurrenceOverrides = previousOccurrenceOverrides
             giftIdeas = previousGiftIdeas
             christmasGifts = previousChristmasGifts
+            healthRecords = previousHealthRecords
+            healthPrescriptions = previousPrescriptions
+            medicationPickups = previousPickups
+            healthProfileInformation = previousProfileInformation
+            healthReminders = previousHealthReminders
         }
     }
 

@@ -707,7 +707,12 @@ struct FamilyCalendarView: View {
     }
 
     private func refreshLocalReminders() async {
-        guard UserDefaults.standard.bool(forKey: "familjen.localRemindersEnabled") else { return }
+        guard UserDefaults.standard.bool(forKey: "familjen.localRemindersEnabled") else {
+            // A disabled master switch must remove previously scheduled app reminders,
+            // not merely stop future refreshes and leave stale notifications pending.
+            await LocalReminderScheduler.clearAll()
+            return
+        }
         await LocalReminderScheduler.schedule(
             for: model.sourceItems,
             skipping: model.skippedOccurrences,

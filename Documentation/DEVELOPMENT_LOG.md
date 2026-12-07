@@ -1401,3 +1401,21 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest incheckade men inte körda.
 - Meddelanden är fortsatt lokal testfunktion tills CloudKit-delning finns på plats.
+
+
+## 2026-12-07 – familjeisolering för inköpslistan
+
+**Granskning**
+- Inköpslistans vy hämtade tidigare samtliga sparade poster utan att kontrollera att varje posts listID motsvarade den aktiva familjen.
+- Ändrings- och rensningsoperationerna saknade samma avgränsning. En kvarliggande eller felaktigt importerad post från en annan lista kunde därför visas eller påverkas.
+
+**Ändrat**
+- Inköpsvyn filtrerar nu poster mot den aktiva familjens ID.
+- Avbockning och individuell radering kräver att posten tillhör den aktiva familjens lista.
+- Rensning av färdiga poster och hela listan påverkar endast poster med aktivt listID.
+- Tomma rensningsoperationer gör ingen onödig snapshot-skrivning.
+- Lade till regressionstest som manipulerar en sparad posts listID och verifierar att den varken visas eller kan ändras/raderas via den aktiva listan.
+
+**Verifiering**
+- Kod och regressionstest är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

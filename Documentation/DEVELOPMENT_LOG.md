@@ -1273,3 +1273,22 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstester incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.
+
+
+## 2026-12-07 – integritet för hälsodata vid borttagning av familjemedlem
+
+**Granskning**
+- En borttagen familjemedlem kunde lämna kvar vårdposter, recept, uthämtningshistorik, profilinformation och påminnelser i den lokala snapshot-filen.
+- Kalenderposter som skapats från personens vårdbesök kunde också ligga kvar utan ägare.
+
+**Ändrat**
+- Borttagning rensar nu all hälsodata som ägs av profilen, inklusive genererade och egna hälsopåminnelser.
+- Kalenderposter som är direkt länkade till personens vårdposter tas bort tillsammans med sina återkomstundantag och förekomstöverskrivningar.
+- Övriga familjemedlemmars vårdposter och kalenderhistorik bevaras.
+- Presentidéer rensas och julklappar bevaras med ansvarig koppling nollställd, i samma lagringsoperation.
+- Om snapshot-skrivningen misslyckas återställs samtliga berörda samlingar i minnet.
+- Två regressionstester täcker lyckad rensning efter omladdning samt rollback vid lagringsfel.
+
+**Verifiering**
+- Kod och regressionstester incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.

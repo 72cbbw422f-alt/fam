@@ -1225,3 +1225,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Ändring och test är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.
+## 2026-12-07 – integritet mellan födelsedagar och presentidéer
+
+**Granskning**
+- Presentidéer lagras separat men refererar till en födelsedag via birthdayItemID.
+- LocalFamilyStore.deleteItem tog bort kalenderposten men rensade inte presentidéer som pekade på en borttagen födelsedag. De blev därmed kvar i lagringen utan en nåbar födelsedagsvy.
+
+**Ändrat**
+- När en födelsedag tas bort rensas dess kopplade presentidéer i samma lokala lagringsoperation.
+- Om snapshot-skrivningen misslyckas återställs även presentidéerna tillsammans med kalenderposter, återkomstundantag, överskrivningar och hälsohistorik.
+- Lade till test som tar bort födelsedag, kontrollerar att tillhörande presentidéer försvinner och verifierar resultatet efter omladdning.
+- Berörda filer: Sources/Data/LocalFamilyStore.swift och Tests/LocalFamilyStoreTests.swift.
+- Senaste commit: 6842c12c1425b03e0188482e346c6a788eb83f66.
+
+**Verifiering**
+- Kod och regressionstest incheckade men inte körda.
+- Ingen byggning eller IPA har gjorts; byggning inväntar Apple Developer-konto.

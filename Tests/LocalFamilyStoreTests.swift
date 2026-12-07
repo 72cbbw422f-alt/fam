@@ -1113,6 +1113,38 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertTrue(deletedStore.giftIdeas.isEmpty)
     }
 
+    func testGiftIdeasMustBelongToTheBirthdayMemberAndKeepTheirAssociation() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let owner = try XCTUnwrap(store.members.first)
+        store.addMember(name: "Villemo")
+        let other = try XCTUnwrap(store.members.first(where: { $0.displayName == "Villemo" }))
+
+        store.saveCalendarItem(
+            id: nil, title: "Niklas", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .birthday, memberIDs: [owner.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first(where: { $0.kind == .birthday }))
+        store.addGiftIdea(memberID: other.id, birthdayItemID: birthday.id,
+                          title: "Fel persons present", note: nil)
+        XCTAssertTrue(store.giftIdeas.isEmpty)
+
+        store.addGiftIdea(memberID: owner.id, birthdayItemID: birthday.id,
+                          title: "Bok", note: nil)
+        let idea = try XCTUnwrap(store.giftIdeas.first)
+        let reassigned = GiftIdea(
+            id: idea.id, memberID: other.id, birthdayItemID: birthday.id,
+            title: "Omfördelad", note: nil, isOrdered: false, createdAt: idea.createdAt
+        )
+        store.updateGiftIdea(reassigned)
+
+        XCTAssertEqual(store.giftIdeas.first?.memberID, owner.id)
+        XCTAssertEqual(store.giftIdeas.first?.title, "Bok")
+    }
+
     func testGiftIdeasRejectBlankTitlesAndNonBirthdayItems() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

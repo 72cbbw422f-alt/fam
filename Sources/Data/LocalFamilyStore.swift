@@ -126,17 +126,31 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard members.contains(where: { $0.id == id && $0.role != .owner }) else { return }
         let previousMembers = members
         let previousItems = items
+        let previousGiftIdeas = giftIdeas
+        let previousChristmasGifts = christmasGifts
         members.removeAll { $0.id == id }
-        // Keep calendar history when a profile is removed; only clear its assignment.
+
+        // Preserve calendar history, but remove references to the deleted profile.
         for index in items.indices {
             items[index].memberIDs.removeAll { $0 == id }
             if items[index].responsibleMemberID == id {
                 items[index].responsibleMemberID = nil
             }
         }
+
+        // Gift ideas are owned by a family member and cannot remain without that person.
+        giftIdeas.removeAll { $0.memberID == id }
+
+        // Keep Christmas gifts and their recipient text; only clear the deleted coordinator.
+        for index in christmasGifts.indices where christmasGifts[index].responsibleMemberID == id {
+            christmasGifts[index].responsibleMemberID = nil
+        }
+
         if !saveToDisk() {
             members = previousMembers
             items = previousItems
+            giftIdeas = previousGiftIdeas
+            christmasGifts = previousChristmasGifts
         }
     }
 

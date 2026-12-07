@@ -1241,3 +1241,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest incheckade men inte körda.
 - Ingen byggning eller IPA har gjorts; byggning inväntar Apple Developer-konto.
+
+## 2026-12-07 – familjemedlem och kopplade presentdata
+
+**Granskning**
+- Radering av en familjeprofil rensade kalenderhändelsernas person- och ansvarskopplingar, men lämnade presentidéer kopplade till den borttagna profilen.
+- Julklappar kunde också behålla en ansvarig medlemsreferens som inte längre gick att slå upp.
+
+**Ändrat**
+- Vid borttagning rensas presentidéer som ägs av den borttagna familjemedlemmen.
+- Julklappar och mottagaruppgifter bevaras, men ansvarig medlemskoppling nollställs om personen tas bort.
+- Rensningen ingår i samma snapshot-skrivning som profil- och kalenderändringen.
+- Vid skrivfel återställs profiler, kalenderposter, presentidéer och julklappar tillsammans.
+- Regressionstest kontrollerar även att resultatet finns kvar efter omladdning.
+
+**Verifiering**
+- Kod och regressionstest incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.

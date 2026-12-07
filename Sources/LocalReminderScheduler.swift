@@ -65,7 +65,7 @@ enum LocalReminderScheduler {
         for item in upcomingItems {
             let offsets = item.reminderOffsets ?? defaultOffsets
             for offset in Set(offsets) where offset >= 0 {
-                let fireDate = item.startsAt.addingTimeInterval(TimeInterval(-offset))
+                let fireDate = fireDate(for: item.startsAt, offset: offset)
                 guard fireDate > now else { continue }
                 candidates.append(ReminderCandidate(item: item, offset: offset, fireDate: fireDate))
             }
@@ -79,6 +79,22 @@ enum LocalReminderScheduler {
             return $0.offset < $1.offset
         }
         return Array(candidates.prefix(maximumPendingReminders))
+    }
+
+    /// Day-based choices are calendar offsets, preserving local wall-clock time across DST.
+    /// Hour/minute choices remain elapsed-time offsets.
+    static func fireDate(for occurrence: Date, offset: Int,
+                         calendar inputCalendar: Calendar = .current) -> Date {
+        var calendar = inputCalendar
+        if offset == 7 * 24 * 60 * 60 {
+            return calendar.date(byAdding: .day, value: -7, to: occurrence)
+                ?? occurrence.addingTimeInterval(TimeInterval(-offset))
+        }
+        if offset == 24 * 60 * 60 {
+            return calendar.date(byAdding: .day, value: -1, to: occurrence)
+                ?? occurrence.addingTimeInterval(TimeInterval(-offset))
+        }
+        return occurrence.addingTimeInterval(TimeInterval(-offset))
     }
 
     static func makeHealthCandidates(for reminders: [HealthReminder], now: Date) -> [HealthReminderCandidate] {

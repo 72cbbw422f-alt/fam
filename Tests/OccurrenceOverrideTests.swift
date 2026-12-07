@@ -156,10 +156,13 @@ final class OccurrenceOverrideTests: XCTestCase {
             year: 2026, month: 10, day: 26, hour: 9, minute: 15
         )))
         let beforeOverrides = store.occurrenceOverrides
+        var overrideItem = series
+        overrideItem.recurrenceFrequency = .none
+        overrideItem.isRecurringYearly = false
 
         for invalidDate in [unrelatedDate, beforeAnchor] {
             store.saveOccurrenceOverride(
-                seriesID: series.id, occurrenceDate: invalidDate, item: series
+                seriesID: series.id, occurrenceDate: invalidDate, item: overrideItem
             )
             XCTAssertEqual(store.occurrenceOverrides, beforeOverrides)
             XCTAssertNotNil(store.persistenceError)

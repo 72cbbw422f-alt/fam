@@ -286,8 +286,28 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             }
 
             if previousSeriesStart != startsAt || previousFrequency != items[index].recurrenceFrequency {
-                skippedOccurrences.removeAll { $0.seriesID == id }
-                occurrenceOverrides.removeAll { $0.seriesID == id }
+                // Keep exceptions whose original dates still belong to the edited
+                // recurrence pattern. A time/title edit must not erase valid
+                // per-occurrence choices; only newly invalid dates are discarded.
+                let updatedSeries = items[index]
+                var occurrenceCalendar = Calendar(identifier: .gregorian)
+                occurrenceCalendar.timeZone = .current
+
+                func remainsInSeries(_ date: Date) -> Bool {
+                    guard updatedSeries.recurrenceFrequency != .none || updatedSeries.isRecurringYearly,
+                          date.timeIntervalSince1970.isFinite,
+                          let projected = DashboardViewModel.project([updatedSeries], from: date).first else {
+                        return false
+                    }
+                    return occurrenceCalendar.isDate(projected.startsAt, inSameDayAs: date)
+                }
+
+                skippedOccurrences = skippedOccurrences.filter {
+                    $0.seriesID != id || remainsInSeries($0.occurrenceDate)
+                }
+                occurrenceOverrides = occurrenceOverrides.filter {
+                    $0.seriesID != id || remainsInSeries($0.occurrenceDate)
+                }
             }
             if let healthIndex = healthRecords.firstIndex(where: { $0.calendarItemID == id }) {
                 if kind == .healthVisit, let memberID = validMemberIDs.first {

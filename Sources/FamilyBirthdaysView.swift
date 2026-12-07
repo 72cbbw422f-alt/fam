@@ -1,5 +1,16 @@
 import SwiftUI
 
+enum BirthdayDateLogic {
+    static func age(for birthDate: Date, at occurrenceDate: Date,
+                    calendar inputCalendar: Calendar = .current) -> Int? {
+        var calendar = inputCalendar
+        let birthYear = calendar.component(.year, from: birthDate)
+        let occurrenceYear = calendar.component(.year, from: occurrenceDate)
+        guard birthYear < occurrenceYear else { return nil }
+        return occurrenceYear - birthYear
+    }
+}
+
 struct FamilyBirthdaysView: View {
     @StateObject private var store = FamilyStore.shared
 
@@ -205,11 +216,11 @@ struct FamilyBirthdaysView: View {
     private func ageDescription(for projectedItem: FamilyItem) -> Int? {
         guard let original = store.items.first(where: { $0.id == projectedItem.id }),
               original.kind == .birthday else { return nil }
-        let calendar = Calendar(identifier: .gregorian)
-        let birthYear = calendar.component(.year, from: original.startsAt)
-        let currentYear = calendar.component(.year, from: projectedItem.startsAt)
-        guard birthYear < currentYear else { return nil }
-        return currentYear - birthYear
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return BirthdayDateLogic.age(
+            for: original.startsAt, at: projectedItem.startsAt, calendar: calendar
+        )
     }
 
     private func birthdayMember(for item: FamilyItem) -> FamilyMember? {

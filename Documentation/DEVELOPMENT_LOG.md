@@ -1335,12 +1335,13 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - En felaktig eller manipulerad payload kunde skapa en override som inte hörde till den återkommande serien eller innehöll ogiltig platsdata.
 
 **Ändrat**
-- En override måste nu tillhöra en befintlig återkommande serie och använda samma händelse-ID och familje-ID.
+- En override måste nu tillhöra en befintlig återkommande serie, använda samma händelse-ID och familje-ID samt peka på ett faktiskt förekomstdatum i serien.
+- Datum före seriens ankare och fristående datum som inte matchar återkomstmönstret avvisas.
 - Override-händelsen får inte själv vara återkommande.
 - Rubrik, datum och koordinater valideras innan någon lagringsändring görs.
 - Deltagare och ansvarig person filtreras mot aktuella familjemedlemmar.
 - Påminnelseintervall dedupliceras och negativa värden tas bort.
-- Ett regressionstest täcker identitetsavvikelse och ogiltiga koordinater.
+- Regressionstester täcker identitetsavvikelse, ogiltiga koordinater och datum utanför återkomstmönstret.
 
 **Verifiering**
 - Kod och regressionstest incheckade men inte körda.

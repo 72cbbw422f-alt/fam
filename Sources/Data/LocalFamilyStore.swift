@@ -379,7 +379,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         normalizedItem.responsibleMemberID = item.responsibleMemberID.flatMap {
             validMemberIDs.contains($0) ? $0 : nil
         }
-        normalizedItem.reminderOffsets = Array(Set(item.reminderOffsets.filter { $0 >= 0 })).sorted(by: >)
+        normalizedItem.reminderOffsets = Array(Set((item.reminderOffsets ?? []).filter { $0 >= 0 })).sorted(by: >)
 
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences

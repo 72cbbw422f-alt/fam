@@ -18,10 +18,13 @@ final class ShoppingListViewModel: ObservableObject {
 
     func load() async {
         isLoading = true
-        items = store.shoppingItems.sorted {
-            if $0.isChecked != $1.isChecked { return !$0.isChecked }
-            return $0.createdAt < $1.createdAt
-        }
+        let currentListID = store.family?.id
+        items = store.shoppingItems
+            .filter { $0.listID == currentListID }
+            .sorted {
+                if $0.isChecked != $1.isChecked { return !$0.isChecked }
+                return $0.createdAt < $1.createdAt
+            }
         isLoading = false
     }
     var activeItems: [ShoppingItem] { items.filter { !$0.isChecked } }

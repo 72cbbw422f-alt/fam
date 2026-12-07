@@ -245,7 +245,7 @@ final class LocalReminderSchedulerTests: XCTestCase {
         )
     }
 
-}
+
     func testMovedOccurrenceWithNoSelectedRemindersDoesNotInheritSeriesReminders() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current

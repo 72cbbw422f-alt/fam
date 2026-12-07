@@ -464,22 +464,42 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
         var occurrenceCalendar = Calendar(identifier: .gregorian)
         occurrenceCalendar.timeZone = .current
-        let expectedOccurrence = DashboardViewModel.project([series], from: item.startsAt).first
-        guard let expectedOccurrence,
-              occurrenceCalendar.isDate(expectedOccurrence.startsAt, inSameDayAs: item.startsAt) else {
-            persistenceError = "Datumet tillhör inte den återkommande aktivitetens serie."
-            return
+
+        // A moved occurrence is displayed at its replacement date, but its
+        // exception must continue to reference the original series date.
+        let matchingOverrideIndex = occurrenceOverrides.firstIndex {
+            $0.seriesID == series.id
+                && occurrenceCalendar.isDate($0.item.startsAt, inSameDayAs: item.startsAt)
+        }
+        let occurrenceDate: Date
+        if let matchingOverrideIndex {
+            occurrenceDate = occurrenceOverrides[matchingOverrideIndex].occurrenceDate
+        } else {
+            let expectedOccurrence = DashboardViewModel.project([series], from: item.startsAt).first
+            guard let expectedOccurrence,
+                  occurrenceCalendar.isDate(expectedOccurrence.startsAt, inSameDayAs: item.startsAt) else {
+                persistenceError = "Datumet tillhör inte den återkommande aktivitetens serie."
+                return
+            }
+            occurrenceDate = expectedOccurrence.startsAt
         }
 
         guard !skippedOccurrences.contains(where: {
             $0.seriesID == series.id
-                && occurrenceCalendar.isDate($0.occurrenceDate, inSameDayAs: expectedOccurrence.startsAt)
+                && occurrenceCalendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)
         }) else { return }
-        let previous = skippedOccurrences
+        let previousSkippedOccurrences = skippedOccurrences
+        let previousOccurrenceOverrides = occurrenceOverrides
         skippedOccurrences.append(FamilyOccurrenceException(
-            seriesID: series.id, occurrenceDate: expectedOccurrence.startsAt
+            seriesID: series.id, occurrenceDate: occurrenceDate
         ))
-        if !saveToDisk() { skippedOccurrences = previous }
+        if let matchingOverrideIndex {
+            occurrenceOverrides.remove(at: matchingOverrideIndex)
+        }
+        if !saveToDisk() {
+            skippedOccurrences = previousSkippedOccurrences
+            occurrenceOverrides = previousOccurrenceOverrides
+        }
     }
 
     func addShoppingItem(_ title: String) {

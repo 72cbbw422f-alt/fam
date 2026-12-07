@@ -1486,3 +1486,18 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+## 2026-12-07 – påminnelser för flyttade kalenderförekomster
+
+**Granskning**
+- Påminnelseschemaläggaren använder den projicerade kalenderposten efter att undantag och flyttade förekomster har applicerats.
+- En flyttad enskild förekomst ska använda sina egna påminnelseval. En tom lista betyder att inga påminnelser ska skapas, även om den återkommande grundserien har påminnelser aktiverade.
+- Kalenderns vy uppdaterar schemaläggningen när grundposter, överhoppade datum eller förekomstundantag ändras.
+
+**Ändrat**
+- Lade till regressionstest som säkerställer att en flyttad förekomst med uttryckligen tom påminnelselista inte ärver seriens påminnelser.
+- Ingen produktionskod behövde ändras; befintlig projektion och schemaläggning hanterar fallet korrekt.
+
+**Verifiering**
+- Regressionstestet är incheckat men inte kört.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

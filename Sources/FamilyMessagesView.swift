@@ -159,6 +159,11 @@ private struct FamilyChatView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { composer }
         .onAppear { store.markConversationRead(conversationID) }
+        .onChange(of: conversationMessages.count) { _, _ in
+            // A conversation can remain open when a new message arrives.
+            // Refresh read state without requiring the user to leave and reopen it.
+            store.markConversationRead(conversationID)
+        }
     }
 
     private var localOnlyNotice: some View {

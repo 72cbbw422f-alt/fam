@@ -1419,3 +1419,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest är incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.
+
+
+## 2026-12-07 – koppling mellan födelsedag och presentidé
+
+**Granskning**
+- Presentidéer validerade att både familjemedlemmen och födelsedagsposten fanns, men kontrollerade inte att födelsedagen faktiskt tillhörde den angivna personen.
+- Uppdatering av en befintlig presentidé litade dessutom på inkommande modellvärden för medlems- och födelsedagskopplingen i stället för att låsa dessa till den ursprungliga posten.
+
+**Ändrat**
+- En presentidé kan bara skapas för en familjemedlem som är kopplad till den valda födelsedagsposten.
+- Uppdatering kräver att presentidé-ID, medlems-ID och födelsedags-ID matchar den befintliga posten.
+- Den befintliga kopplingen måste fortfarande vara giltig mot aktuell familjemedlem och födelsedag.
+- Lade till regressionstest för att avvisa en presentidé för fel person och förhindra att en befintlig idé flyttas till en annan familjemedlem.
+
+**Verifiering**
+- Kod och regressionstest är incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts. GitHub Actions är fortsatt avstängt.

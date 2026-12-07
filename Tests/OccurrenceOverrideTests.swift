@@ -10,6 +10,40 @@ final class OccurrenceOverrideTests: XCTestCase {
         return (LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json")), directory)
     }
 
+    func testSkipOccurrenceRejectsDatesOutsideSeriesAndAcceptsProjectedOccurrence() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let anchorDate = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchorDate,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let invalidDate = anchorDate.addingTimeInterval(3 * 86_400)
+        let invalidCopy = FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: invalidDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        )
+
+        store.skipOccurrence(of: invalidCopy)
+
+        XCTAssertTrue(store.skippedOccurrences.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+
+        store.skipOccurrence(of: series)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.skippedOccurrences.first?.seriesID, series.id)
+        XCTAssertTrue(Calendar.current.isDate(
+            try XCTUnwrap(store.skippedOccurrences.first?.occurrenceDate),
+            inSameDayAs: anchorDate
+        ))
+    }
+
     func testOccurrenceOverridePersistsByOriginalDateAndReplacesInsteadOfDuplicating() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

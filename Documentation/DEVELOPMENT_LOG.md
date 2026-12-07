@@ -1258,3 +1258,18 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstest incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.
+
+
+## 2026-12-07 – transaktionssäker inköpslista
+
+**Granskning**
+- Radering och tömning av inköpslistan återställde redan minnesläget om snapshot-skrivningen misslyckades.
+- Lägg till vara och ändra avbockningsstatus saknade motsvarande rollback och kunde därför visa en ändring som inte hade sparats.
+
+**Ändrat**
+- Lägg till vara och ändra avbockningsstatus återställer nu föregående inköpslista om den atomära snapshot-skrivningen misslyckas.
+- Regressionstester simulerar skrivfel och kontrollerar att både minnesläget och den blockerande filen förblir oförändrade.
+
+**Verifiering**
+- Kod och regressionstester incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.

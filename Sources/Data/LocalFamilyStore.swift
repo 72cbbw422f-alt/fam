@@ -314,7 +314,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousHealthReminders = healthReminders
         let previousGiftIdeas = giftIdeas
+        let linkedHealthRecordIDs = Set(healthRecords
+            .filter { $0.calendarItemID == item.id }
+            .map(\\.id))
         items.removeAll { $0.id == item.id }
         skippedOccurrences.removeAll { $0.seriesID == item.id }
         occurrenceOverrides.removeAll { $0.seriesID == item.id }
@@ -328,11 +332,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             healthRecords[index].status = .cancelled
             healthRecords[index].updatedAt = .now
         }
+        // A cancelled appointment keeps its history, but must not keep scheduling reminders.
+        healthReminders.removeAll {
+            $0.targetType == .record && $0.targetID.map { linkedHealthRecordIDs.contains($0) } == true
+        }
         if !saveToDisk() {
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            healthReminders = previousHealthReminders
             giftIdeas = previousGiftIdeas
         }
     }

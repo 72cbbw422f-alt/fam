@@ -250,7 +250,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousGiftIdeas = giftIdeas
         if let id, let index = items.firstIndex(where: { $0.id == id }) {
+            let previousKind = items[index].kind
+            let previousBirthdayMemberIDs = Set(items[index].memberIDs)
             let previousSeriesStart = items[index].startsAt
             let previousFrequency = items[index].recurrenceFrequency
             items[index].title = clean
@@ -266,6 +269,22 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             items[index].recurrenceFrequency = recurrenceFrequency == .none && recurring ? .yearly : recurrenceFrequency
             items[index].isRecurringYearly = items[index].recurrenceFrequency == .yearly
             items[index].reminderOffsets = reminderOffsets
+
+            // Gift ideas are scoped to both the birthday and its assigned person.
+            // Remove only ideas whose person is no longer attached; changing the
+            // event away from a birthday invalidates every idea for that event.
+            if previousKind == .birthday {
+                if kind != .birthday {
+                    giftIdeas.removeAll { $0.birthdayItemID == id }
+                } else {
+                    let retainedMemberIDs = isForEveryone ? Set<UUID>() : Set(validMemberIDs)
+                    let removedMemberIDs = previousBirthdayMemberIDs.subtracting(retainedMemberIDs)
+                    giftIdeas.removeAll {
+                        $0.birthdayItemID == id && removedMemberIDs.contains($0.memberID)
+                    }
+                }
+            }
+
             if previousSeriesStart != startsAt || previousFrequency != items[index].recurrenceFrequency {
                 skippedOccurrences.removeAll { $0.seriesID == id }
                 occurrenceOverrides.removeAll { $0.seriesID == id }
@@ -306,6 +325,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            giftIdeas = previousGiftIdeas
         }
     }
 

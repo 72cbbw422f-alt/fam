@@ -442,9 +442,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               items.contains(where: { $0.id == birthdayItemID && $0.kind == .birthday }),
               !clean.isEmpty, clean.count <= 160 else { return }
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previous = giftIdeas
         giftIdeas.append(GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
                                   title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote))
-        saveToDisk()
+        if !saveToDisk() { giftIdeas = previous }
     }
 
     func updateGiftIdea(_ idea: GiftIdea) {
@@ -476,9 +477,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               !cleanTitle.isEmpty, cleanTitle.count <= 160 else { return }
         let validResponsibleID = members.first(where: { $0.id == responsibleMemberID })?.id
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previous = christmasGifts
         christmasGifts.append(ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
             note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID))
-        saveToDisk()
+        if !saveToDisk() { christmasGifts = previous }
     }
 
     func updateChristmasGift(_ gift: ChristmasGift) {
@@ -507,26 +509,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let senderID = members.first(where: { $0.role == .owner })?.id else { return }
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 4000 else { return }
+        let previous = messages
         messages.append(FamilyMessage(id: UUID(), conversationID: conversationID,
                                       kind: kind, senderID: senderID, text: clean,
                                       sentAt: .now, readAt: nil))
-        saveToDisk()
+        if !saveToDisk() { messages = previous }
     }
 
     func markConversationRead(_ conversationID: String) {
+        let previous = messages
         var changed = false
         for index in messages.indices where messages[index].conversationID == conversationID
             && messages[index].readAt == nil {
             messages[index].readAt = .now
             changed = true
         }
-        if changed { saveToDisk() }
+        if changed && !saveToDisk() { messages = previous }
     }
 
     func markNotificationRead(_ id: UUID) {
         guard let index = notifications.firstIndex(where: { $0.id == id }) else { return }
+        let previous = notifications[index]
         notifications[index].readAt = .now
-        saveToDisk()
+        if !saveToDisk() { notifications[index] = previous }
     }
 
 

@@ -1309,3 +1309,20 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kod och regressionstester incheckade men inte körda.
 - Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.
+
+
+## 2026-12-07 – rollback för presentlistor och meddelanden
+
+**Granskning**
+- Skapande av presentidéer, julklappar och meddelanden samt ändring av konversationsläst status saknade återställning om snapshot-skrivningen misslyckades.
+- Det kunde visa lokala ändringar som inte hade sparats på disk.
+
+**Ändrat**
+- Presentidéer, julklappar och meddelanden återställs nu vid skrivfel.
+- Ändring av läst status i en konversation återställs om skrivningen misslyckas.
+- Markering av en notis som läst återställer nu även den enskilda notisens tidigare tillstånd vid skrivfel.
+- Två regressionstester täcker rollback för presentdata och meddelanden.
+
+**Verifiering**
+- Kod och regressionstester incheckade men inte körda.
+- Ingen byggning, simulator eller IPA har körts/skapat. Detta är pausat tills Apple Developer-kontot finns.

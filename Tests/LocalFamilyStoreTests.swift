@@ -103,6 +103,40 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertNil(reloaded.items.first?.memberID)
     }
 
+    func testDeletingMemberCleansGiftReferencesAndPreservesChristmasGift() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let child = try XCTUnwrap(store.members.first(where: { $0.role == .child }))
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        store.saveItem(id: nil, title: "Cleo fyller år", details: nil, startsAt: date,
+                       kind: .birthday, memberID: child.id, recurring: true, reminderOffsets: [])
+        let birthday = try XCTUnwrap(store.items.first(where: { $0.kind == .birthday }))
+        store.addGiftIdea(memberID: child.id, birthdayItemID: birthday.id,
+                          title: "Hörlurar", note: "Rosa")
+        store.addChristmasGift(recipient: "Cleo", title: "Bok",
+                               note: "Behåll mottagaren", responsibleMemberID: child.id)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertTrue(store.giftIdeas.isEmpty)
+        XCTAssertEqual(store.christmasGifts.count, 1)
+        XCTAssertEqual(store.christmasGifts.first?.recipient, "Cleo")
+        XCTAssertEqual(store.christmasGifts.first?.title, "Bok")
+        XCTAssertNil(store.christmasGifts.first?.responsibleMemberID)
+        XCTAssertTrue(store.items.contains(where: { $0.id == birthday.id }))
+        XCTAssertNil(store.items.first(where: { $0.id == birthday.id })?.memberID)
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.giftIdeas.isEmpty)
+        XCTAssertEqual(reloaded.christmasGifts.count, 1)
+        XCTAssertEqual(reloaded.christmasGifts.first?.recipient, "Cleo")
+        XCTAssertNil(reloaded.christmasGifts.first?.responsibleMemberID)
+        XCTAssertTrue(reloaded.items.contains(where: { $0.id == birthday.id }))
+    }
+
     func testSkippingOneMonthlyOccurrencePersistsWithoutDeletingSeries() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

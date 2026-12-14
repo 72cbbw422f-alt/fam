@@ -248,4 +248,41 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         ))
     }
 
+    func testMonthlyProjectionWorksMoreThanTwentyYearsAfterAnchor() throws {
+        let item = recurringItem(frequency: .monthly, anchor: date(2026, 1, 31))
+        let projected = DashboardViewModel.project(
+            [item], from: date(2050, 4, 1, 8, 0)
+        )
+        let occurrence = try XCTUnwrap(projected.first)
+        XCTAssertTrue(calendar.isDate(occurrence.startsAt, inSameDayAs: date(2050, 4, 30)))
+        XCTAssertEqual(calendar.component(.hour, from: occurrence.startsAt), 9)
+        XCTAssertEqual(calendar.component(.minute, from: occurrence.startsAt), 15)
+    }
+
+    func testYearlyProjectionWorksMoreThanTwentyYearsAfterAnchor() throws {
+        let item = recurringItem(frequency: .yearly, anchor: date(2024, 6, 15))
+        let projected = DashboardViewModel.project(
+            [item], from: date(2050, 1, 1, 8, 0)
+        )
+        let occurrence = try XCTUnwrap(projected.first)
+        XCTAssertTrue(calendar.isDate(occurrence.startsAt, inSameDayAs: date(2050, 6, 15)))
+    }
+
+    func testWeeklyProjectionCanAdvancePastMoreThanFourHundredSkippedOccurrences() throws {
+        let anchor = date(2020, 1, 6)
+        let item = recurringItem(frequency: .weekly, anchor: anchor)
+        let exceptions = (0..<405).map { offset in
+            FamilyOccurrenceException(
+                seriesID: item.id,
+                occurrenceDate: calendar.date(byAdding: .day, value: offset * 7, to: anchor)!
+            )
+        }
+        let projected = DashboardViewModel.project(
+            [item], from: anchor, skipping: exceptions
+        )
+        let occurrence = try XCTUnwrap(projected.first)
+        let expected = calendar.date(byAdding: .day, value: 406 * 7, to: anchor)!
+        XCTAssertEqual(occurrence.startsAt, expected)
+    }
+
 }

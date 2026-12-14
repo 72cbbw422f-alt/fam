@@ -108,22 +108,26 @@ final class DashboardViewModel: ObservableObject {
                 let anchorMonth = calendar.dateComponents([.year, .month], from: item.startsAt)
                 let monthDelta = (current.year! - anchorMonth.year!) * 12
                     + (current.month! - anchorMonth.month!)
-                for offset in max(0, monthDelta)...max(0, monthDelta) + 240 {
+                var offset = max(0, monthDelta)
+                while next == nil {
                     let absoluteMonth = (anchorMonth.year! * 12 + anchorMonth.month! - 1) + offset
                     let year = absoluteMonth / 12
                     let month = absoluteMonth % 12 + 1
                     if let candidate = dateInMonth(year: year, month: month), candidate >= date {
                         next = candidate
-                        break
+                    } else {
+                        offset += 1
                     }
                 }
             case .yearly:
                 let currentYear = calendar.component(.year, from: date)
                 let anchorYear = anchor.year ?? currentYear
-                for year in max(anchorYear, currentYear)...max(anchorYear, currentYear) + 20 {
+                var year = max(anchorYear, currentYear)
+                while next == nil {
                     if let candidate = dateInMonth(year: year, month: anchor.month ?? 1), candidate >= date {
                         next = candidate
-                        break
+                    } else {
+                        year += 1
                     }
                 }
             }
@@ -149,6 +153,10 @@ final class DashboardViewModel: ObservableObject {
 
             guard var occurrence = next else { return nil }
             var attempts = 0
+            // Each exception can suppress at most one projected occurrence.
+            // Avoid an arbitrary 400-occurrence ceiling for long-running series.
+            let maximumAttempts = exceptions.filter { $0.seriesID == item.id }.count
+                + overrides.filter { $0.seriesID == item.id }.count + 1
             var projectedCandidates: [FamilyItem] = []
             while true {
                 let isSkipped = exceptions.contains {
@@ -169,7 +177,7 @@ final class DashboardViewModel: ObservableObject {
                     break
                 }
 
-                guard attempts < 400, let candidate = nextOccurrence(after: occurrence),
+                guard attempts < maximumAttempts, let candidate = nextOccurrence(after: occurrence),
                       candidate > occurrence else { break }
                 occurrence = candidate
                 attempts += 1

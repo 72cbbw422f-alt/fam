@@ -458,6 +458,24 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             return
         }
 
+        // Do not allow a moved occurrence to land on a date that already has
+        // a regular occurrence from the same series. Evaluate from the start
+        // of that day so a later clock time cannot hide a same-day collision.
+        let otherOverrides = occurrenceOverrides.filter {
+            !($0.seriesID == seriesID && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate))
+        }
+        let destinationDay = calendar.startOfDay(for: normalizedItem.startsAt)
+        let regularOccurrenceAtDestination = DashboardViewModel.project(
+            [series], from: destinationDay,
+            skipping: skippedOccurrences, overrides: otherOverrides
+        ).first
+        guard regularOccurrenceAtDestination.map({
+            !calendar.isDate($0.startsAt, inSameDayAs: destinationDay)
+        }) ?? true else {
+            persistenceError = "Det finns redan ett återkommande tillfälle i serien på det datumet. Välj ett annat datum."
+            return
+        }
+
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
 

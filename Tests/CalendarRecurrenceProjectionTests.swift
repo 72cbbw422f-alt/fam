@@ -593,4 +593,52 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: projected[0].startsAt), 7200)
     }
 
+
+    func testCalendarProjectionDoesNotShowOverrideForInvalidSeriesDate() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        var invalidOverrideItem = item
+        invalidOverrideItem.title = "Ogiltig flytt"
+        invalidOverrideItem.startsAt = date(2026, 11, 12, 12, 0)
+        invalidOverrideItem.recurrenceFrequency = .none
+        invalidOverrideItem.isRecurringYearly = false
+        let invalidOverride = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: date(2026, 11, 10),
+            item: invalidOverrideItem
+        )
+
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0),
+            through: date(2026, 11, 30, 23, 59), overrides: [invalidOverride]
+        )
+
+        XCTAssertFalse(projected.contains { $0.title == "Ogiltig flytt" })
+        XCTAssertEqual(projected.count, 5)
+    }
+
+    func testCalendarProjectionSkippedOccurrenceSuppressesItsMovedOverride() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        let originalDate = date(2026, 11, 9)
+        var movedItem = item
+        movedItem.title = "Flyttat men överhoppat"
+        movedItem.startsAt = date(2026, 11, 12, 12, 0)
+        movedItem.recurrenceFrequency = .none
+        movedItem.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: originalDate, item: movedItem
+        )
+        let skipped = FamilyOccurrenceException(
+            seriesID: item.id, occurrenceDate: originalDate
+        )
+
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0),
+            through: date(2026, 11, 30, 23, 59),
+            skipping: [skipped], overrides: [override]
+        )
+
+        XCTAssertFalse(projected.contains { $0.title == "Flyttat men överhoppat" })
+        XCTAssertFalse(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: originalDate) })
+        XCTAssertEqual(projected.count, 4)
+    }
+
 }

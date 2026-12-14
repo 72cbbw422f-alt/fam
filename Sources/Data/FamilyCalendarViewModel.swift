@@ -16,7 +16,7 @@ final class FamilyCalendarViewModel: ObservableObject {
         self.store = store ?? FamilyRepositoryFactory.makeDefault()
     }
 
-    func load() async {
+    func load(from startDate: Date = .now, through endDate: Date? = nil) async {
         isLoading = true
         members = store.members
         skippedOccurrences = store.skippedOccurrences
@@ -27,7 +27,13 @@ final class FamilyCalendarViewModel: ObservableObject {
                 .compactMap(\.calendarItemID)
         )
         sourceItems = store.items.filter { !privateHealthCalendarIDs.contains($0.id) }
-        items = DashboardViewModel.project(sourceItems, from: .now, skipping: skippedOccurrences, overrides: occurrenceOverrides)
+        let resolvedEndDate = endDate ?? Calendar.current.date(
+            byAdding: .month, value: 1, to: startDate
+        ) ?? startDate
+        items = DashboardViewModel.projectOccurrences(
+            sourceItems, from: startDate, through: resolvedEndDate,
+            skipping: skippedOccurrences, overrides: occurrenceOverrides
+        )
         isLoading = false
     }
 

@@ -1724,3 +1724,10 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Två regressionstester täcker ogiltigt ursprungsdatum och kombinationen överhoppat datum/flyttad ersättning.
 - Tester är tillagda men inte körda. Ingen build eller IPA har skapats.
 
+## 2026-12-14 – datumvalidera flyttade tillfällen oberoende av klockslag
+
+- Kalenderprojektionen validerar nu override-datum från kalenderdygnets början i stället för från den sparade tidsstämpeln.
+- Det gör att en giltig förekomst fortfarande känns igen även om undantagets tidsdel avviker från seriens klockslag, medan själva valideringen fortsatt kräver rätt kalenderdag.
+- Regressionstest tillagt för en veckoförekomst vars ursprungsdatum har en senare klocktid än seriens ordinarie tid.
+- Testerna är inte körda. Ingen build eller IPA har skapats.
+

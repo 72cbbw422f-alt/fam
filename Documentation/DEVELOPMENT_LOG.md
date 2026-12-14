@@ -1623,3 +1623,15 @@ Granskningen visade att månadsserier bara sökte 20 år framåt, årsserier 20 
 - Undantagsloopen dimensioneras efter antalet relevanta sparade undantag i serien i stället för ett fast tak på 400.
 - Regressionstester tillagda för månads- och årsserier mer än 20 år framåt samt över 400 veckoundantag.
 - Tester är inte körda här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – visa alla återkommande tillfällen i vald kalendermånad
+
+Granskningen visade att kalenderns vy-modell använde dashboardens projektion, som avsiktligt bara returnerar nästa tillfälle per serie. Därmed kunde månadsvyn sakna senare återkommande tillfällen under samma månad.
+
+- Infört separat intervallprojektion för kalendern som returnerar samtliga förekomster mellan månadens första och sista ögonblick.
+- Kalendern laddar nu om projektionen när användaren byter månad.
+- Flyttade tillfällen inkluderas på sitt nya datum, medan ursprungsdatumet undertrycks. Överhoppade tillfällen förblir dolda.
+- Dashboardens befintliga nästa-tillfälle-projektion är oförändrad.
+- Regressionstester tillagda för veckoserier, flyttade tillfällen och överhoppade tillfällen i månadsvyn.
+- Tester är inte körda här; ingen build eller IPA har skapats.

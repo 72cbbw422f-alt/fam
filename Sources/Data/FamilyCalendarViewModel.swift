@@ -11,6 +11,8 @@ final class FamilyCalendarViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
     private let store: any FamilyRepository
+    private var loadedStartDate = Date.now
+    private var loadedEndDate: Date?
 
     init(store: (any FamilyRepository)? = nil) {
         self.store = store ?? FamilyRepositoryFactory.makeDefault()
@@ -30,11 +32,17 @@ final class FamilyCalendarViewModel: ObservableObject {
         let resolvedEndDate = endDate ?? Calendar.current.date(
             byAdding: .month, value: 1, to: startDate
         ) ?? startDate
+        loadedStartDate = startDate
+        loadedEndDate = resolvedEndDate
         items = DashboardViewModel.projectOccurrences(
             sourceItems, from: startDate, through: resolvedEndDate,
             skipping: skippedOccurrences, overrides: occurrenceOverrides
         )
         isLoading = false
+    }
+
+    private func reloadCurrentWindow() async {
+        await load(from: loadedStartDate, through: loadedEndDate)
     }
 
     func startRealtimeIfNeeded() async {}
@@ -66,7 +74,7 @@ final class FamilyCalendarViewModel: ObservableObject {
                                reminderOffsets: reminderOffsets, location: location,
                                latitude: latitude, longitude: longitude,
                                recurrenceFrequency: recurrenceFrequency == FamilyRecurrenceFrequency.none && isRecurringYearly ? .yearly : recurrenceFrequency)
-        await load()
+        await reloadCurrentWindow()
         if let persistenceError = store.persistenceError {
             errorMessage = persistenceError
             return false

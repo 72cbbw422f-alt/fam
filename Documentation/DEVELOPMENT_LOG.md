@@ -1784,3 +1784,12 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added `Documentation/CLOUDKIT_SCHEMA.md` describing the proposed private/shared database boundary, `CKShare` root, record mapping, common fields, conflict/deletion policy and safe local-data migration sequence.
 - The schema document is a design contract, not an implementation. Health-data sharing, notification semantics, message delivery and ownership transfer remain explicit decisions.
 - No CloudKit network operations or entitlements have been enabled. Tests have not been run; no build or IPA has been created.
+
+
+## CloudKit migration preflight
+
+- Added `FamilyCloudMigrationAudit`, a read-only inspection of the current `FamilyRepository` data surface.
+- The audit records per-collection counts and checks for a missing family, missing owner profile, member profiles scoped to another family, calendar items scoped to another family, dangling calendar-member assignments, and duplicate UUIDs in the supported record collections.
+- The audit does not export, mutate, or delete local data. It is a preflight diagnostic, not a CloudKit migration or proof that a remote upload is safe.
+- Corrected `APPLE_PLATFORM_READINESS.md` to identify the active branch and accurately state that CloudKit, Xcode build verification, and physical-device tests remain outstanding.
+- Verification: the new source and updated readiness document were fetched again from `test/calendar-recurrence-projection` after commit. No Xcode test/build was run in this environment.

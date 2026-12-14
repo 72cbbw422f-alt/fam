@@ -1,0 +1,43 @@
+import Foundation
+
+/// Deterministic CloudKit record names shared by every device in one family.
+/// Keep this mapping independent of CloudKit so identity rules can be tested
+/// before the app target receives its iCloud entitlement.
+enum CloudKitRecordIdentity {
+    enum RecordType {
+        static let family = "Family"
+        static let member = "FamilyMember"
+        static let calendarItem = "CalendarItem"
+        static let shoppingItem = "ShoppingItem"
+        static let giftIdea = "GiftIdea"
+        static let christmasGift = "ChristmasGift"
+        static let message = "FamilyMessage"
+        static let notification = "FamilyNotification"
+        static let healthRecord = "HealthRecord"
+        static let healthPrescription = "HealthPrescription"
+        static let medicationPickup = "MedicationPickup"
+        static let healthReminder = "HealthReminder"
+    }
+
+    /// UUID-backed records use a stable, type-prefixed name. The same logical
+    /// record therefore resolves to the same CloudKit ID on both iPhones.
+    static func recordName(type: String, id: UUID) -> String {
+        "\(type)-\(id.uuidString.lowercased())"
+    }
+
+    /// Occurrence exceptions are identified by their series and original
+    /// scheduled date, not by the replacement date after a move.
+    static func occurrenceRecordName(seriesID: UUID, occurrenceDate: Date,
+                                     calendar inputCalendar: Calendar = .current) -> String {
+        var calendar = inputCalendar
+        let day = calendar.startOfDay(for: occurrenceDate)
+        let dayKey = Int(day.timeIntervalSince1970)
+        return "OccurrenceException-\(seriesID.uuidString.lowercased())-\(dayKey)"
+    }
+
+    /// A shared record must always carry the family scope separately from its
+    /// stable record name; callers use this value for authorization checks.
+    static func familyScope(_ familyID: UUID) -> String {
+        familyID.uuidString.lowercased()
+    }
+}

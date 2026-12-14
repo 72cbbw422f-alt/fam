@@ -496,4 +496,39 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertNil(store.persistenceError)
     }
 
+    func testOccurrenceOverrideRejectsNonFiniteReplacementDates() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let before = store.occurrenceOverrides
+
+        var invalidStart = series
+        invalidStart.recurrenceFrequency = .none
+        invalidStart.isRecurringYearly = false
+        invalidStart.startsAt = Date(timeIntervalSince1970: .nan)
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: anchor, item: invalidStart
+        )
+        XCTAssertEqual(store.occurrenceOverrides, before)
+        XCTAssertNotNil(store.persistenceError)
+
+        var invalidEnd = series
+        invalidEnd.recurrenceFrequency = .none
+        invalidEnd.isRecurringYearly = false
+        invalidEnd.endsAt = Date(timeIntervalSince1970: .infinity)
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: anchor, item: invalidEnd
+        )
+        XCTAssertEqual(store.occurrenceOverrides, before)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

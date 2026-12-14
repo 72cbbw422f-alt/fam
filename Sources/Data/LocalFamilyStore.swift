@@ -445,9 +445,19 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         normalizedItem.reminderOffsets = Array(Set((item.reminderOffsets ?? []).filter { $0 >= 0 })).sorted(by: >)
 
+        let calendar = Calendar.current
+        let conflictsWithAnotherOccurrence = occurrenceOverrides.contains {
+            $0.seriesID == seriesID
+                && !calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)
+                && calendar.isDate($0.item.startsAt, inSameDayAs: normalizedItem.startsAt)
+        }
+        guard !conflictsWithAnotherOccurrence else {
+            persistenceError = "Ett annat tillfälle i serien är redan flyttat till det datumet. Välj ett annat datum."
+            return
+        }
+
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
-        let calendar = Calendar.current
 
         // Editing a skipped occurrence explicitly restores it. A skip and an
         // override for the same original date must never coexist.
@@ -487,10 +497,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
         // A moved occurrence is displayed at its replacement date, but its
         // exception must continue to reference the original series date.
-        let matchingOverrideIndex = occurrenceOverrides.firstIndex {
-            $0.seriesID == series.id
-                && occurrenceCalendar.isDate($0.item.startsAt, inSameDayAs: item.startsAt)
+        let matchingOverrideIndices = occurrenceOverrides.indices.filter {
+            occurrenceOverrides[$0].seriesID == series.id
+                && occurrenceCalendar.isDate(occurrenceOverrides[$0].item.startsAt, inSameDayAs: item.startsAt)
         }
+        guard matchingOverrideIndices.count <= 1 else {
+            persistenceError = "Flera flyttade tillfällen ligger på samma datum. Ändra datumen innan du tar bort ett tillfälle."
+            return
+        }
+        let matchingOverrideIndex = matchingOverrideIndices.first
         let occurrenceDate: Date
         if let matchingOverrideIndex {
             occurrenceDate = occurrenceOverrides[matchingOverrideIndex].occurrenceDate

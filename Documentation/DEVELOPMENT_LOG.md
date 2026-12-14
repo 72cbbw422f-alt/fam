@@ -1604,3 +1604,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 
 **Extra skydd i kalendergränssnittet**
 - Om äldre sparad data trots allt innehåller flera flyttade tillfällen på samma dag avbryts även redigering med ett tydligt fel. Gränssnittet väljer inte längre tyst den första träffen.
+
+
+## 2026-12-14 – validera datum i flyttade återkommande tillfällen
+
+Vid granskning av undantagshanteringen upptäcktes att originaldatumet validerades, men inte ersättningstillfällets start- och sluttid. Ett ogiltigt icke-ändligt datum kunde därför sparas som flyttad förekomst.
+
+- Lagt till validering av att ersättningens starttid och eventuell sluttid är ändliga innan undantaget sparas.
+- Lagt till regressionstest för NaN som starttid och oändlig sluttid; befintliga undantag ska förbli oförändrade.
+- Testerna är tillagda men inte körda i denna arbetsmiljö. Ingen build eller IPA har skapats.

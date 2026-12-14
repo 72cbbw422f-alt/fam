@@ -1752,3 +1752,10 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Beräkningen använder nu intervallets sista månad respektive år som övre gräns och undviker även tidigare force unwraps av datumkomponenter.
 - Två regressionstester säkerställer att en månadshändelse senare i månaden och en årshändelse senare på året inte läcker in i ett kortare visningsintervall.
 - Testerna är tillagda men inte körda. Ingen build eller IPA har skapats.
+
+## 2026-12-14 — Preserve recurrence exceptions when validating edited series by calendar day
+
+- Fixed recurrence-exception pruning in `LocalFamilyStore.saveCalendarItem`: validation now projects from the start of the exception's calendar day rather than its stored timestamp.
+- This prevents a valid skipped occurrence or moved override later in a weekly/monthly/yearly series from being incorrectly discarded when the series start time changes.
+- Added regression coverage for editing a weekly series' clock time while preserving a valid skipped occurrence.
+- Tests added; execution remains pending in an Apple/Xcode build environment.

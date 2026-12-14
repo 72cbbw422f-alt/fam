@@ -266,29 +266,39 @@ final class DashboardViewModel: ObservableObject {
                 }
             case .monthly:
                 let startParts = calendar.dateComponents([.year, .month], from: startDate)
-                let anchorParts = calendar.dateComponents([.year, .month], from: item.startsAt)
-                let monthDelta = ((startParts.year ?? 0) - (anchorParts.year ?? 0)) * 12
-                    + (startParts.month ?? 0) - (anchorParts.month ?? 0)
-                var offset = max(0, monthDelta)
-                while occurrence == nil {
-                    let absoluteMonth = (anchorParts.year! * 12 + anchorParts.month! - 1) + offset
-                    if let candidate = dateInMonth(year: absoluteMonth / 12, month: absoluteMonth % 12 + 1),
-                       candidate >= startDate {
+                let endParts = calendar.dateComponents([.year, .month], from: endDate)
+                guard let anchorYear = anchor.year, let anchorMonth = anchor.month,
+                      let startYear = startParts.year, let startMonth = startParts.month,
+                      let endYear = endParts.year, let endMonth = endParts.month else {
+                    return []
+                }
+                let firstMonth = max(
+                    anchorYear * 12 + anchorMonth - 1,
+                    startYear * 12 + startMonth - 1
+                )
+                let lastMonth = endYear * 12 + endMonth - 1
+                var absoluteMonth = firstMonth
+                while absoluteMonth <= lastMonth {
+                    let year = absoluteMonth / 12
+                    let month = absoluteMonth % 12 + 1
+                    if let candidate = dateInMonth(year: year, month: month),
+                       candidate >= startDate, candidate <= endDate {
                         occurrence = candidate
-                    } else {
-                        offset += 1
+                        break
                     }
+                    absoluteMonth += 1
                 }
             case .yearly:
-                var year = max(anchor.year ?? calendar.component(.year, from: startDate),
-                               calendar.component(.year, from: startDate))
-                while occurrence == nil {
+                let startYear = calendar.component(.year, from: startDate)
+                let endYear = calendar.component(.year, from: endDate)
+                var year = max(anchor.year ?? startYear, startYear)
+                while year <= endYear {
                     if let candidate = dateInMonth(year: year, month: anchor.month ?? 1),
-                       candidate >= startDate {
+                       candidate >= startDate, candidate <= endDate {
                         occurrence = candidate
-                    } else {
-                        year += 1
+                        break
                     }
+                    year += 1
                 }
             }
 

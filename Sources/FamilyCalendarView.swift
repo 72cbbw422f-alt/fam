@@ -412,7 +412,7 @@ struct FamilyCalendarView: View {
     }
 
     private func isRecurringOccurrence(_ item: FamilyItem) -> Bool {
-        if isRecurringOccurrence(item) {
+        if item.recurrenceFrequency != .none || item.isRecurringYearly {
             return true
         }
         // A moved occurrence is stored as a non-recurring replacement item,
@@ -653,7 +653,7 @@ struct FamilyCalendarView: View {
             Text("Välj om ändringen ska gälla det här datumet eller alla framtida tillfällen i serien.")
         }
         .confirmationDialog("Ta bort aktivitet?", isPresented: $showDeleteConfirmation, presenting: pendingDeletion) { item in
-            if item.recurrenceFrequency != .none || item.isRecurringYearly {
+            if isRecurringOccurrence(item) {
                 Button("Bara detta tillfälle", role: .destructive) {
                     Task { await model.skipOccurrence(item) }
                 }

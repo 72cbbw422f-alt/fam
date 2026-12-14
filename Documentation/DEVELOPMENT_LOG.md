@@ -1663,3 +1663,10 @@ Granskningen hittade ett scope-fel för enskilda tillfällen som flyttats från 
 - Lagt till ett test som skapar en veckoserie, flyttar ett enskilt tillfälle och därefter tar bort just den flyttade förekomsten.
 - Testet kontrollerar att override-posten tas bort, att undantaget sparas på ursprungsdatumet och att den återkommande serien finns kvar.
 - Testet är inte kört här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – kontroll av påminnelser efter att flyttat tillfälle hoppas över
+
+- Utökat regressionstestet för flyttade tillfällen med kontroll av påminnelseprojektionen efter att förekomsten tagits bort.
+- Kontrollerar att påminnelsen för det flyttade datumet inte återkommer och att nästa ordinarie veckotillfälle fortfarande får seriens påminnelse.
+- Testerna är inte körda här; ingen build eller IPA har skapats.

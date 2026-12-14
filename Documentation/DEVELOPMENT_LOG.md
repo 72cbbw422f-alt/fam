@@ -1656,3 +1656,10 @@ Granskningen hittade ett scope-fel för enskilda tillfällen som flyttats från 
 - Radering visar samma val och kan ta bort det flyttade tillfället utan att radera hela serien.
 - Vid flera flyttade tillfällen på samma synliga datum blockeras fortsatt tvetydig redigering/radering av tillfället i lagringslagrets validering.
 - Ingen build eller testkörning har gjorts här; ingen IPA har skapats.
+
+
+## 2026-12-14 – regressionstest för att hoppa över flyttad förekomst
+
+- Lagt till ett test som skapar en veckoserie, flyttar ett enskilt tillfälle och därefter tar bort just den flyttade förekomsten.
+- Testet kontrollerar att override-posten tas bort, att undantaget sparas på ursprungsdatumet och att den återkommande serien finns kvar.
+- Testet är inte kört här; ingen build eller IPA har skapats.

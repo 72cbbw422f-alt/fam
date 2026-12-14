@@ -169,12 +169,13 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
 
         let originalDate = date(2026, 11, 23, 9, 15)
         let movedDate = date(2026, 11, 24, 11, 45)
-        XCTAssertTrue(await model.saveOccurrenceOverride(
+        let saved = await model.saveOccurrenceOverride(
             seriesID: series.id, occurrenceDate: originalDate,
             title: "Veckomöte – flyttat", details: nil, location: nil,
             startsAt: movedDate, kind: .event, memberIDs: [],
             isForEveryone: true, responsibleMemberID: nil, reminderOffsets: [1800]
-        ))
+        )
+        XCTAssertTrue(saved)
 
         let movedOccurrence = try XCTUnwrap(DashboardViewModel.projectOccurrences(
             store.items, from: date(2026, 11, 24, 0, 0),

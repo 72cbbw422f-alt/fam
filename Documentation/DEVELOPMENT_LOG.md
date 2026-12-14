@@ -1613,3 +1613,13 @@ Vid granskning av undantagshanteringen upptäcktes att originaldatumet validerad
 - Lagt till validering av att ersättningens starttid och eventuell sluttid är ändliga innan undantaget sparas.
 - Lagt till regressionstest för NaN som starttid och oändlig sluttid; befintliga undantag ska förbli oförändrade.
 - Testerna är tillagda men inte körda i denna arbetsmiljö. Ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – ta bort godtyckliga tidsgränser i återkommande kalenderprojektion
+
+Granskningen visade att månadsserier bara sökte 20 år framåt, årsserier 20 år och undantagshanteringen stoppade efter 400 förekomster. Det kunde göra att giltiga framtida aktiviteter försvann vid längre tidsintervall eller många undantag.
+
+- Månads- och årsprojektion söker nu vidare tills nästa giltiga datum hittas i stället för att använda ett fast 20-årstak.
+- Undantagsloopen dimensioneras efter antalet relevanta sparade undantag i serien i stället för ett fast tak på 400.
+- Regressionstester tillagda för månads- och årsserier mer än 20 år framåt samt över 400 veckoundantag.
+- Tester är inte körda här; ingen build eller IPA har skapats.

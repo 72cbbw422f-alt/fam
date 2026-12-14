@@ -684,10 +684,13 @@ struct FamilyCalendarView: View {
                                         recurrenceFrequency: recurrenceFrequency)
             }
         }
-        .refreshable { await model.load() }
+        .refreshable { await loadDisplayedMonth() }
         .task {
-            await model.load()
+            await loadDisplayedMonth()
             await refreshLocalReminders()
+        }
+        .onChange(of: displayedMonth) { _, _ in
+            Task { await loadDisplayedMonth() }
         }
         .onChange(of: model.members.map(\.id)) { _, memberIDs in
             selectedMemberIDs.formIntersection(Set(memberIDs))
@@ -710,6 +713,16 @@ struct FamilyCalendarView: View {
         ToolbarItem(placement: .topBarTrailing) {
             addCalendarItemButton
         }
+    }
+
+    private func loadDisplayedMonth() async {
+        let calendar = Calendar.current
+        guard let interval = calendar.dateInterval(of: .month, for: displayedMonth),
+              let end = calendar.date(byAdding: .second, value: -1, to: interval.end) else {
+            await model.load()
+            return
+        }
+        await model.load(from: interval.start, through: end)
     }
 
     private func refreshLocalReminders() async {

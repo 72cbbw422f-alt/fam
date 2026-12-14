@@ -1737,3 +1737,11 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Valideringen utgår från kalenderdygnets början, så en visad eller sparad förekomst med annan klocktid samma dag inte av misstag kopplas till nästa vecka.
 - Två regressionstester tillagda: sparande av flyttad förekomst med avvikande klocktid på ursprungsdagen samt överhoppning av förekomst med senare klocktid samma dag.
 - Testerna är tillagda men inte körda. Ingen build eller IPA har skapats.
+
+## 2026-12-14 – validera flyttade tillfällen mot ursprungsserien
+
+- Granskningen hittade ett fall där en flyttad förekomst kunde försvinna om den flyttades till ett datum före sitt ursprungsdatum.
+- Orsaken var att valideringen använde samma override som den försökte validera. När ersättningsdatumet låg före ursprungsdatumet kunde nästa-förekomst-projektionen därför välja fel post.
+- Valideringen kontrollerar nu ursprungsdatumet mot den oförändrade återkomstserien, utan att låta ersättningsposter påverka kontrollen.
+- Regressionstest tillagt för flytt bakåt i tiden; det kontrollerar också att senare ordinarie förekomster finns kvar.
+- Testerna är tillagda men inte körda. Ingen build eller IPA har skapats.

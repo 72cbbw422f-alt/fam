@@ -1705,3 +1705,12 @@ Granskningen hittade att kalenderns spar-, flytt- och raderingsflöden laddade o
 - Flyttade ersättningsposter samlas separat och kopplas till ursprungsdatumet; framtida ordinarie förekomster fortsätter därför att visas även när ett tillfälle flyttas bakåt i månaden.
 - Nytt regressionstest flyttar en veckoförekomst från 23 november till 20 november och kontrollerar att den ordinarie förekomsten 30 november fortfarande visas.
 - Testerna är inte körda här; ingen build eller IPA har skapats.
+
+## 2026-12-14 – regressionstester för månads- och årsprojektion i kalendern
+
+- Utökat testerna för den separata intervallprojektionen som används av månadsvyn.
+- Verifierar att en månadsserie med ankare den 31:a visas den sista dagen i februari och återgår till den 31:a i mars.
+- Verifierar att en årsserie med ankare den 29 februari kläms till 28 februari under icke-skottår och återgår till 29 februari under skottår.
+- Verifierar att veckoserier behåller lokal klocktid genom övergången till sommartid i Europe/Stockholm.
+- Regressionstesterna är incheckade men inte körda. Ingen build eller IPA har skapats.
+

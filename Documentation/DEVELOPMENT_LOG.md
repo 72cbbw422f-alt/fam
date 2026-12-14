@@ -1766,3 +1766,12 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Persisted occurrence overrides are now accepted only when their original calendar day still belongs to the series and is not explicitly skipped, matching the calendar-window projection.
 - Added regression tests for invalid orphan overrides and skipped occurrences with lingering moved replacements.
 - Tests added; execution remains pending in an Apple/Xcode build environment.
+
+
+## 2026-12-15 — deterministic identity groundwork for CloudKit
+
+- Added a CloudKit-independent identity mapper for UUID-backed family records, with stable type-prefixed record names.
+- Added a stable family-scope key so CloudKit record mapping can consistently associate shared records with the family they belong to.
+- Added occurrence-exception identity based on the original series ID and original local calendar day, not the moved replacement date or clock time.
+- Added three focused tests for stable/type-scoped record names, occurrence identity across clock-time changes, and normalized family scope.
+- This is identity groundwork only: no CloudKit container, entitlements, remote writes, sharing, or sync have been enabled. Tests have not been run; no build or IPA has been created.

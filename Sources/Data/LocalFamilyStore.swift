@@ -465,9 +465,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             !($0.seriesID == seriesID && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate))
         }
         let destinationDay = calendar.startOfDay(for: normalizedItem.startsAt)
+        // Temporarily suppress the occurrence being edited. Otherwise moving
+        // it back to its own original date would be mistaken for a collision
+        // with itself.
+        let collisionCheckExceptions = skippedOccurrences + [
+            FamilyOccurrenceException(seriesID: seriesID, occurrenceDate: occurrenceDate)
+        ]
         let regularOccurrenceAtDestination = DashboardViewModel.project(
             [series], from: destinationDay,
-            skipping: skippedOccurrences, overrides: otherOverrides
+            skipping: collisionCheckExceptions, overrides: otherOverrides
         ).first
         guard regularOccurrenceAtDestination.map({
             !calendar.isDate($0.startsAt, inSameDayAs: destinationDay)

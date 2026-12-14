@@ -1689,3 +1689,11 @@ Granskningen hittade att kalenderns spar-, flytt- och raderingsflöden laddade o
 - Befintliga undantag och andra flyttade förekomster beaktas vid kontrollen.
 - Regressionstest tillagt för att flytta ett veckotillfälle till datumet för nästa ordinarie veckotillfälle.
 - Testerna är inte körda här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – tillåt återställning av flyttad förekomst till ursprungsdatum
+
+- Kollisionstestet för flyttade seriehändelser undantar nu uttryckligen den förekomst som redigeras.
+- Det förhindrar att en förekomst felaktigt kolliderar med sig själv när den flyttas tillbaka till sitt ursprungliga datum.
+- Regressionstest tillagt för att först flytta en veckoförekomst och sedan återställa den till ursprungsdatumet.
+- Testerna är inte körda här; ingen build eller IPA har skapats.

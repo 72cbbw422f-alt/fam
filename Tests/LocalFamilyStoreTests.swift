@@ -312,6 +312,44 @@ final class LocalFamilyStoreTests: XCTestCase {
                                       inSameDayAs: originalDay))
     }
 
+    func testEditingRecurringSeriesClockTimePreservesValidSkippedOccurrence() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone.current
+        let seriesStart = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 4, day: 5, hour: 9)))
+        let skippedDate = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 4, day: 12, hour: 9)))
+        let editedSeriesStart = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 4, day: 5, hour: 10)))
+
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: seriesStart,
+            kind: .event, memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: [], location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        var skippedOccurrence = series
+        skippedOccurrence.startsAt = skippedDate
+        store.skipOccurrence(of: skippedOccurrence)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+
+        store.saveCalendarItem(
+            id: series.id, title: series.title, details: series.details, startsAt: editedSeriesStart,
+            kind: series.kind, memberIDs: series.memberIDs, isForEveryone: series.isForEveryone,
+            responsibleMemberID: series.responsibleMemberID, recurring: false,
+            reminderOffsets: series.reminderOffsets, location: series.location,
+            latitude: series.latitude, longitude: series.longitude,
+            recurrenceFrequency: .weekly
+        )
+
+        XCTAssertNil(store.persistenceError)
+        XCTAssertEqual(store.skippedOccurrences.count, 1,
+                       "A valid exception must survive a clock-time edit to the series.")
+        XCTAssertTrue(calendar.isDate(store.skippedOccurrences.first?.occurrenceDate ?? .distantPast,
+                                      inSameDayAs: skippedDate))
+    }
+
     func testSkippingOccurrenceWithLaterSameDayClockTimeUsesCorrectSeriesDate() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

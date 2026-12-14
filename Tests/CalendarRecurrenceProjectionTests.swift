@@ -641,4 +641,28 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(projected.count, 4)
     }
 
+
+    func testCalendarProjectionValidatesOverrideByOriginalCalendarDayNotClockTime() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2, 9, 15))
+        let originalDateWithLaterTime = date(2026, 11, 9, 17, 0)
+        var movedItem = item
+        movedItem.title = "Flyttat möte"
+        movedItem.startsAt = date(2026, 11, 12, 12, 0)
+        movedItem.recurrenceFrequency = .none
+        movedItem.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: originalDateWithLaterTime, item: movedItem
+        )
+
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0),
+            through: date(2026, 11, 30, 23, 59), overrides: [override]
+        )
+
+        XCTAssertTrue(projected.contains { $0.title == "Flyttat möte" })
+        XCTAssertFalse(projected.contains {
+            calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, 9))
+        })
+    }
+
 }

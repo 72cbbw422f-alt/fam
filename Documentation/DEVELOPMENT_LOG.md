@@ -1759,3 +1759,10 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - This prevents a valid skipped occurrence or moved override later in a weekly/monthly/yearly series from being incorrectly discarded when the series start time changes.
 - Added regression coverage for editing a weekly series' clock time while preserving a valid skipped occurrence.
 - Tests added; execution remains pending in an Apple/Xcode build environment.
+
+## 2026-12-14 — Align dashboard and reminder recurrence override validation
+
+- Hardened the next-occurrence projection used by the dashboard and local reminder scheduler.
+- Persisted occurrence overrides are now accepted only when their original calendar day still belongs to the series and is not explicitly skipped, matching the calendar-window projection.
+- Added regression tests for invalid orphan overrides and skipped occurrences with lingering moved replacements.
+- Tests added; execution remains pending in an Apple/Xcode build environment.

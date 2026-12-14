@@ -1697,3 +1697,11 @@ Granskningen hittade att kalenderns spar-, flytt- och raderingsflöden laddade o
 - Det förhindrar att en förekomst felaktigt kolliderar med sig själv när den flyttas tillbaka till sitt ursprungliga datum.
 - Regressionstest tillagt för att först flytta en veckoförekomst och sedan återställa den till ursprungsdatumet.
 - Testerna är inte körda här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – stabilisera kalenderprojektion efter bakåtflyttad förekomst
+
+- Kalenderns månadsprojektion itererar nu på seriens ursprungliga återkommande datum i stället för att använda den flyttade förekomstens nya datum som nästa cursor.
+- Flyttade ersättningsposter samlas separat och kopplas till ursprungsdatumet; framtida ordinarie förekomster fortsätter därför att visas även när ett tillfälle flyttas bakåt i månaden.
+- Nytt regressionstest flyttar en veckoförekomst från 23 november till 20 november och kontrollerar att den ordinarie förekomsten 30 november fortfarande visas.
+- Testerna är inte körda här; ingen build eller IPA har skapats.

@@ -514,6 +514,24 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         })
     }
 
+    func testMonthlyProjectionDoesNotAdvancePastRequestedWindow() throws {
+        let item = recurringItem(frequency: .monthly, anchor: date(2027, 1, 31))
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2027, 1, 1, 0, 0),
+            through: date(2027, 1, 15, 23, 59)
+        )
+        XCTAssertTrue(projected.isEmpty)
+    }
+
+    func testYearlyProjectionDoesNotAdvancePastRequestedWindow() throws {
+        let item = recurringItem(frequency: .yearly, anchor: date(2024, 2, 29))
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2027, 1, 1, 0, 0),
+            through: date(2027, 1, 31, 23, 59)
+        )
+        XCTAssertTrue(projected.isEmpty)
+    }
+
     func testCalendarProjectionReturnsEveryWeeklyOccurrenceInDisplayedMonth() throws {
         let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
         let projected = DashboardViewModel.projectOccurrences(

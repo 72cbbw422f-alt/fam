@@ -285,4 +285,52 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(occurrence.startsAt, expected)
     }
 
+    func testCalendarProjectionReturnsEveryWeeklyOccurrenceInDisplayedMonth() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0),
+            through: date(2026, 11, 30, 23, 59)
+        )
+        XCTAssertEqual(projected.count, 5)
+        for day in [2, 9, 16, 23, 30] {
+            XCTAssertTrue(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, day)) })
+        }
+    }
+
+    func testCalendarProjectionIncludesMovedOverrideAndSuppressesOriginalDate() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        let originalDate = date(2026, 11, 9)
+        let movedDate = date(2026, 11, 12, 12, 0)
+        var movedItem = item
+        movedItem.title = "Flyttat möte"
+        movedItem.startsAt = movedDate
+        movedItem.recurrenceFrequency = .none
+        movedItem.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: originalDate, item: movedItem
+        )
+
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0),
+            through: date(2026, 11, 30, 23, 59), overrides: [override]
+        )
+        XCTAssertEqual(projected.filter { $0.title == "Flyttat möte" }.count, 1)
+        XCTAssertFalse(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: originalDate) })
+        XCTAssertTrue(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, 16)) })
+    }
+
+    func testCalendarProjectionAppliesSkippedOccurrenceWithinDisplayedMonth() throws {
+        let anchor = date(2026, 11, 2)
+        let item = recurringItem(frequency: .weekly, anchor: anchor)
+        let skipped = FamilyOccurrenceException(
+            seriesID: item.id, occurrenceDate: date(2026, 11, 9)
+        )
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0),
+            through: date(2026, 11, 30, 23, 59), skipping: [skipped]
+        )
+        XCTAssertEqual(projected.count, 4)
+        XCTAssertFalse(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, 9)) })
+    }
+
 }

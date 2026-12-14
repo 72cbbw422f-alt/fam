@@ -216,27 +216,86 @@ final class DashboardViewModel: ObservableObject {
             }
 
             var results: [FamilyItem] = []
-            var cursor = startDate
-            let dayCount = max(0, calendar.dateComponents([.day], from: startDate, to: endDate).day ?? 0)
-            let windowLimit: Int
-            switch frequency {
-            case .none:
-                windowLimit = 1
-            case .weekly:
-                windowLimit = dayCount / 7 + 3
-            case .monthly:
-                let parts = calendar.dateComponents([.year, .month], from: startDate)
-                let endParts = calendar.dateComponents([.year, .month], from: endDate)
-                let months = ((endParts.year ?? 0) - (parts.year ?? 0)) * 12
-                    + (endParts.month ?? 0) - (parts.month ?? 0)
-                windowLimit = max(1, months + 3)
-            case .yearly:
-                windowLimit = max(1, calendar.component(.year, from: endDate)
-                    - calendar.component(.year, from: startDate) + 3)
+            let anchor = calendar.dateComponents(
+                [.year, .month, .day, .hour, .minute, .second], from: item.startsAt
+            )
+            let hour = anchor.hour ?? 0
+            let minute = anchor.minute ?? 0
+            let second = anchor.second ?? 0
+
+            func dateInMonth(year: Int, month: Int) -> Date? {
+                guard let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+                      let days = calendar.range(of: .day, in: .month, for: first) else { return nil }
+                return calendar.date(from: DateComponents(
+                    year: year, month: month, day: min(anchor.day ?? 1, days.count),
+                    hour: hour, minute: minute, second: second
+                ))
             }
 
-            // A moved occurrence may be outside the visible range on its
-            // original date, so include its replacement date independently.
+            func nextOccurrence(after occurrence: Date) -> Date? {
+                switch frequency {
+                case .none:
+                    return nil
+                case .weekly:
+                    return calendar.date(byAdding: .day, value: 7, to: occurrence)
+                case .monthly:
+                    guard let monthStart = calendar.dateInterval(of: .month, for: occurrence)?.start,
+                          let nextMonth = calendar.date(byAdding: .month, value: 1, to: monthStart) else {
+                        return nil
+                    }
+                    let parts = calendar.dateComponents([.year, .month], from: nextMonth)
+                    return dateInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
+                case .yearly:
+                    return dateInMonth(
+                        year: calendar.component(.year, from: occurrence) + 1,
+                        month: anchor.month ?? 1
+                    )
+                }
+            }
+
+            var occurrence: Date?
+            switch frequency {
+            case .none:
+                occurrence = nil
+            case .weekly:
+                let dayDelta = calendar.dateComponents([.day], from: item.startsAt, to: startDate).day ?? 0
+                let weeks = max(0, (dayDelta + 6) / 7)
+                occurrence = calendar.date(byAdding: .day, value: weeks * 7, to: item.startsAt)
+                while let candidate = occurrence, candidate < startDate {
+                    occurrence = calendar.date(byAdding: .day, value: 7, to: candidate)
+                }
+            case .monthly:
+                let startParts = calendar.dateComponents([.year, .month], from: startDate)
+                let anchorParts = calendar.dateComponents([.year, .month], from: item.startsAt)
+                let monthDelta = ((startParts.year ?? 0) - (anchorParts.year ?? 0)) * 12
+                    + (startParts.month ?? 0) - (anchorParts.month ?? 0)
+                var offset = max(0, monthDelta)
+                while occurrence == nil {
+                    let absoluteMonth = (anchorParts.year! * 12 + anchorParts.month! - 1) + offset
+                    if let candidate = dateInMonth(year: absoluteMonth / 12, month: absoluteMonth % 12 + 1),
+                       candidate >= startDate {
+                        occurrence = candidate
+                    } else {
+                        offset += 1
+                    }
+                }
+            case .yearly:
+                var year = max(anchor.year ?? calendar.component(.year, from: startDate),
+                               calendar.component(.year, from: startDate))
+                while occurrence == nil {
+                    if let candidate = dateInMonth(year: year, month: anchor.month ?? 1),
+                       candidate >= startDate {
+                        occurrence = candidate
+                    } else {
+                        year += 1
+                    }
+                }
+            }
+
+            // Moved replacements are keyed by their original occurrence date,
+            // not their new visible date. Collect replacements independently;
+            // recurrence iteration below always advances on the original series
+            // schedule, so moving an item backwards cannot stall the projection.
             results.append(contentsOf: overrides.compactMap { override in
                 guard override.seriesID == item.id,
                       override.item.startsAt >= startDate,
@@ -244,26 +303,20 @@ final class DashboardViewModel: ObservableObject {
                 return override.item
             })
 
-            for _ in 0..<windowLimit {
-                guard let projected = project(
-                    [item], from: cursor, skipping: exceptions,
-                    overrides: overrides, timeZone: timeZone
-                ).first,
-                projected.startsAt >= startDate,
-                projected.startsAt <= endDate else { break }
-
-                // Overrides were already collected above. This loop still
-                // advances over them because project() suppresses their
-                // original occurrence and returns the next effective date.
-                if !overrides.contains(where: {
-                    $0.seriesID == item.id
-                        && calendar.isDate($0.item.startsAt, inSameDayAs: projected.startsAt)
-                }) {
+            while let candidate = occurrence, candidate <= endDate {
+                let matchingOverride = overrides.first {
+                    $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: candidate)
+                }
+                let isSkipped = exceptions.contains {
+                    $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: candidate)
+                }
+                if matchingOverride == nil && !isSkipped {
+                    var projected = item
+                    projected.startsAt = candidate
                     results.append(projected)
                 }
-                guard let nextCursor = calendar.date(byAdding: .second, value: 1, to: projected.startsAt),
-                      nextCursor > cursor else { break }
-                cursor = nextCursor
+                guard let next = nextOccurrence(after: candidate), next > candidate else { break }
+                occurrence = next
             }
             return results
         }.sorted {

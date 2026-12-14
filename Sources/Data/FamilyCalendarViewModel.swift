@@ -104,7 +104,7 @@ final class FamilyCalendarViewModel: ObservableObject {
             recurrenceFrequency: FamilyRecurrenceFrequency.none
         )
         store.saveOccurrenceOverride(seriesID: seriesID, occurrenceDate: occurrenceDate, item: override)
-        await load()
+        await reloadCurrentWindow()
         if let persistenceError = store.persistenceError {
             errorMessage = persistenceError
             return false
@@ -122,13 +122,13 @@ final class FamilyCalendarViewModel: ObservableObject {
 
     func skipOccurrence(_ item: FamilyItem) async {
         store.skipOccurrence(of: item)
-        await load()
+        await reloadCurrentWindow()
         errorMessage = store.persistenceError
     }
 
     func delete(_ item: FamilyItem) async {
         store.deleteItem(item)
-        await load()
+        await reloadCurrentWindow()
         errorMessage = store.persistenceError
     }
 

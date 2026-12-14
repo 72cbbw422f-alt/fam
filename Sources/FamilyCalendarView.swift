@@ -411,9 +411,20 @@ struct FamilyCalendarView: View {
         showingEditor = true
     }
 
+    private func isRecurringOccurrence(_ item: FamilyItem) -> Bool {
+        if isRecurringOccurrence(item) {
+            return true
+        }
+        // A moved occurrence is stored as a non-recurring replacement item,
+        // but it still belongs to the recurring series and needs occurrence scope.
+        return model.occurrenceOverrides.contains {
+            $0.seriesID == item.id
+                && Calendar.current.isDate($0.item.startsAt, inSameDayAs: item.startsAt)
+        }
+    }
+
     private func requiresEditScope(for item: FamilyItem) -> Bool {
-        let hasRecurrenceFrequency = item.recurrenceFrequency != .none
-        return hasRecurrenceFrequency || item.isRecurringYearly
+        isRecurringOccurrence(item)
     }
 
     /// The visible date of a moved occurrence is not its identity in the series.
@@ -656,7 +667,7 @@ struct FamilyCalendarView: View {
             }
             Button("Avbryt", role: .cancel) { pendingDeletion = nil }
         } message: { item in
-            Text(item.recurrenceFrequency != .none || item.isRecurringYearly
+            Text(isRecurringOccurrence(item)
                  ? "Du kan ta bort bara det här datumet eller hela den återkommande serien."
                  : "Aktiviteten tas bort från familjens kalender.")
         }

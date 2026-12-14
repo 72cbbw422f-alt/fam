@@ -281,6 +281,63 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(parts.day, 28)
     }
 
+    func testOccurrenceOverrideAcceptsOriginalDateWithDifferentClockTime() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone.current
+        let seriesStart = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 4, day: 5, hour: 9)))
+        let originalDay = calendar.startOfDay(for: seriesStart)
+        let occurrenceDate = try XCTUnwrap(calendar.date(byAdding: .hour, value: 3, to: seriesStart))
+        let movedDate = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 4, day: 6, hour: 11)))
+
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: seriesStart,
+            kind: .event, memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: [], location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        var editedOccurrence = series
+        editedOccurrence.recurrenceFrequency = .none
+        editedOccurrence.isRecurringYearly = false
+        editedOccurrence.startsAt = movedDate
+
+        store.saveOccurrenceOverride(seriesID: series.id, occurrenceDate: occurrenceDate, item: editedOccurrence)
+
+        XCTAssertNil(store.persistenceError)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+        XCTAssertTrue(calendar.isDate(store.occurrenceOverrides.first?.occurrenceDate ?? .distantPast,
+                                      inSameDayAs: originalDay))
+    }
+
+    func testSkippingOccurrenceWithLaterSameDayClockTimeUsesCorrectSeriesDate() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone.current
+        let seriesStart = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 4, day: 5, hour: 9)))
+        let laterSameDay = try XCTUnwrap(calendar.date(byAdding: .hour, value: 3, to: seriesStart))
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: seriesStart,
+            kind: .event, memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: [], location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        var displayedOccurrence = series
+        displayedOccurrence.startsAt = laterSameDay
+
+        store.skipOccurrence(of: displayedOccurrence)
+
+        XCTAssertNil(store.persistenceError)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertTrue(calendar.isDate(store.skippedOccurrences.first?.occurrenceDate ?? .distantPast,
+                                      inSameDayAs: seriesStart))
+    }
+
     func testDeletingRecurringSeriesAlsoDeletesItsExceptions() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

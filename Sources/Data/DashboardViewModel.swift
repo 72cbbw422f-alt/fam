@@ -292,14 +292,29 @@ final class DashboardViewModel: ObservableObject {
                 }
             }
 
-            // Moved replacements are keyed by their original occurrence date,
-            // not their new visible date. Collect replacements independently;
-            // recurrence iteration below always advances on the original series
-            // schedule, so moving an item backwards cannot stall the projection.
-            results.append(contentsOf: overrides.compactMap { override in
+            // A persisted replacement is visible only while its original date
+            // still belongs to this recurrence and has not been explicitly skipped.
+            // This also makes legacy/corrupt snapshots fail closed instead of
+            // rendering orphaned replacements in the calendar.
+            let validOverrides = overrides.filter { override in
                 guard override.seriesID == item.id,
-                      override.item.startsAt >= startDate,
-                      override.item.startsAt <= endDate else { return nil }
+                      !exceptions.contains(where: {
+                          $0.seriesID == item.id
+                              && calendar.isDate($0.occurrenceDate, inSameDayAs: override.occurrenceDate)
+                      }),
+                      let expected = DashboardViewModel.project(
+                          [item], from: override.occurrenceDate, timeZone: timeZone
+                      ).first else { return false }
+                return calendar.isDate(expected.startsAt, inSameDayAs: override.occurrenceDate)
+            }
+            var includedOverrideDates: [Date] = []
+            results.append(contentsOf: validOverrides.compactMap { override in
+                guard override.item.startsAt >= startDate,
+                      override.item.startsAt <= endDate,
+                      !includedOverrideDates.contains(where: {
+                          calendar.isDate($0, inSameDayAs: override.occurrenceDate)
+                      }) else { return nil }
+                includedOverrideDates.append(override.occurrenceDate)
                 return override.item
             })
 

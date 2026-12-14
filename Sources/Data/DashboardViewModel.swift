@@ -319,8 +319,8 @@ final class DashboardViewModel: ObservableObject {
             })
 
             while let candidate = occurrence, candidate <= endDate {
-                let matchingOverride = overrides.first {
-                    $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: candidate)
+                let matchingOverride = validOverrides.first {
+                    calendar.isDate($0.occurrenceDate, inSameDayAs: candidate)
                 }
                 let isSkipped = exceptions.contains {
                     $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: candidate)

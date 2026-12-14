@@ -408,7 +408,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
         var occurrenceCalendar = Calendar(identifier: .gregorian)
         occurrenceCalendar.timeZone = .current
-        let expectedOccurrence = DashboardViewModel.project([series], from: occurrenceDate).first
+        let occurrenceDay = occurrenceCalendar.startOfDay(for: occurrenceDate)
+        let expectedOccurrence = DashboardViewModel.project([series], from: occurrenceDay).first
         guard let expectedOccurrence,
               occurrenceCalendar.isDate(expectedOccurrence.startsAt, inSameDayAs: occurrenceDate) else {
             persistenceError = "Datumet tillhör inte den återkommande aktivitetens serie."
@@ -536,7 +537,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         if let matchingOverrideIndex {
             occurrenceDate = occurrenceOverrides[matchingOverrideIndex].occurrenceDate
         } else {
-            let expectedOccurrence = DashboardViewModel.project([series], from: item.startsAt).first
+            let occurrenceDay = occurrenceCalendar.startOfDay(for: item.startsAt)
+            let expectedOccurrence = DashboardViewModel.project([series], from: occurrenceDay).first
             guard let expectedOccurrence,
                   occurrenceCalendar.isDate(expectedOccurrence.startsAt, inSameDayAs: item.startsAt) else {
                 persistenceError = "Datumet tillhör inte den återkommande aktivitetens serie."

@@ -303,7 +303,8 @@ final class DashboardViewModel: ObservableObject {
                               && calendar.isDate($0.occurrenceDate, inSameDayAs: override.occurrenceDate)
                       }),
                       let expected = DashboardViewModel.project(
-                          [item], from: override.occurrenceDate, timeZone: timeZone
+                          [item], from: calendar.startOfDay(for: override.occurrenceDate),
+                          timeZone: timeZone
                       ).first else { return false }
                 return calendar.isDate(expected.startsAt, inSameDayAs: override.occurrenceDate)
             }

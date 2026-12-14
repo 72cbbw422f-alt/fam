@@ -1775,3 +1775,12 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added occurrence-exception identity based on the original series ID and original local calendar day, not the moved replacement date or clock time.
 - Added three focused tests for stable/type-scoped record names, occurrence identity across clock-time changes, and normalized family scope.
 - This is identity groundwork only: no CloudKit container, entitlements, remote writes, sharing, or sync have been enabled. Tests have not been run; no build or IPA has been created.
+
+
+## 2026-12-15 — family-scoped CloudKit identity and schema contract
+
+- Extended the provider-neutral CloudKit identity helper with a record key containing record type, deterministic record name and explicit family scope.
+- Added regression coverage proving that the same logical UUID maps to the same record name while remaining scoped to the correct family.
+- Added `Documentation/CLOUDKIT_SCHEMA.md` describing the proposed private/shared database boundary, `CKShare` root, record mapping, common fields, conflict/deletion policy and safe local-data migration sequence.
+- The schema document is a design contract, not an implementation. Health-data sharing, notification semantics, message delivery and ownership transfer remain explicit decisions.
+- No CloudKit network operations or entitlements have been enabled. Tests have not been run; no build or IPA has been created.

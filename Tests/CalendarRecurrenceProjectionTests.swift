@@ -65,6 +65,47 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(calendar.component(.minute, from: occurrence.startsAt), 15)
     }
 
+    func testDashboardProjectionDoesNotShowOverrideForInvalidSeriesDate() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        var invalidItem = item
+        invalidItem.title = "Ogiltig flytt"
+        invalidItem.startsAt = date(2026, 11, 12, 12, 0)
+        invalidItem.recurrenceFrequency = .none
+        invalidItem.isRecurringYearly = false
+        let invalidOverride = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: date(2026, 11, 10), item: invalidItem
+        )
+
+        let projected = DashboardViewModel.project(
+            [item], from: date(2026, 11, 1), overrides: [invalidOverride]
+        )
+
+        XCTAssertFalse(projected.contains { $0.title == "Ogiltig flytt" })
+        XCTAssertTrue(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, 2)) })
+    }
+
+    func testDashboardProjectionSkippedOccurrenceSuppressesMovedOverride() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        let originalDate = date(2026, 11, 9)
+        var movedItem = item
+        movedItem.title = "Flyttat men överhoppat"
+        movedItem.startsAt = date(2026, 11, 12, 12, 0)
+        movedItem.recurrenceFrequency = .none
+        movedItem.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: originalDate, item: movedItem
+        )
+        let skipped = FamilyOccurrenceException(seriesID: item.id, occurrenceDate: originalDate)
+
+        let projected = DashboardViewModel.project(
+            [item], from: date(2026, 11, 1), skipping: [skipped], overrides: [override]
+        )
+
+        XCTAssertFalse(projected.contains { $0.title == "Flyttat men överhoppat" })
+        XCTAssertFalse(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: originalDate) })
+        XCTAssertTrue(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, 2)) })
+    }
+
     func testSkippedWeeklyOccurrenceAdvancesToNextWeek() throws {
         let anchor = date(2026, 11, 23)
         let item = recurringItem(frequency: .weekly, anchor: anchor)

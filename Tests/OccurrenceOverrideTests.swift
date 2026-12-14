@@ -85,6 +85,50 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(store.occurrenceOverrides.first?.item.title, "Veckomöte – ny tid")
     }
 
+    func testOccurrenceOverrideRejectsMovingTwoSeriesOccurrencesToSameDate() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        let anchorDate = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchorDate,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let firstOccurrence = anchorDate
+        let secondOccurrence = anchorDate.addingTimeInterval(7 * 86_400)
+        let sharedMovedDate = anchorDate.addingTimeInterval(2 * 86_400)
+
+        var firstOverride = series
+        firstOverride.title = "Första flyttade mötet"
+        firstOverride.startsAt = sharedMovedDate
+        firstOverride.recurrenceFrequency = .none
+        firstOverride.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: firstOccurrence, item: firstOverride
+        )
+        let savedOverrides = store.occurrenceOverrides
+
+        var secondOverride = series
+        secondOverride.title = "Andra flyttade mötet"
+        secondOverride.startsAt = sharedMovedDate.addingTimeInterval(3600)
+        secondOverride.recurrenceFrequency = .none
+        secondOverride.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: secondOccurrence, item: secondOverride
+        )
+
+        XCTAssertEqual(store.occurrenceOverrides, savedOverrides)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.first?.occurrenceDate, firstOccurrence)
+        XCTAssertNotNil(store.persistenceError)
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.occurrenceOverrides, savedOverrides)
+    }
+
     func testFailedOccurrenceOverrideWriteRollsBackWithoutLosingExistingOverrides() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

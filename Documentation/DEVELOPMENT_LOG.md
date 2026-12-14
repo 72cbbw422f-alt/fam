@@ -1680,3 +1680,12 @@ Granskningen hittade att kalenderns spar-, flytt- och raderingsflöden laddade o
 - Sparande av serie, flytt av enskilt tillfälle, överhoppning och radering laddar om samma visade intervall.
 - Regressionstest tillagt för att flytta ett tillfälle i november och verifiera att novembervyn ligger kvar med samtliga fem veckotillfällen.
 - Testerna är inte körda här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – blockera kollision mellan flyttad och ordinarie seriehändelse
+
+- Flytt av en enskild återkommande förekomst validerar nu även destinationen mot seriens ordinarie förekomster.
+- Kontroll sker från destinationens kalenderdagsstart, så en annan starttid samma dag inte kan kringgå spärren.
+- Befintliga undantag och andra flyttade förekomster beaktas vid kontrollen.
+- Regressionstest tillagt för att flytta ett veckotillfälle till datumet för nästa ordinarie veckotillfälle.
+- Testerna är inte körda här; ingen build eller IPA har skapats.

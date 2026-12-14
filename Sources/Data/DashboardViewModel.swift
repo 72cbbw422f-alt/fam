@@ -193,4 +193,85 @@ final class DashboardViewModel: ObservableObject {
             return projectedCandidates.min { $0.startsAt < $1.startsAt }
         }.sorted { $0.startsAt < $1.startsAt }
     }
+    /// Projects every occurrence in a requested calendar window.
+    /// The dashboard's `project` remains a next-occurrence projection; the
+    /// calendar needs all dates in the currently displayed month.
+    static func projectOccurrences(
+        _ source: [FamilyItem],
+        from startDate: Date,
+        through endDate: Date,
+        skipping exceptions: [FamilyOccurrenceException] = [],
+        overrides: [FamilyOccurrenceOverride] = [],
+        timeZone: TimeZone = .current
+    ) -> [FamilyItem] {
+        guard startDate <= endDate else { return [] }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+
+        return source.flatMap { item -> [FamilyItem] in
+            let frequency = item.recurrenceFrequency == .none && item.isRecurringYearly
+                ? FamilyRecurrenceFrequency.yearly : item.recurrenceFrequency
+            guard frequency != .none else {
+                return item.startsAt >= startDate && item.startsAt <= endDate ? [item] : []
+            }
+
+            var results: [FamilyItem] = []
+            var cursor = startDate
+            let dayCount = max(0, calendar.dateComponents([.day], from: startDate, to: endDate).day ?? 0)
+            let windowLimit: Int
+            switch frequency {
+            case .none:
+                windowLimit = 1
+            case .weekly:
+                windowLimit = dayCount / 7 + 3
+            case .monthly:
+                let parts = calendar.dateComponents([.year, .month], from: startDate)
+                let endParts = calendar.dateComponents([.year, .month], from: endDate)
+                let months = ((endParts.year ?? 0) - (parts.year ?? 0)) * 12
+                    + (endParts.month ?? 0) - (parts.month ?? 0)
+                windowLimit = max(1, months + 3)
+            case .yearly:
+                windowLimit = max(1, calendar.component(.year, from: endDate)
+                    - calendar.component(.year, from: startDate) + 3)
+            }
+
+            // A moved occurrence may be outside the visible range on its
+            // original date, so include its replacement date independently.
+            results.append(contentsOf: overrides.compactMap { override in
+                guard override.seriesID == item.id,
+                      override.item.startsAt >= startDate,
+                      override.item.startsAt <= endDate else { return nil }
+                return override.item
+            })
+
+            for _ in 0..<windowLimit {
+                guard let projected = project(
+                    [item], from: cursor, skipping: exceptions,
+                    overrides: overrides, timeZone: timeZone
+                ).first,
+                projected.startsAt >= startDate,
+                projected.startsAt <= endDate else { break }
+
+                // Overrides were already collected above. This loop still
+                // advances over them because project() suppresses their
+                // original occurrence and returns the next effective date.
+                if !overrides.contains(where: {
+                    $0.seriesID == item.id
+                        && calendar.isDate($0.item.startsAt, inSameDayAs: projected.startsAt)
+                }) {
+                    results.append(projected)
+                }
+                guard let nextCursor = calendar.date(byAdding: .second, value: 1, to: projected.startsAt),
+                      nextCursor > cursor else { break }
+                cursor = nextCursor
+            }
+            return results
+        }.sorted {
+            if $0.startsAt == $1.startsAt {
+                return $0.id.uuidString < $1.id.uuidString
+            }
+            return $0.startsAt < $1.startsAt
+        }
+    }
+
 }

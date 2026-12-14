@@ -1635,3 +1635,13 @@ Granskningen visade att kalenderns vy-modell använde dashboardens projektion, s
 - Dashboardens befintliga nästa-tillfälle-projektion är oförändrad.
 - Regressionstester tillagda för veckoserier, flyttade tillfällen och överhoppade tillfällen i månadsvyn.
 - Tester är inte körda här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – unik radidentitet för återkommande kalendertillfällen
+
+Månadsvyn visar nu flera förekomster från samma återkommande serie. Dessa delar avsiktligt seriens lagrade UUID, vilket inte är en unik SwiftUI-radidentitet.
+
+- Infört en beräknad visningsidentitet som kombinerar serie-ID och förekomstens starttid; datamodellens lagrade ID och persistensformat är oförändrade.
+- Kalenderlistan använder förekomstidentiteten för raderna, så flera datum från samma serie kan renderas separat.
+- Regressionstest kontrollerar att projekterade tillfällen behåller samma serie-ID men får unika radidentiteter.
+- Testerna är tillagda men inte körda här; ingen build eller IPA har skapats.

@@ -1714,3 +1714,13 @@ Granskningen hittade att kalenderns spar-, flytt- och raderingsflöden laddade o
 - Verifierar att veckoserier behåller lokal klocktid genom övergången till sommartid i Europe/Stockholm.
 - Regressionstesterna är incheckade men inte körda. Ingen build eller IPA har skapats.
 
+## 2026-12-14 – validera flyttade kalenderposter vid projektion
+
+Granskningen visade att intervallprojektionen litade helt på sparade förekomstöverskrivningar. En gammal eller felaktig snapshot kunde därför visa en flyttad post trots att ursprungsdatumet inte längre tillhörde seriens återkomstmönster. Om samma datum dessutom fanns bland överhoppade tillfällen kunde ersättningen ändå visas.
+
+- Projektionen validerar nu varje flyttad posts ursprungsdatum mot seriens faktiska återkomstschema.
+- Överhoppade ursprungsdatum har företräde och undertrycker även en eventuell kvarvarande flyttad ersättning.
+- Dubbletter för samma ursprungsdatum renderas inte flera gånger.
+- Två regressionstester täcker ogiltigt ursprungsdatum och kombinationen överhoppat datum/flyttad ersättning.
+- Tester är tillagda men inte körda. Ingen build eller IPA har skapats.
+

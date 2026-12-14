@@ -134,6 +134,11 @@ enum FamilyRecurrenceFrequency: String, Codable, CaseIterable, Identifiable {
 
 struct FamilyItem: Identifiable, Codable, Equatable {
     let id: UUID
+
+    /// Stable identity for a projected calendar occurrence; the stored ID remains the series ID.
+    var calendarOccurrenceIdentity: String {
+        "\(id.uuidString)-\(startsAt.timeIntervalSince1970.bitPattern)"
+    }
     let familyID: UUID
     var title: String
     var details: String?

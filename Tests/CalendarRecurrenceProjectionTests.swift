@@ -148,6 +148,43 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(regularOccurrence.startsAt, inSameDayAs: date(2026, 11, 30)))
     }
 
+    func testSavingOccurrenceOverrideKeepsCurrentlyDisplayedCalendarWindow() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenCalendarWindow-(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        let anchor = date(2026, 11, 2, 9, 15)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [3600],
+            location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let model = FamilyCalendarViewModel(store: store)
+        let monthStart = date(2026, 11, 1, 0, 0)
+        let monthEnd = date(2026, 11, 30, 23, 59)
+        await model.load(from: monthStart, through: monthEnd)
+
+        let originalDate = date(2026, 11, 23, 9, 15)
+        let movedDate = date(2026, 11, 24, 11, 45)
+        let saved = await model.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate,
+            title: "Veckomöte – flyttat", details: "Ny tid", location: "Hudiksvall",
+            startsAt: movedDate, kind: .event, memberIDs: [],
+            isForEveryone: true, responsibleMemberID: nil, reminderOffsets: [1800]
+        )
+
+        XCTAssertTrue(saved)
+        XCTAssertTrue(model.items.contains {
+            $0.title == "Veckomöte – flyttat" && $0.startsAt == movedDate
+        })
+        XCTAssertEqual(model.items.filter { $0.id == series.id }.count, 5)
+    }
+
     func testSkippingMovedOccurrenceRemovesOverrideAndKeepsSeries() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenSkipMovedOccurrence-\(UUID().uuidString)", isDirectory: true)

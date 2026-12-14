@@ -148,6 +148,39 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(regularOccurrence.startsAt, inSameDayAs: date(2026, 11, 30)))
     }
 
+    func testOccurrenceOverrideRejectsDateAlreadyUsedByRegularSeriesOccurrence() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenRecurringDateCollision-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        let anchor = date(2026, 11, 2, 9, 15)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [3600],
+            location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let movedItem = FamilyItem(
+            id: series.id, familyID: series.familyID, title: "Flyttat möte",
+            details: nil, startsAt: date(2026, 11, 30, 11, 0), endsAt: nil,
+            kind: .event, memberID: nil, isRecurringYearly: false,
+            reminderOffsets: [1800], recurrenceFrequency: .none
+        )
+
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: date(2026, 11, 23, 9, 15),
+            item: movedItem
+        )
+
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(store.items.first?.startsAt, anchor)
+    }
+
     func testSavingOccurrenceOverrideKeepsCurrentlyDisplayedCalendarWindow() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenCalendarWindow-(UUID().uuidString)", isDirectory: true)

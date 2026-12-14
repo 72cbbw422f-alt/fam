@@ -148,6 +148,49 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(regularOccurrence.startsAt, inSameDayAs: date(2026, 11, 30)))
     }
 
+    func testSkippingMovedOccurrenceRemovesOverrideAndKeepsSeries() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenSkipMovedOccurrence-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        let anchor = date(2026, 11, 2, 9, 15)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [3600],
+            location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let model = FamilyCalendarViewModel(store: store)
+        await model.load()
+
+        let originalDate = date(2026, 11, 23, 9, 15)
+        let movedDate = date(2026, 11, 24, 11, 45)
+        XCTAssertTrue(await model.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate,
+            title: "Veckomöte – flyttat", details: nil, location: nil,
+            startsAt: movedDate, kind: .event, memberIDs: [],
+            isForEveryone: true, responsibleMemberID: nil, reminderOffsets: [1800]
+        ))
+
+        let movedOccurrence = try XCTUnwrap(DashboardViewModel.projectOccurrences(
+            store.items, from: date(2026, 11, 24, 0, 0),
+            through: date(2026, 11, 24, 23, 59),
+            skipping: store.skippedOccurrences, overrides: store.occurrenceOverrides
+        ).first)
+        store.skipOccurrence(of: movedOccurrence)
+
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.skippedOccurrences.first?.seriesID, series.id)
+        XCTAssertEqual(store.skippedOccurrences.first?.occurrenceDate, originalDate)
+        XCTAssertEqual(store.items.count, 1)
+        XCTAssertEqual(store.items.first?.recurrenceFrequency, .weekly)
+    }
+
     func testMovedMonthlyOccurrenceIsNotReintroducedAfterItsNewDatePasses() throws {
         let item = recurringItem(frequency: .monthly, anchor: date(2027, 1, 31))
         let originalOccurrence = date(2027, 2, 28)

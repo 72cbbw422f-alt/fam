@@ -1745,3 +1745,10 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Valideringen kontrollerar nu ursprungsdatumet mot den oförändrade återkomstserien, utan att låta ersättningsposter påverka kontrollen.
 - Regressionstest tillagt för flytt bakåt i tiden; det kontrollerar också att senare ordinarie förekomster finns kvar.
 - Testerna är tillagda men inte körda. Ingen build eller IPA har skapats.
+
+## 2026-12-14 – begränsa månads- och årsprojektion till visat kalenderintervall
+
+- Månads- och årsprojektionen kunde fortsätta söka efter en förekomst även när ingen sådan kunde rymmas i det begärda intervallet.
+- Beräkningen använder nu intervallets sista månad respektive år som övre gräns och undviker även tidigare force unwraps av datumkomponenter.
+- Två regressionstester säkerställer att en månadshändelse senare i månaden och en årshändelse senare på året inte läcker in i ett kortare visningsintervall.
+- Testerna är tillagda men inte körda. Ingen build eller IPA har skapats.

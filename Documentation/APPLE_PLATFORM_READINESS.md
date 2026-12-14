@@ -1,6 +1,6 @@
 # Apple platform readiness
 
-This document is the implementation contract for moving the local-first beta to a real, shared Apple-platform family app. Keep this work on `local-first-beta` until the architecture and device tests are complete.
+This document is the implementation contract for moving Familjen from its local-first beta to a shared Apple-platform family app. Current preparation work is on `test/calendar-recurrence-projection`; do not merge or switch branches without an explicit release decision.
 
 ## Product requirement
 
@@ -43,18 +43,20 @@ When membership and identifiers are available:
 
 ## Features that can be prepared before membership
 
-Current implementation progress on `local-first-beta`:
+Current implementation progress on `test/calendar-recurrence-projection`:
 - `FamilyRepository` defines the provider-neutral data contract and a change publisher.
 - Dashboard, calendar, shopping and notification view models receive that contract through constructor injection.
 - `FamilyStore` is the observable UI facade; SwiftUI views no longer call `LocalFamilyStore` directly.
 - `LocalFamilyStore` is the current default provider and supports an injected file URL for isolated persistence tests.
-- The XcodeGen scheme explicitly includes the iOS unit-test bundle; CI runs tests before the simulator build.
+- A read-only `FamilyCloudMigrationAudit` inventories persisted record counts and flags missing family/owner data, cross-family calendar records, dangling calendar-member references and duplicate stable IDs. It does not write to or alter local data.
+- CloudKit identity helpers and a schema contract are documented. Their unit tests are authored but have not been run in this environment.
+- A successful Xcode build, simulator test run and physical-device validation have not been established here; do not treat CI or build verification as complete.
 - This is still a local provider, not a CloudKit implementation. CI results and physical-device validation remain outstanding.
 
 
 - Complete SwiftUI screens and domain models.
 - Repository protocols and a local implementation for UI/offline testing.
-- CloudKit repository implementation behind the same protocols, with capability checks and clear unavailable-account states.
+- CloudKit repository implementation behind the same protocols, with capability checks and clear unavailable-account states. Not implemented yet.
 - CloudKit record mapping, schema documentation, migrations and deterministic IDs.
 - CKShare creation/acceptance flow and permission model, with device tests deferred until entitlements exist.
 - Local notifications and reminder rescheduling.
@@ -76,4 +78,4 @@ A green simulator build is necessary but not sufficient. Before calling a featur
 
 ## Current beta limitations
 
-The current `local-first-beta` stores family data and messages independently on each iPhone. It has no real shared family identity, CloudKit sync, remote messaging or cross-device notification delivery. Treat these as prototype-only until the CloudKit implementation and two-device tests pass.
+The current local provider stores family data and messages independently on each iPhone. It has no real shared family identity, CloudKit sync, remote messaging or cross-device notification delivery. Treat these as prototype-only until the CloudKit implementation and two-device tests pass.

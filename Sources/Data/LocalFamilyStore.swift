@@ -399,7 +399,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               item.familyID == series.familyID,
               item.recurrenceFrequency == .none,
               !item.isRecurringYearly,
-              occurrenceDate.timeIntervalSince1970.isFinite else {
+              occurrenceDate.timeIntervalSince1970.isFinite,
+              item.startsAt.timeIntervalSince1970.isFinite,
+              item.endsAt?.timeIntervalSince1970.isFinite ?? true else {
             persistenceError = "Aktiviteten kunde inte sparas. Kontrollera att den tillhör en återkommande aktivitet."
             return
         }

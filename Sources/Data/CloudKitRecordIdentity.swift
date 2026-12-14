@@ -35,9 +35,28 @@ enum CloudKitRecordIdentity {
         return "OccurrenceException-\(seriesID.uuidString.lowercased())-\(dayKey)"
     }
 
+    /// Produces the stable identity tuple used when mapping a domain object
+    /// into a CloudKit record. Family scope is explicit and must be checked
+    /// before accepting data returned from a shared database.
+    static func identity(type: String, id: UUID, familyID: UUID) -> CloudKitRecordKey {
+        CloudKitRecordKey(
+            recordType: type,
+            recordName: recordName(type: type, id: id),
+            familyScope: familyScope(familyID)
+        )
+    }
+
     /// A shared record must always carry the family scope separately from its
     /// stable record name; callers use this value for authorization checks.
     static func familyScope(_ familyID: UUID) -> String {
         familyID.uuidString.lowercased()
     }
+}
+
+/// CloudKit-neutral value object. Keeping the key independent of CKRecord
+/// makes identity and family-boundary rules testable without iCloud entitlements.
+struct CloudKitRecordKey: Equatable {
+    let recordType: String
+    let recordName: String
+    let familyScope: String
 }

@@ -1600,3 +1600,7 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Test**
 - Regressionstest tillagt för att verifiera att den andra flytten avvisas och att den första ändringen finns kvar även efter omladdning.
 - Testerna är inte körda i denna miljö.
+
+
+**Extra skydd i kalendergränssnittet**
+- Om äldre sparad data trots allt innehåller flera flyttade tillfällen på samma dag avbryts även redigering med ett tydligt fel. Gränssnittet väljer inte längre tyst den första träffen.

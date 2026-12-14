@@ -532,4 +532,65 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertFalse(projected.contains { calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, 9)) })
     }
 
+
+    func testCalendarProjectionClampsMonthlyOccurrenceAndReturnsToAnchorDay() throws {
+        let item = recurringItem(frequency: .monthly, anchor: date(2027, 1, 31))
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2027, 2, 1, 0, 0),
+            through: date(2027, 3, 31, 23, 59)
+        )
+
+        XCTAssertEqual(projected.count, 2)
+        XCTAssertTrue(calendar.isDate(projected[0].startsAt, inSameDayAs: date(2027, 2, 28)))
+        XCTAssertTrue(calendar.isDate(projected[1].startsAt, inSameDayAs: date(2027, 3, 31)))
+        XCTAssertEqual(calendar.component(.hour, from: projected[0].startsAt), 9)
+        XCTAssertEqual(calendar.component(.minute, from: projected[0].startsAt), 15)
+    }
+
+    func testCalendarProjectionKeepsYearlyLeapDayClamping() throws {
+        let item = recurringItem(frequency: .yearly, anchor: date(2024, 2, 29))
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2025, 1, 1, 0, 0),
+            through: date(2028, 3, 1, 23, 59)
+        )
+
+        XCTAssertEqual(projected.count, 4)
+        for expected in [
+            date(2025, 2, 28), date(2026, 2, 28),
+            date(2027, 2, 28), date(2028, 2, 29)
+        ] {
+            XCTAssertTrue(projected.contains {
+                calendar.isDate($0.startsAt, inSameDayAs: expected)
+            })
+        }
+    }
+
+    func testCalendarWeeklyProjectionPreservesLocalTimeAcrossSpringDST() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        func localDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try XCTUnwrap(stockholm.date(from: DateComponents(
+                year: year, month: month, day: day, hour: hour, minute: minute
+            )))
+        }
+
+        let item = recurringItem(frequency: .weekly, anchor: try localDate(2027, 3, 22, 9, 15))
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: try localDate(2027, 3, 23, 8, 0),
+            through: try localDate(2027, 4, 5, 23, 59),
+            timeZone: stockholm.timeZone
+        )
+
+        XCTAssertEqual(projected.count, 2)
+        let first = stockholm.dateComponents([.year, .month, .day, .hour, .minute], from: projected[0].startsAt)
+        let second = stockholm.dateComponents([.year, .month, .day, .hour, .minute], from: projected[1].startsAt)
+        XCTAssertEqual(first.day, 29)
+        XCTAssertEqual(second.day, 5)
+        XCTAssertEqual(first.hour, 9)
+        XCTAssertEqual(second.hour, 9)
+        XCTAssertEqual(first.minute, 15)
+        XCTAssertEqual(second.minute, 15)
+        XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: projected[0].startsAt), 7200)
+    }
+
 }

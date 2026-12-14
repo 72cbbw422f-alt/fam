@@ -285,6 +285,18 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(occurrence.startsAt, expected)
     }
 
+    func testProjectedOccurrencesHaveUniqueCalendarRowIdentityWithinSameSeries() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0), through: date(2026, 11, 30, 23, 59)
+        )
+
+        XCTAssertGreaterThan(projected.count, 1)
+        XCTAssertTrue(projected.allSatisfy { $0.id == item.id })
+        let identities = projected.map(\.calendarOccurrenceIdentity)
+        XCTAssertEqual(Set(identities).count, projected.count)
+    }
+
     func testCalendarProjectionReturnsEveryWeeklyOccurrenceInDisplayedMonth() throws {
         let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
         let projected = DashboardViewModel.projectOccurrences(

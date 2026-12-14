@@ -296,7 +296,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 func remainsInSeries(_ date: Date) -> Bool {
                     guard updatedSeries.recurrenceFrequency != .none || updatedSeries.isRecurringYearly,
                           date.timeIntervalSince1970.isFinite,
-                          let projected = DashboardViewModel.project([updatedSeries], from: date).first else {
+                          let validationDate = occurrenceCalendar.startOfDay(for: date)
+                    let projected = DashboardViewModel.project([updatedSeries], from: validationDate).first else {
                         return false
                     }
                     return occurrenceCalendar.isDate(projected.startsAt, inSameDayAs: date)

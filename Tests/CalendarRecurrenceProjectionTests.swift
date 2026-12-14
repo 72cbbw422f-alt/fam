@@ -148,6 +148,43 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertTrue(calendar.isDate(regularOccurrence.startsAt, inSameDayAs: date(2026, 11, 30)))
     }
 
+    func testOccurrenceOverrideCanMoveBackToItsOriginalDate() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenRestoreOriginalOccurrence-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        let anchor = date(2026, 11, 2, 9, 15)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [3600],
+            location: nil, recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let originalDate = date(2026, 11, 23, 9, 15)
+        var movedItem = series
+        movedItem.title = "Flyttat möte"
+        movedItem.startsAt = date(2026, 11, 24, 11, 0)
+        movedItem.recurrenceFrequency = .none
+        movedItem.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate, item: movedItem
+        )
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+
+        movedItem.startsAt = originalDate
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate, item: movedItem
+        )
+
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.first?.item.startsAt, originalDate)
+        XCTAssertNil(store.persistenceError)
+    }
+
     func testOccurrenceOverrideRejectsDateAlreadyUsedByRegularSeriesOccurrence() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenRecurringDateCollision-\\(UUID().uuidString)", isDirectory: true)

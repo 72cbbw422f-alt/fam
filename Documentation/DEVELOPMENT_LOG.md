@@ -1670,3 +1670,13 @@ Granskningen hittade ett scope-fel för enskilda tillfällen som flyttats från 
 - Utökat regressionstestet för flyttade tillfällen med kontroll av påminnelseprojektionen efter att förekomsten tagits bort.
 - Kontrollerar att påminnelsen för det flyttade datumet inte återkommer och att nästa ordinarie veckotillfälle fortfarande får seriens påminnelse.
 - Testerna är inte körda här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – behåll vald månad efter kalenderändringar
+
+Granskningen hittade att kalenderns spar-, flytt- och raderingsflöden laddade om modellen med standardintervallet från dagens datum. Om användaren arbetade i en annan månad kunde listan därför hoppa till fel period efter en ändring.
+
+- Kalenderns vy-modell kommer nu ihåg senast begärda start- och slutdatum.
+- Sparande av serie, flytt av enskilt tillfälle, överhoppning och radering laddar om samma visade intervall.
+- Regressionstest tillagt för att flytta ett tillfälle i november och verifiera att novembervyn ligger kvar med samtliga fem veckotillfällen.
+- Testerna är inte körda här; ingen build eller IPA har skapats.

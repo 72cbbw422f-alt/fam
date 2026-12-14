@@ -1645,3 +1645,14 @@ Månadsvyn visar nu flera förekomster från samma återkommande serie. Dessa de
 - Kalenderlistan använder förekomstidentiteten för raderna, så flera datum från samma serie kan renderas separat.
 - Regressionstest kontrollerar att projekterade tillfällen behåller samma serie-ID men får unika radidentiteter.
 - Testerna är tillagda men inte körda här; ingen build eller IPA har skapats.
+
+
+## 2026-12-14 – redigera och radera flyttade återkommande tillfällen
+
+Granskningen hittade ett scope-fel för enskilda tillfällen som flyttats från sin ursprungliga dag. Ersättningsposten har avsiktligt ingen egen upprepningsregel, men tillhör fortfarande en återkommande serie.
+
+- Kalendern identifierar nu även flyttade ersättningsposter som återkommande tillfällen genom deras sparade override.
+- Redigering visar därmed valet mellan bara tillfället och hela serien, i stället för att direkt ändra serieposten.
+- Radering visar samma val och kan ta bort det flyttade tillfället utan att radera hela serien.
+- Vid flera flyttade tillfällen på samma synliga datum blockeras fortsatt tvetydig redigering/radering av tillfället i lagringslagrets validering.
+- Ingen build eller testkörning har gjorts här; ingen IPA har skapats.

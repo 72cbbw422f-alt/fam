@@ -52,6 +52,27 @@ final class CloudKitRecordIdentityTests: XCTestCase {
         )
     }
 
+    func testRecordIdentityIncludesExplicitFamilyScope() {
+        let recordID = UUID(uuidString: "A1B2C3D4-E5F6-4789-ABCD-0123456789AB")!
+        let familyA = UUID(uuidString: "11111111-2222-4333-8444-555555555555")!
+        let familyB = UUID(uuidString: "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE")!
+
+        let keyA = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.calendarItem,
+            id: recordID,
+            familyID: familyA
+        )
+        let keyB = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.calendarItem,
+            id: recordID,
+            familyID: familyB
+        )
+
+        XCTAssertEqual(keyA.recordName, keyB.recordName)
+        XCTAssertNotEqual(keyA.familyScope, keyB.familyScope)
+        XCTAssertEqual(keyA.recordType, CloudKitRecordIdentity.RecordType.calendarItem)
+    }
+
     func testFamilyScopeIsStableAndNormalized() {
         let familyID = UUID(uuidString: "A1B2C3D4-E5F6-4789-ABCD-0123456789AB")!
         XCTAssertEqual(

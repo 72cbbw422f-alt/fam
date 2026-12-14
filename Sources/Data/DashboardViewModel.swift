@@ -92,6 +92,23 @@ final class DashboardViewModel: ObservableObject {
                                                           hour: hour, minute: minute, second: second))
             }
 
+            // Only honor persisted overrides whose original date is still part of
+            // this recurrence and has not been explicitly skipped. The calendar
+            // window projection applies the same rule; keeping dashboard/reminder
+            // projection aligned prevents stale snapshots from resurfacing events.
+            let validOverrides = overrides.filter { override in
+                guard override.seriesID == item.id,
+                      !exceptions.contains(where: {
+                          $0.seriesID == item.id
+                              && calendar.isDate($0.occurrenceDate, inSameDayAs: override.occurrenceDate)
+                      }),
+                      let expected = DashboardViewModel.project(
+                          [item], from: calendar.startOfDay(for: override.occurrenceDate),
+                          overrides: [], timeZone: timeZone
+                      ).first else { return false }
+                return calendar.isDate(expected.startsAt, inSameDayAs: override.occurrenceDate)
+            }
+
             var next: Date?
             switch frequency {
             case .none:
@@ -162,8 +179,8 @@ final class DashboardViewModel: ObservableObject {
                 let isSkipped = exceptions.contains {
                     $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrence)
                 }
-                let matchingOverride = overrides.first {
-                    $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrence)
+                let matchingOverride = validOverrides.first {
+                    calendar.isDate($0.occurrenceDate, inSameDayAs: occurrence)
                 }
 
                 if let matchingOverride {
@@ -185,9 +202,8 @@ final class DashboardViewModel: ObservableObject {
 
             // An override can belong to an older original date but be moved into
             // the future. Include it when choosing the next effective occurrence.
-            projectedCandidates.append(contentsOf: overrides.compactMap { override in
-                guard override.seriesID == item.id,
-                      override.item.startsAt >= date else { return nil }
+            projectedCandidates.append(contentsOf: validOverrides.compactMap { override in
+                guard override.item.startsAt >= date else { return nil }
                 return override.item
             })
             return projectedCandidates.min { $0.startsAt < $1.startsAt }

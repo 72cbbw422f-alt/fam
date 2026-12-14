@@ -1584,3 +1584,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Kodändringen är incheckad. iOS-notiscentrets faktiska pending/delivered-listor är inte verifierade i denna miljö.
 - Ingen byggning eller IPA har gjorts.
+
+
+## 2026-12-14 – förhindra krockar mellan flyttade återkommande tillfällen
+
+**Problem**
+- Två olika ursprungliga tillfällen i samma serie kunde flyttas till samma kalenderdag.
+- Eftersom redigering och borttagning identifierar ett flyttat tillfälle via dess synliga datum kunde sådana krockar göra kopplingen till ursprungsdatumet tvetydig.
+
+**Ändrat**
+- Lagringen avvisar nu en flytt som skulle placera två olika tillfällen i samma serie på samma kalenderdag.
+- Borttagning av ett flyttat tillfälle avbryts med ett tydligt fel om äldre data redan innehåller flera sådana träffar, i stället för att godtyckligt välja den första.
+- Befintliga sparade ändringar lämnas orörda när en krock avvisas.
+
+**Test**
+- Regressionstest tillagt för att verifiera att den andra flytten avvisas och att den första ändringen finns kvar även efter omladdning.
+- Testerna är inte körda i denna miljö.

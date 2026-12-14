@@ -559,7 +559,7 @@ struct FamilyCalendarView: View {
         return AnyView(
             ForEach(groupedVisibleItems, id: \.date) { group in
                 Section {
-                    ForEach(group.items) { item in
+                    ForEach(group.items, id: \.calendarOccurrenceIdentity) { item in
                         calendarItemRow(item)
                     }
                 } header: {

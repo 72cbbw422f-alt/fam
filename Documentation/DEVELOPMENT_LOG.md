@@ -1731,3 +1731,9 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Regressionstest tillagt för en veckoförekomst vars ursprungsdatum har en senare klocktid än seriens ordinarie tid.
 - Testerna är inte körda. Ingen build eller IPA har skapats.
 
+## 2026-12-14 – konsekvent dygnsvalidering vid sparande och överhoppning
+
+- Samma dygnsbaserade validering används nu när en flyttad förekomst sparas och när ett enskilt återkommande tillfälle hoppas över.
+- Valideringen utgår från kalenderdygnets början, så en visad eller sparad förekomst med annan klocktid samma dag inte av misstag kopplas till nästa vecka.
+- Två regressionstester tillagda: sparande av flyttad förekomst med avvikande klocktid på ursprungsdagen samt överhoppning av förekomst med senare klocktid samma dag.
+- Testerna är tillagda men inte körda. Ingen build eller IPA har skapats.

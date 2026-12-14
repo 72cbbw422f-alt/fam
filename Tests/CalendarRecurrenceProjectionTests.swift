@@ -456,6 +456,34 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(Set(identities).count, projected.count)
     }
 
+    func testCalendarProjectionKeepsLaterOccurrencesAfterEarlierMovedOverride() throws {
+        let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
+        let originalDate = date(2026, 11, 23, 9, 15)
+        var movedItem = item
+        movedItem.title = "Flyttat möte"
+        movedItem.startsAt = date(2026, 11, 20, 11, 0)
+        movedItem.recurrenceFrequency = .none
+        movedItem.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: item.id, occurrenceDate: originalDate, item: movedItem
+        )
+
+        let projected = DashboardViewModel.projectOccurrences(
+            [item], from: date(2026, 11, 1, 0, 0),
+            through: date(2026, 11, 30, 23, 59), overrides: [override]
+        )
+
+        XCTAssertEqual(projected.count, 5)
+        XCTAssertEqual(projected.filter { $0.title == "Flyttat möte" }.count, 1)
+        XCTAssertTrue(projected.contains {
+            calendar.isDate($0.startsAt, inSameDayAs: date(2026, 11, 30))
+                && $0.title == item.title
+        })
+        XCTAssertFalse(projected.contains {
+            calendar.isDate($0.startsAt, inSameDayAs: originalDate)
+        })
+    }
+
     func testCalendarProjectionReturnsEveryWeeklyOccurrenceInDisplayedMonth() throws {
         let item = recurringItem(frequency: .weekly, anchor: date(2026, 11, 2))
         let projected = DashboardViewModel.projectOccurrences(

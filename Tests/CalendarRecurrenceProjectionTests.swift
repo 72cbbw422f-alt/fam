@@ -190,6 +190,14 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(store.skippedOccurrences.first?.occurrenceDate, originalDate)
         XCTAssertEqual(store.items.count, 1)
         XCTAssertEqual(store.items.first?.recurrenceFrequency, .weekly)
+
+        let nextReminder = try XCTUnwrap(LocalReminderScheduler.makeCandidates(
+            for: store.items, now: date(2026, 11, 24, 0, 0),
+            skipping: store.skippedOccurrences, overrides: store.occurrenceOverrides
+        ).first)
+        XCTAssertEqual(nextReminder.item.title, "Veckomöte")
+        XCTAssertTrue(calendar.isDate(nextReminder.item.startsAt, inSameDayAs: date(2026, 11, 30)))
+        XCTAssertEqual(nextReminder.offset, 3600)
     }
 
     func testMovedMonthlyOccurrenceIsNotReintroducedAfterItsNewDatePasses() throws {

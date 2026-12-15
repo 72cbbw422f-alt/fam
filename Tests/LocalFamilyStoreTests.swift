@@ -1748,4 +1748,43 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(store.medicationPickups.first?.medicationName, "Läkemedel")
     }
 
+
+    func testCorruptSnapshotCanBeRestoredFromValidatedArchive() throws {
+        let (sourceStore, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        sourceStore.createFamily(name: "Familjen", ownerName: "Niklas")
+        sourceStore.addChild(name: "Cleo")
+        let archive = try FamilyLocalMigrationArchive.capture(from: sourceStore)
+        let archiveURL = directory.appendingPathComponent("family-recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+
+        let snapshotURL = directory.appendingPathComponent("damaged-store.json")
+        try Data("{ broken json".utf8).write(to: snapshotURL)
+        let damagedStore = LocalFamilyStore(fileURL: snapshotURL)
+        XCTAssertNotNil(damagedStore.persistenceError)
+        XCTAssertNil(damagedStore.family)
+
+        try damagedStore.restoreFromArchive(at: archiveURL)
+
+        XCTAssertEqual(damagedStore.family?.id, sourceStore.family?.id)
+        XCTAssertEqual(damagedStore.members.map(\\.displayName), ["Niklas", "Cleo"])
+        XCTAssertNil(damagedStore.persistenceError)
+
+        let reloaded = LocalFamilyStore(fileURL: snapshotURL)
+        XCTAssertEqual(reloaded.family?.id, sourceStore.family?.id)
+        XCTAssertEqual(reloaded.members.map(\\.displayName), ["Niklas", "Cleo"])
+    }
+
+    func testArchiveRestoreIsRejectedWhenStoreIsNotCorrupt() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let archive = try FamilyLocalMigrationArchive.capture(from: store)
+        let archiveURL = directory.appendingPathComponent("family-recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+
+        XCTAssertThrowsError(try store.restoreFromArchive(at: archiveURL))
+        XCTAssertEqual(store.family?.name, "Familjen")
+    }
+
 }

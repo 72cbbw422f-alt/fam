@@ -267,6 +267,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             items[index].isForEveryone = isForEveryone
             items[index].responsibleMemberID = validResponsibleID
             items[index].recurrenceFrequency = recurrenceFrequency == .none && recurring ? .yearly : recurrenceFrequency
+            if previousFrequency == .none && items[index].recurrenceFrequency != .none {
+                items[index].recurrenceTimeZoneIdentifier = TimeZone.current.identifier
+            }
             items[index].isRecurringYearly = items[index].recurrenceFrequency == .yearly
             items[index].reminderOffsets = reminderOffsets
 
@@ -339,7 +342,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                     location: location,
                                     latitude: latitude,
                                     longitude: longitude,
-                                    recurrenceFrequency: recurrenceFrequency == .none && recurring ? .yearly : recurrenceFrequency))
+                                    recurrenceFrequency: recurrenceFrequency == .none && recurring ? .yearly : recurrenceFrequency,
+                                    recurrenceTimeZoneIdentifier: (recurrenceFrequency == .none && !recurring) ? nil : TimeZone.current.identifier))
         }
         if !saveToDisk() {
             items = previousItems

@@ -206,7 +206,7 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
             healthReminders: archive.healthReminders
         )
 
-        XCTAssertThrowsError(try tampered.validate()) { error in
+        XCTAssertThrowsError(try tampered.validateForCloudMigration()) { error in
             XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .unsafeAudit)
         }
     }

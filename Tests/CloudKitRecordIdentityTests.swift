@@ -65,7 +65,7 @@ final class CloudKitRecordIdentityTests: XCTestCase {
         var deviceA = Calendar(identifier: .gregorian)
         deviceA.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         var deviceB = Calendar(identifier: .gregorian)
-        deviceB.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        deviceB.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
 
         XCTAssertNotEqual(
             deviceA.component(.day, from: occurrence),

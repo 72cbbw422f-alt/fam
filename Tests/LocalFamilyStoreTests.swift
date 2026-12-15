@@ -1708,4 +1708,44 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(store.healthReminders.first?.title, "Vårdpåminnelse")
     }
 
+
+    func testPrescriptionAndPickupCannotChangeMemberThroughStaleCopies() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addMember(name: "Villemo")
+        let owner = try XCTUnwrap(store.members.first)
+        let otherMember = try XCTUnwrap(store.members.first(where: { $0.id != owner.id }))
+        let familyID = try XCTUnwrap(store.family).id
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: owner.id, medicationName: "Läkemedel"
+        )
+        store.saveHealthPrescription(prescription)
+        var stalePrescription = prescription
+        stalePrescription.memberID = otherMember.id
+        stalePrescription.medicationName = "Felaktigt flyttat recept"
+        store.saveHealthPrescription(stalePrescription)
+
+        XCTAssertEqual(store.healthPrescriptions.count, 1)
+        XCTAssertEqual(store.healthPrescriptions.first?.memberID, owner.id)
+        XCTAssertEqual(store.healthPrescriptions.first?.medicationName, "Läkemedel")
+
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: owner.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel", dueAt: date
+        )
+        store.saveMedicationPickup(pickup)
+        var stalePickup = pickup
+        stalePickup.memberID = otherMember.id
+        stalePickup.medicationName = "Felaktigt flyttad uthämtning"
+        store.saveMedicationPickup(stalePickup)
+
+        XCTAssertEqual(store.medicationPickups.count, 1)
+        XCTAssertEqual(store.medicationPickups.first?.memberID, owner.id)
+        XCTAssertEqual(store.medicationPickups.first?.prescriptionID, prescription.id)
+        XCTAssertEqual(store.medicationPickups.first?.medicationName, "Läkemedel")
+    }
+
 }

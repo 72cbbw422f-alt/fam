@@ -22,7 +22,9 @@ protocol FamilyRepository: AnyObject {
     var healthProfileInformation: [HealthProfileInformation] { get }
     var healthReminders: [HealthReminder] { get }
     var messages: [FamilyMessage] { get }
-    var persistenceError: String? { get }
+    var persistenceError: String?
+    var recoveryRequired: Bool { get }
+    func restoreFromArchive(at archiveURL: URL) throws { get }
 
     func createFamily(name: String, ownerName: String)
     func renameFamily(name: String)

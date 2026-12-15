@@ -1049,6 +1049,82 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         return String(trimmed.prefix(limit))
     }
 
+    enum RecoveryError: Error {
+        case recoveryNotRequired
+        case archiveFamilyMismatch
+    }
+
+    /// Restore a previously exported local archive only after a corrupt snapshot
+    /// has blocked normal writes. The archive is validated before any state changes.
+    func restoreFromArchive(at archiveURL: URL) throws {
+        guard persistenceBlockedByCorruption else {
+            throw RecoveryError.recoveryNotRequired
+        }
+        let archive = try FamilyLocalMigrationArchive.readValidated(from: archiveURL)
+        guard archive.family.id == archive.familyID else {
+            throw RecoveryError.archiveFamilyMismatch
+        }
+
+        let previous = Snapshot(
+            family: family, members: members, items: items,
+            shoppingItems: shoppingItems,
+            favoriteShoppingItemTitles: favoriteShoppingItemTitles,
+            notifications: notifications, messages: messages,
+            skippedOccurrences: skippedOccurrences,
+            occurrenceOverrides: occurrenceOverrides,
+            giftIdeas: giftIdeas, christmasGifts: christmasGifts,
+            healthRecords: healthRecords, healthPrescriptions: healthPrescriptions,
+            medicationPickups: medicationPickups,
+            healthProfileInformation: healthProfileInformation,
+            healthReminders: healthReminders
+        )
+        apply(archive)
+        persistenceBlockedByCorruption = false
+        guard saveToDisk() else {
+            apply(previous)
+            persistenceBlockedByCorruption = true
+            return
+        }
+    }
+
+    private func apply(_ archive: FamilyLocalMigrationArchive) {
+        family = archive.family
+        members = archive.members
+        items = archive.items
+        skippedOccurrences = archive.skippedOccurrences
+        occurrenceOverrides = archive.occurrenceOverrides
+        shoppingItems = archive.shoppingItems
+        favoriteShoppingItemTitles = archive.favoriteShoppingItemTitles
+        giftIdeas = archive.giftIdeas
+        christmasGifts = archive.christmasGifts
+        notifications = archive.notifications
+        messages = archive.messages
+        healthRecords = archive.healthRecords
+        healthPrescriptions = archive.healthPrescriptions
+        medicationPickups = archive.medicationPickups
+        healthProfileInformation = archive.healthProfileInformation
+        healthReminders = archive.healthReminders
+    }
+
+    private func apply(_ snapshot: Snapshot) {
+        family = snapshot.family
+        members = snapshot.members
+        items = snapshot.items
+        skippedOccurrences = snapshot.skippedOccurrences ?? []
+        occurrenceOverrides = snapshot.occurrenceOverrides ?? []
+        shoppingItems = snapshot.shoppingItems
+        favoriteShoppingItemTitles = snapshot.favoriteShoppingItemTitles ?? []
+        giftIdeas = snapshot.giftIdeas ?? []
+        christmasGifts = snapshot.christmasGifts ?? []
+        notifications = snapshot.notifications
+        messages = snapshot.messages ?? []
+        healthRecords = snapshot.healthRecords ?? []
+        healthPrescriptions = snapshot.healthPrescriptions ?? []
+        medicationPickups = snapshot.medicationPickups ?? []
+        healthProfileInformation = snapshot.healthProfileInformation ?? []
+        healthReminders = snapshot.healthReminders ?? []
+    }
+
     private struct Snapshot: Codable {
         var family: Family?
         var members: [FamilyMember]

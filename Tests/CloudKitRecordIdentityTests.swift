@@ -36,19 +36,47 @@ final class CloudKitRecordIdentityTests: XCTestCase {
 
         XCTAssertEqual(
             CloudKitRecordIdentity.occurrenceRecordName(
-                seriesID: seriesID, occurrenceDate: morning, calendar: stockholm
+                seriesID: seriesID, occurrenceDate: morning, timeZoneIdentifier: "Europe/Stockholm"
             ),
             CloudKitRecordIdentity.occurrenceRecordName(
-                seriesID: seriesID, occurrenceDate: evening, calendar: stockholm
+                seriesID: seriesID, occurrenceDate: evening, timeZoneIdentifier: "Europe/Stockholm"
             )
         )
         XCTAssertNotEqual(
             CloudKitRecordIdentity.occurrenceRecordName(
-                seriesID: seriesID, occurrenceDate: morning, calendar: stockholm
+                seriesID: seriesID, occurrenceDate: morning, timeZoneIdentifier: "Europe/Stockholm"
             ),
             CloudKitRecordIdentity.occurrenceRecordName(
-                seriesID: seriesID, occurrenceDate: nextDay, calendar: stockholm
+                seriesID: seriesID, occurrenceDate: nextDay, timeZoneIdentifier: "Europe/Stockholm"
             )
+        )
+    }
+
+
+    func testOccurrenceIdentityUsesPersistedSeriesTimeZoneRegardlessOfDeviceTimeZone() throws {
+        let seriesID = UUID(uuidString: "A1B2C3D4-E5F6-4789-ABCD-0123456789AB")!
+        // 00:30 in Stockholm is still the previous UTC calendar day.
+        let occurrence = try XCTUnwrap(
+            Calendar(identifier: .gregorian).date(from: DateComponents(
+                timeZone: TimeZone(secondsFromGMT: 0),
+                year: 2027, month: 3, day: 27, hour: 23, minute: 30
+            ))
+        )
+        var deviceA = Calendar(identifier: .gregorian)
+        deviceA.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        var deviceB = Calendar(identifier: .gregorian)
+        deviceB.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+
+        XCTAssertNotEqual(
+            deviceA.component(.day, from: occurrence),
+            deviceB.component(.day, from: occurrence)
+        )
+        XCTAssertEqual(
+            CloudKitRecordIdentity.occurrenceRecordName(
+                seriesID: seriesID, occurrenceDate: occurrence,
+                timeZoneIdentifier: "Europe/Stockholm"
+            ),
+            "OccurrenceException-a1b2c3d4-e5f6-4789-abcd-0123456789ab-20270328"
         )
     }
 

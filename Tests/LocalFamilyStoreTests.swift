@@ -1635,4 +1635,50 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.giftIdeas.isEmpty)
     }
 
+
+    func testSavingStaleHealthRecordPreservesItsCanonicalCalendarLink() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let originalCalendarID = UUID()
+        let record = HealthRecord(
+            familyID: try XCTUnwrap(store.family).id, memberID: member.id,
+            type: .appointment, title: "Vårdbesök", startsAt: date,
+            calendarItemID: originalCalendarID
+        )
+        store.saveHealthRecord(record)
+        XCTAssertEqual(store.healthRecords.first?.calendarItemID, originalCalendarID)
+        XCTAssertTrue(store.items.contains(where: { $0.id == originalCalendarID }))
+
+        var staleCopy = record
+        staleCopy.calendarItemID = UUID()
+        staleCopy.title = "Uppdaterat vårdbesök"
+        store.saveHealthRecord(staleCopy)
+
+        XCTAssertEqual(store.healthRecords.count, 1)
+        XCTAssertEqual(store.healthRecords.first?.calendarItemID, originalCalendarID)
+        XCTAssertEqual(store.items.filter { $0.kind == .healthVisit }.map(\\.id), [originalCalendarID])
+        XCTAssertEqual(store.items.first(where: { $0.id == originalCalendarID })?.title,
+                       "Uppdaterat vårdbesök")
+    }
+
+    func testSavingHealthRecordRejectsMemberFromAnotherFamily() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let otherFamilyMemberID = UUID()
+        let record = HealthRecord(
+            familyID: try XCTUnwrap(store.family).id, memberID: otherFamilyMemberID,
+            type: .appointment, title: "Felaktig koppling",
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        store.saveHealthRecord(record)
+
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertTrue(store.items.isEmpty)
+    }
+
 }

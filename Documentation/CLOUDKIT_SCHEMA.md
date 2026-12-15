@@ -56,6 +56,10 @@ Use CloudKit record change tags and server change errors for optimistic concurre
 
 The final field list for health and notification records must be completed against the full domain models before deploying the development schema. Do not infer fields from UI labels.
 
+### Health-data sharing gate
+
+`HealthVisibility.personal` means local/private. `HealthVisibility.sharedSummary` currently controls display in the app's family overview; it is not consent for cross-account CloudKit sharing. Until a separate, informed consent flow and field-level projection are designed, **no health record, prescription, medication pickup, profile information or health reminder may be automatically uploaded to the family-shared database**. Keep complete health records in the local recovery archive, which is not a CloudKit payload.
+
 ## Conflict and deletion policy
 
 1. Treat CloudKit record change tags as the authoritative optimistic-concurrency token.

@@ -68,10 +68,10 @@ final class DashboardViewModel: ObservableObject {
 
     static func project(_ source: [FamilyItem], from date: Date, skipping exceptions: [FamilyOccurrenceException] = [],
                         overrides: [FamilyOccurrenceOverride] = [], timeZone: TimeZone = .current) -> [FamilyItem] {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-
         return source.compactMap { item in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = item.recurrenceTimeZoneIdentifier
+                .flatMap(TimeZone.init(identifier:)) ?? timeZone
             let frequency = item.recurrenceFrequency == .none && item.isRecurringYearly
                 ? FamilyRecurrenceFrequency.yearly : item.recurrenceFrequency
             guard frequency != .none else {
@@ -221,10 +221,10 @@ final class DashboardViewModel: ObservableObject {
         timeZone: TimeZone = .current
     ) -> [FamilyItem] {
         guard startDate <= endDate else { return [] }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-
         return source.flatMap { item -> [FamilyItem] in
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = item.recurrenceTimeZoneIdentifier
+                .flatMap(TimeZone.init(identifier:)) ?? timeZone
             let frequency = item.recurrenceFrequency == .none && item.isRecurringYearly
                 ? FamilyRecurrenceFrequency.yearly : item.recurrenceFrequency
             guard frequency != .none else {

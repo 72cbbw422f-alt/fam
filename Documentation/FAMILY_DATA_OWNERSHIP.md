@@ -69,7 +69,7 @@ This is a **provisional allowlist**, not permission to upload today. Messages, n
 
 - Every shared record is scoped to the active family root.
 - Every member reference resolves to a member in that family.
-- Every recurrence exception/override resolves to a valid series.
+- Every recurrence exception/override resolves to a valid recurring series, has a finite original date, uses a unique series-plus-local-day identity, and does not conflict with a skipped date. Overrides must retain the series ID and active family scope, remain non-recurring replacements, and reference existing family members.
 - Shopping list ownership is proven rather than inferred.
 - Health-linked calendar records are excluded or transformed through a separately approved projection.
 - No message, notification, favorite, or health record enters the initial shared payload.

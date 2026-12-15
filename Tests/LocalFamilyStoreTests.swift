@@ -1911,6 +1911,32 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.occurrenceOverrides, source.occurrenceOverrides)
     }
 
+    func testRecoveryArchivePreservesMessagesAndNotificationReadState() throws {
+        let (source, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        source.createFamily(name: "Familjen", ownerName: "Niklas")
+        source.sendMessage("Kom ihåg matsäcken", conversationID: "family", kind: .family)
+        source.sendMessage("Tandläkartid på torsdag", conversationID: "health", kind: .health)
+        source.markConversationRead("family")
+
+        let archive = try FamilyLocalMigrationArchive.capture(from: source)
+        let archiveURL = directory.appendingPathComponent("communication-recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+        let damagedURL = directory.appendingPathComponent("damaged-communication.json")
+        try Data("{ damaged".utf8).write(to: damagedURL)
+        let restored = LocalFamilyStore(fileURL: damagedURL)
+        try restored.restoreFromArchive(at: archiveURL)
+
+        XCTAssertEqual(restored.messages, source.messages)
+        XCTAssertEqual(restored.messages.filter { $0.conversationID == "family" }.count, 1)
+        XCTAssertNotNil(restored.messages.first { $0.conversationID == "family" }?.readAt)
+        XCTAssertNil(restored.messages.first { $0.conversationID == "health" }?.readAt)
+
+        let reloaded = LocalFamilyStore(fileURL: damagedURL)
+        XCTAssertEqual(reloaded.messages, source.messages)
+    }
+
     func testInvalidArchiveKeepsCorruptionRecoveryBlocked() throws {
         let (_, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

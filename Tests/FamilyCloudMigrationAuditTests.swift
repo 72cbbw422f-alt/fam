@@ -31,6 +31,18 @@ final class FamilyCloudMigrationAuditTests: XCTestCase {
         XCTAssertTrue(overrideIssues.isEmpty)
     }
 
+    func testRecurringSeriesTimeZoneSurvivesLocalSnapshotCodableRoundTrip() throws {
+        let familyID = UUID()
+        let series = makeItem(familyID: familyID, memberID: nil, frequency: .monthly)
+
+        let data = try JSONEncoder().encode(series)
+        let decoded = try JSONDecoder().decode(FamilyItem.self, from: data)
+
+        XCTAssertEqual(decoded.recurrenceTimeZoneIdentifier, "Europe/Stockholm")
+        XCTAssertEqual(decoded.id, series.id)
+        XCTAssertEqual(decoded.recurrenceFrequency, .monthly)
+    }
+
     func testRecurringSeriesWithoutPersistedTimeZoneBlocksMigration() {
         let familyID = UUID()
         let legacySeries = makeItem(familyID: familyID, memberID: nil, frequency: .weekly)

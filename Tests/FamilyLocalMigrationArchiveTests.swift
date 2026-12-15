@@ -76,6 +76,75 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         }
     }
 
+    func testValidationRechecksRelationshipsInsteadOfTrustingEmbeddedAudit() throws {
+        let archive = makeArchive()
+        let originalOwner = try XCTUnwrap(archive.members.first)
+        let foreignOwner = FamilyMember(
+            id: originalOwner.id,
+            familyID: UUID(),
+            displayName: originalOwner.displayName,
+            role: originalOwner.role,
+            linkedUserID: originalOwner.linkedUserID
+        )
+        let tampered = FamilyLocalMigrationArchive(
+            schemaVersion: archive.schemaVersion,
+            generatedAt: archive.generatedAt,
+            familyID: archive.familyID,
+            audit: archive.audit,
+            family: archive.family,
+            members: [foreignOwner],
+            items: archive.items,
+            skippedOccurrences: archive.skippedOccurrences,
+            occurrenceOverrides: archive.occurrenceOverrides,
+            shoppingItems: archive.shoppingItems,
+            favoriteShoppingItemTitles: archive.favoriteShoppingItemTitles,
+            giftIdeas: archive.giftIdeas,
+            christmasGifts: archive.christmasGifts,
+            notifications: archive.notifications,
+            messages: archive.messages,
+            healthRecords: archive.healthRecords,
+            healthPrescriptions: archive.healthPrescriptions,
+            medicationPickups: archive.medicationPickups,
+            healthProfileInformation: archive.healthProfileInformation,
+            healthReminders: archive.healthReminders
+        )
+
+        XCTAssertThrowsError(try tampered.validate()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .unsafeAudit)
+        }
+    }
+
+    func testValidationRejectsDuplicateStableIDsEvenWhenCountsMatch() throws {
+        let archive = makeArchive()
+        let owner = try XCTUnwrap(archive.members.first)
+        let tampered = FamilyLocalMigrationArchive(
+            schemaVersion: archive.schemaVersion,
+            generatedAt: archive.generatedAt,
+            familyID: archive.familyID,
+            audit: archive.audit,
+            family: archive.family,
+            members: [owner, owner],
+            items: archive.items,
+            skippedOccurrences: archive.skippedOccurrences,
+            occurrenceOverrides: archive.occurrenceOverrides,
+            shoppingItems: archive.shoppingItems,
+            favoriteShoppingItemTitles: archive.favoriteShoppingItemTitles,
+            giftIdeas: archive.giftIdeas,
+            christmasGifts: archive.christmasGifts,
+            notifications: archive.notifications,
+            messages: archive.messages,
+            healthRecords: archive.healthRecords,
+            healthPrescriptions: archive.healthPrescriptions,
+            medicationPickups: archive.medicationPickups,
+            healthProfileInformation: archive.healthProfileInformation,
+            healthReminders: archive.healthReminders
+        )
+
+        XCTAssertThrowsError(try tampered.validate()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .unsafeAudit)
+        }
+    }
+
     func testValidationRejectsUnsupportedSchemaVersion() throws {
         let archive = makeArchive()
         let unsupported = FamilyLocalMigrationArchive(

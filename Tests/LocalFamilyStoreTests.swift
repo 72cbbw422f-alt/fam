@@ -1775,6 +1775,27 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.members.map(\.displayName), ["Niklas", "Cleo"])
     }
 
+    func testInvalidArchiveKeepsCorruptionRecoveryBlocked() throws {
+        let (_, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let snapshotURL = directory.appendingPathComponent("damaged-store.json")
+        try Data("{ broken snapshot".utf8).write(to: snapshotURL)
+        let damagedStore = LocalFamilyStore(fileURL: snapshotURL)
+        XCTAssertTrue(damagedStore.recoveryRequired)
+
+        let invalidArchiveURL = directory.appendingPathComponent("invalid-recovery.json")
+        try Data("{ not a valid archive".utf8).write(to: invalidArchiveURL)
+
+        XCTAssertThrowsError(try damagedStore.restoreFromArchive(at: invalidArchiveURL))
+        XCTAssertTrue(damagedStore.recoveryRequired)
+        XCTAssertNotNil(damagedStore.persistenceError)
+
+        damagedStore.createFamily(name: "Should not persist", ownerName: "Test")
+        XCTAssertNil(damagedStore.family)
+        XCTAssertTrue(damagedStore.recoveryRequired)
+    }
+
     func testArchiveRestoreIsRejectedWhenStoreIsNotCorrupt() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

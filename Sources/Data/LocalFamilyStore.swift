@@ -1075,6 +1075,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 .appendingPathComponent("\(fileURL.lastPathComponent).corrupt-\(UUID().uuidString)")
             do {
                 try FileManager.default.moveItem(at: fileURL, to: recoveryURL)
+                // The original bytes are preserved, but the app must not silently
+                // start an empty family store after a decode failure. Require an
+                // explicit recovery path before allowing any subsequent writes.
+                persistenceBlockedByCorruption = true
+                persistenceError = "Familjedata kunde inte läsas. Originalfilen har sparats som återställningskopia. Skrivningar är spärrade tills data har återställts."
             } catch {
                 // Never overwrite the only copy if recovery preservation failed.
                 persistenceBlockedByCorruption = true

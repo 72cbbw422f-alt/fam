@@ -120,6 +120,43 @@ final class FamilyCloudMigrationAuditTests: XCTestCase {
         XCTAssertTrue(conflictIssues.contains { $0.contains("både överhoppat och flyttat") })
     }
 
+    func testMedicationPickupMustReferencePrescriptionForSameFamilyMember() {
+        let familyID = UUID()
+        let memberID = UUID()
+        let otherMemberID = UUID()
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: memberID, medicationName: "Läkemedel"
+        )
+        let validPickup = MedicationPickup(
+            familyID: familyID, memberID: memberID,
+            prescriptionID: prescription.id, medicationName: "Läkemedel",
+            dueAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        XCTAssertTrue(FamilyCloudMigrationAudit.medicationPickupIntegrityIssues(
+            pickups: [validPickup], prescriptions: [prescription], familyID: familyID
+        ).isEmpty)
+
+        let wrongOwnerPickup = MedicationPickup(
+            familyID: familyID, memberID: otherMemberID,
+            prescriptionID: prescription.id, medicationName: "Läkemedel",
+            dueAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let issues = FamilyCloudMigrationAudit.medicationPickupIntegrityIssues(
+            pickups: [wrongOwnerPickup], prescriptions: [prescription], familyID: familyID
+        )
+        XCTAssertEqual(issues.count, 1)
+        XCTAssertTrue(issues[0].contains("tillhör en annan familjemedlem"))
+
+        let orphanPickup = MedicationPickup(
+            familyID: familyID, memberID: memberID,
+            prescriptionID: UUID(), medicationName: "Läkemedel",
+            dueAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        XCTAssertEqual(FamilyCloudMigrationAudit.medicationPickupIntegrityIssues(
+            pickups: [orphanPickup], prescriptions: [prescription], familyID: familyID
+        ).count, 1)
+    }
+
     private func makeMember(familyID: UUID) -> FamilyMember {
         FamilyMember(id: UUID(), familyID: familyID, displayName: "Test",
                      role: .owner, linkedUserID: nil)

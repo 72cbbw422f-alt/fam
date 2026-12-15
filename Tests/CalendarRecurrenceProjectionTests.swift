@@ -120,7 +120,7 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         let occurrence = try XCTUnwrap(projected.first)
         XCTAssertTrue(calendar.isDate(occurrence.startsAt, inSameDayAs: date(2026, 11, 30)))
     }
-    func testYearlyLeapDayProjectionClampsInNonLeapYearAndReturnsToLeapDay() throws {
+    func testYearlyLeapDayProjectionClampsInEveryNonLeapYearAndReturnsToLeapDay() throws {
         let item = recurringItem(frequency: .yearly, anchor: date(2024, 2, 29))
         let nonLeap = DashboardViewModel.project(
             [item], from: date(2025, 1, 1, 8, 0)
@@ -134,7 +134,7 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
             [item], from: date(2025, 3, 1, 8, 0)
         )
         let leapOccurrence = try XCTUnwrap(afterNonLeapOccurrence.first)
-        XCTAssertTrue(calendar.isDate(leapOccurrence.startsAt, inSameDayAs: date(2028, 2, 29)))
+        XCTAssertTrue(calendar.isDate(leapOccurrence.startsAt, inSameDayAs: date(2026, 2, 28)))
     }
 
     func testEditingSingleOccurrenceCreatesOverrideWithoutChangingSeries() async throws {

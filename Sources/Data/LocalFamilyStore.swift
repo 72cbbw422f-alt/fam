@@ -768,10 +768,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.notes = Self.cleaned(updated.notes, limit: 4000)
         updated.reminderOffsets = Array(Set(updated.reminderOffsets.filter { $0 >= 0 })).sorted(by: >)
         updated.updatedAt = .now
+        let existingRecord = healthRecords.first(where: { $0.id == record.id })
+        let previousLinkedCalendarID = existingRecord?.calendarItemID
         let previousRecords = healthRecords
         let previousItems = items
         if updated.type == .appointment || updated.type == .followUp {
-            let calendarID = updated.calendarItemID ?? UUID()
+            let calendarID = updated.calendarItemID ?? previousLinkedCalendarID ?? UUID()
+            // Never overwrite an unrelated calendar entry when an imported or
+            // stale health record carries a colliding calendarItemID.
+            if items.contains(where:: { $0.id == calendarID })
+                && previousLinkedCalendarID != calendarID {
+                return
+            }
             updated.calendarItemID = calendarID
             let calendarItem = FamilyItem(
                 id: calendarID, familyID: family.id, title: title, details: updated.notes,
@@ -789,8 +797,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             } else {
                 items.append(calendarItem)
             }
-        } else if let calendarID = updated.calendarItemID {
-            items.removeAll { $0.id == calendarID }
+        } else {
+            if let previousLinkedCalendarID {
+                items.removeAll { $0.id == previousLinkedCalendarID }
+            }
             updated.calendarItemID = nil
         }
         if let index = healthRecords.firstIndex(where: { $0.id == record.id }) {

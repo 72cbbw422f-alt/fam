@@ -67,6 +67,59 @@ struct FamilyLocalMigrationArchive: Codable {
         )
     }
 
+
+    enum ValidationError: Error, Equatable {
+        case unsupportedSchemaVersion(Int)
+        case familyIdentityMismatch
+        case unsafeAudit
+        case recordCountMismatch(String)
+    }
+
+    /// Validate an archive after decoding it, before using it for recovery or import.
+    func validate() throws {
+        guard schemaVersion == Self.currentSchemaVersion else {
+            throw ValidationError.unsupportedSchemaVersion(schemaVersion)
+        }
+        guard family.id == familyID, audit.familyID == familyID else {
+            throw ValidationError.familyIdentityMismatch
+        }
+        guard audit.isSafeToPrepareMigration else {
+            throw ValidationError.unsafeAudit
+        }
+
+        let actualCounts: [String: Int] = [
+            "family": 1,
+            "members": members.count,
+            "calendarItems": items.count,
+            "skippedOccurrences": skippedOccurrences.count,
+            "occurrenceOverrides": occurrenceOverrides.count,
+            "shoppingItems": shoppingItems.count,
+            "favoriteShoppingItemTitles": favoriteShoppingItemTitles.count,
+            "giftIdeas": giftIdeas.count,
+            "christmasGifts": christmasGifts.count,
+            "notifications": notifications.count,
+            "messages": messages.count,
+            "healthRecords": healthRecords.count,
+            "healthPrescriptions": healthPrescriptions.count,
+            "medicationPickups": medicationPickups.count,
+            "healthProfileInformation": healthProfileInformation.count,
+            "healthReminders": healthReminders.count
+        ]
+        for (collection, actualCount) in actualCounts {
+            guard audit.recordCounts[collection] == actualCount else {
+                throw ValidationError.recordCountMismatch(collection)
+            }
+        }
+    }
+
+    static func decodeAndValidate(_ data: Data) throws -> FamilyLocalMigrationArchive {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let archive = try decoder.decode(FamilyLocalMigrationArchive.self, from: data)
+        try archive.validate()
+        return archive
+    }
+
     func encodedData() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

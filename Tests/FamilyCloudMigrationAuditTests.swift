@@ -31,6 +31,20 @@ final class FamilyCloudMigrationAuditTests: XCTestCase {
         XCTAssertTrue(overrideIssues.isEmpty)
     }
 
+    func testRecurringSeriesWithoutPersistedTimeZoneBlocksMigration() {
+        let familyID = UUID()
+        let legacySeries = makeItem(familyID: familyID, memberID: nil, frequency: .weekly)
+        var unresolvedSeries = legacySeries
+        unresolvedSeries.recurrenceTimeZoneIdentifier = nil
+
+        let issues = FamilyCloudMigrationAudit.recurrenceIntegrityIssues(
+            items: [unresolvedSeries], skippedOccurrences: [], overrides: [],
+            members: [], familyID: familyID
+        )
+
+        XCTAssertTrue(issues.contains { $0.contains("saknar en giltig sparad tidszon") })
+    }
+
     func testOrphanedAndNonRecurringExceptionsAreRejected() {
         let familyID = UUID()
         let ordinary = makeItem(familyID: familyID, memberID: nil, frequency: .none)
@@ -109,7 +123,8 @@ final class FamilyCloudMigrationAuditTests: XCTestCase {
             startsAt: Date(timeIntervalSince1970: 1_700_000_000),
             endsAt: nil, kind: .family, memberID: memberID,
             isRecurringYearly: frequency == .yearly, reminderOffsets: [],
-            recurrenceFrequency: frequency
+            recurrenceFrequency: frequency,
+            recurrenceTimeZoneIdentifier: frequency == .none ? nil : "Europe/Stockholm"
         )
     }
 }

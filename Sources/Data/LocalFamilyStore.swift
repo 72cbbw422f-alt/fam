@@ -1054,11 +1054,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     /// has blocked normal writes. The archive is validated before any state changes.
     func restoreFromArchive(at archiveURL: URL) throws {
         guard persistenceBlockedByCorruption else {
-            throw FamilyRepositoryRecoveryError.unsupportedRepository
+            throw FamilyRepositoryRecoveryError.recoveryNotRequired
         }
         let archive = try FamilyLocalMigrationArchive.readValidated(from: archiveURL)
         guard archive.family.id == archive.familyID else {
-            throw FamilyRepositoryRecoveryError.unsupportedRepository
+            throw FamilyRepositoryRecoveryError.archiveFamilyMismatch
         }
 
         let previous = Snapshot(
@@ -1079,7 +1079,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard saveToDisk() else {
             apply(previous)
             persistenceBlockedByCorruption = true
-            throw FamilyRepositoryRecoveryError.unsupportedRepository
+            throw FamilyRepositoryRecoveryError.writeFailed
         }
     }
 

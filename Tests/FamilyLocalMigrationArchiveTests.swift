@@ -170,6 +170,46 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         }
     }
 
+    func testValidationRejectsMismatchedAuditSchemaVersion() throws {
+        let archive = makeArchive()
+        let mismatchedAudit = FamilyCloudMigrationAudit(
+            schemaVersion: 2,
+            generatedAt: archive.audit.generatedAt,
+            familyID: archive.familyID,
+            recordCounts: archive.audit.recordCounts,
+            issues: []
+        )
+        let tampered = FamilyLocalMigrationArchive(
+            schemaVersion: archive.schemaVersion,
+            generatedAt: archive.generatedAt,
+            familyID: archive.familyID,
+            audit: mismatchedAudit,
+            family: archive.family,
+            members: archive.members,
+            items: archive.items,
+            skippedOccurrences: archive.skippedOccurrences,
+            occurrenceOverrides: archive.occurrenceOverrides,
+            shoppingItems: archive.shoppingItems,
+            favoriteShoppingItemTitles: archive.favoriteShoppingItemTitles,
+            giftIdeas: archive.giftIdeas,
+            christmasGifts: archive.christmasGifts,
+            notifications: archive.notifications,
+            messages: archive.messages,
+            healthRecords: archive.healthRecords,
+            healthPrescriptions: archive.healthPrescriptions,
+            medicationPickups: archive.medicationPickups,
+            healthProfileInformation: archive.healthProfileInformation,
+            healthReminders: archive.healthReminders
+        )
+
+        XCTAssertThrowsError(try tampered.validate()) { error in
+            XCTAssertEqual(
+                error as? FamilyLocalMigrationArchive.ValidationError,
+                .auditSchemaVersionMismatch
+            )
+        }
+    }
+
     func testValidationRejectsUnsupportedSchemaVersion() throws {
         let archive = makeArchive()
         let unsupported = FamilyLocalMigrationArchive(

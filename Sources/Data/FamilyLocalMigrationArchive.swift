@@ -73,6 +73,7 @@ struct FamilyLocalMigrationArchive: Codable {
     enum ValidationError: Error, Equatable {
         case unsupportedSchemaVersion(Int)
         case familyIdentityMismatch
+        case auditSchemaVersionMismatch
         case unsafeAudit
         case recordCountMismatch(String)
     }
@@ -84,6 +85,9 @@ struct FamilyLocalMigrationArchive: Codable {
         }
         guard family.id == familyID, audit.familyID == familyID else {
             throw ValidationError.familyIdentityMismatch
+        }
+        guard audit.schemaVersion == schemaVersion else {
+            throw ValidationError.auditSchemaVersionMismatch
         }
         guard audit.isSafeToPrepareMigration else {
             throw ValidationError.unsafeAudit

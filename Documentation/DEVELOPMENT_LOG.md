@@ -1873,3 +1873,12 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added seven focused test cases covering ordinary family events, cross-family rejection, linked shared-summary health appointments, standalone health-specific kinds, missing recurrence series and valid/invalid overrides.
 - Updated `FAMILY_DATA_OWNERSHIP.md` to distinguish local calendar visibility from cross-account sharing authorization. Source, tests and documentation were fetched again from the active branch after commits.
 - Tests are committed but not executed; no Xcode build, CloudKit operation, local-data mutation or IPA was performed.
+
+
+## 2026-12-15 — recurrence integrity checks in migration preflight
+
+- Extended the read-only migration audit to validate skipped occurrences and moved overrides against an existing recurring series in the active family.
+- Occurrence identity is normalized to the original local calendar day, so different clock times cannot hide duplicates.
+- The audit now flags orphaned/non-recurring series references, non-finite dates, duplicate skipped or moved days, a day that is both skipped and moved, replacement items with the wrong series/family identity, recurring replacements, and dangling member assignments.
+- Added focused tests for valid records, orphaned/non-recurring references, same-day duplicates with different times, invalid replacement identity and skipped/moved conflicts.
+- Source, tests and ownership documentation were fetched again from the active branch after commits. Tests have not been executed; no Xcode build, CloudKit operation, local-data mutation or IPA was performed.

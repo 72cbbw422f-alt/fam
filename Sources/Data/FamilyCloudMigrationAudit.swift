@@ -133,7 +133,7 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
         overrides: [FamilyOccurrenceOverride],
         members: [FamilyMember],
         familyID: UUID,
-        calendar: Calendar = .current
+        calendar _: Calendar = .current
     ) -> [String] {
         var issues: [String] = []
         let seriesByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

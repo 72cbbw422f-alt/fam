@@ -1793,3 +1793,13 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - The audit does not export, mutate, or delete local data. It is a preflight diagnostic, not a CloudKit migration or proof that a remote upload is safe.
 - Corrected `APPLE_PLATFORM_READINESS.md` to identify the active branch and accurately state that CloudKit, Xcode build verification, and physical-device tests remain outstanding.
 - Verification: the new source and updated readiness document were fetched again from `test/calendar-recurrence-projection` after commit. No Xcode test/build was run in this environment.
+
+
+## Local migration archive model
+
+- Added `FamilyLocalMigrationArchive`, a Codable, versioned snapshot model populated from the provider-neutral repository contract.
+- The archive includes every collection exposed by the current repository, including recurrence exceptions/overrides, favorites, gifts, notifications, messages and the complete health-data collections.
+- Capture is refused when the migration audit reports an unsafe source. Encoding uses sorted JSON keys and ISO-8601 dates for a portable recovery artifact.
+- This is intentionally not wired to CloudKit and does not write to the local store. Health records are included in the recovery archive but must be classified by visibility and privacy before any remote sharing.
+- Strengthened the audit to check family/member references in health records and gift relationships. Audit metadata is now Codable so it can travel with the archive.
+- Source files were fetched again after each commit. Xcode build and unit tests remain unrun in this environment.

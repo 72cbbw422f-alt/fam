@@ -71,6 +71,11 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
                     issues.append("En eller flera poster i \(label) saknar medlemsprofil.")
                 }
             }
+            issues.append(contentsOf: Self.medicationPickupIntegrityIssues(
+                pickups: repository.medicationPickups,
+                prescriptions: repository.healthPrescriptions,
+                familyID: family.id
+            ))
             if repository.giftIdeas.contains(where: {
                 !memberIDs.contains($0.memberID) || !calendarItemIDs.contains($0.birthdayItemID)
             }) {
@@ -126,6 +131,31 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
 
 
     /// Validates recurrence metadata without changing the local repository.
+    /// Ensure linked medication pickups point to a prescription owned by the same
+    /// family member. A missing optional link remains valid for standalone pickup records.
+    static func medicationPickupIntegrityIssues(
+        pickups: [MedicationPickup],
+        prescriptions: [HealthPrescription],
+        familyID: UUID
+    ) -> [String] {
+        let prescriptionsByID = Dictionary(
+            prescriptions.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var issues: [String] = []
+        for pickup in pickups where pickup.familyID == familyID {
+            guard let prescriptionID = pickup.prescriptionID else { continue }
+            guard let prescription = prescriptionsByID[prescriptionID],
+                  prescription.familyID == familyID,
+                  prescription.memberID == pickup.memberID else {
+                issues.append("En medicinuthämtning hänvisar till ett recept som saknas eller tillhör en annan familjemedlem.")
+                break
+            }
+        }
+        return issues
+    }
+
+
     /// Occurrence identity is the original local calendar day, not its clock time.
     static func recurrenceIntegrityIssues(
         items: [FamilyItem],

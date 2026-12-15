@@ -1870,8 +1870,9 @@ final class LocalFamilyStoreTests: XCTestCase {
             recurrenceFrequency: .weekly
         )
         let series = try XCTUnwrap(source.items.first)
-        let skippedDate = Calendar.current.date(byAdding: .day, value: 7, to: series.startsAt)!
+        let originalMovedDate = Calendar.current.date(byAdding: .day, value: 7, to: series.startsAt)!
         let movedDate = Calendar.current.date(byAdding: .day, value: 9, to: series.startsAt)!
+        let skippedDate = Calendar.current.date(byAdding: .day, value: 14, to: series.startsAt)!
 
         source.skipOccurrence(of: {
             var occurrence = series
@@ -1885,7 +1886,7 @@ final class LocalFamilyStoreTests: XCTestCase {
         movedOccurrence.recurrenceFrequency = .none
         movedOccurrence.isRecurringYearly = false
         source.saveOccurrenceOverride(
-            seriesID: series.id, occurrenceDate: movedDate == skippedDate ? skippedDate : skippedDate,
+            seriesID: series.id, occurrenceDate: originalMovedDate,
             item: movedOccurrence
         )
 

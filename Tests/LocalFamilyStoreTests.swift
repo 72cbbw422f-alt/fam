@@ -893,6 +893,55 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
+    func testLegacySnapshotLoadsSingleMemberCalendarItemAndDefaultsNewCollections() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenLegacyCalendar-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let familyID = UUID()
+        let memberID = UUID()
+        let itemID = UUID()
+        let legacySnapshot = """
+        {
+          "family": { "id": "\(familyID.uuidString)", "name": "Äldre familj" },
+          "members": [{
+            "id": "\(memberID.uuidString)",
+            "family_id": "\(familyID.uuidString)",
+            "display_name": "Barn",
+            "role": "child"
+          }],
+          "items": [{
+            "id": "\(itemID.uuidString)",
+            "family_id": "\(familyID.uuidString)",
+            "title": "Gammal kalenderpost",
+            "starts_at": 850000000,
+            "kind": "event",
+            "member_id": "\(memberID.uuidString)",
+            "is_recurring_yearly": false
+          }],
+          "shoppingItems": [],
+          "notifications": []
+        }
+        """
+        let fileURL = directory.appendingPathComponent("snapshot.json")
+        try Data(legacySnapshot.utf8).write(to: fileURL)
+
+        let store = LocalFamilyStore(fileURL: fileURL)
+
+        XCTAssertEqual(store.family?.name, "Äldre familj")
+        XCTAssertEqual(store.items.count, 1)
+        XCTAssertEqual(store.items.first?.memberIDs, [memberID])
+        XCTAssertEqual(store.items.first?.recurrenceFrequency, .none)
+        XCTAssertNil(store.items.first?.recurrenceTimeZoneIdentifier)
+        XCTAssertTrue(store.skippedOccurrences.isEmpty)
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertTrue(store.giftIdeas.isEmpty)
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertTrue(store.messages.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
     func testEditingProjectedBirthdayKeepsOriginalBirthYear() async throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

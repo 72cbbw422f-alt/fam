@@ -101,6 +101,39 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         }
     }
 
+    func testValidationRejectsFamilyIdentityMismatch() throws {
+        let archive = makeArchive()
+        let mismatched = FamilyLocalMigrationArchive(
+            schemaVersion: archive.schemaVersion,
+            generatedAt: archive.generatedAt,
+            familyID: UUID(),
+            audit: archive.audit,
+            family: archive.family,
+            members: archive.members,
+            items: archive.items,
+            skippedOccurrences: archive.skippedOccurrences,
+            occurrenceOverrides: archive.occurrenceOverrides,
+            shoppingItems: archive.shoppingItems,
+            favoriteShoppingItemTitles: archive.favoriteShoppingItemTitles,
+            giftIdeas: archive.giftIdeas,
+            christmasGifts: archive.christmasGifts,
+            notifications: archive.notifications,
+            messages: archive.messages,
+            healthRecords: archive.healthRecords,
+            healthPrescriptions: archive.healthPrescriptions,
+            medicationPickups: archive.medicationPickups,
+            healthProfileInformation: archive.healthProfileInformation,
+            healthReminders: archive.healthReminders
+        )
+
+        XCTAssertThrowsError(try mismatched.validate()) { error in
+            XCTAssertEqual(
+                error as? FamilyLocalMigrationArchive.ValidationError,
+                .familyIdentityMismatch
+            )
+        }
+    }
+
     func testValidationRejectsMismatchedRecordCounts() throws {
         let archive = makeArchive()
         var mismatchedCounts = archive.audit.recordCounts

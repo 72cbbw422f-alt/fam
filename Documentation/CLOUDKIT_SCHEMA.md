@@ -79,7 +79,7 @@ The archive intentionally retains complete health data for local recovery. That 
 
 ## Migration sequence
 
-1. Export and validate the local snapshot; record entity counts and stable IDs.
+1. Capture and validate a protected local recovery archive before migration. Archive validation is separate from migration approval: even when the audit finds unsafe relationships, the original local data must remain exportable for recovery. Run the stricter migration validation and resolve every issue before uploading; record entity counts and stable IDs.
 2. Resolve or create the family root and map the local family UUID to its CloudKit record.
 3. Upload members before dependent records.
 4. Upload calendar series before occurrence exceptions and overrides.

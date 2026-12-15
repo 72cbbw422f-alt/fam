@@ -78,7 +78,7 @@ The final field list for health and notification records must be completed again
 
 ## Open decisions before production
 
-- Confirm which health records are shared with every adult in the family and whether any health data is private to one adult.
+- Design an explicit, informed consent and field-level redaction model for health data before any cross-account sharing. Existing `sharedSummary` is presentation state only and does not authorize upload.
 - Decide whether in-app notifications are shared records or device-local presentation state; local OS notifications remain device-local.
 - Define message delivery/read semantics for simultaneous edits and offline sends.
 - Define how family ownership transfers if the original owner leaves or loses iCloud access.

@@ -1819,3 +1819,12 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added `HealthCloudSharingPolicy`: personal entries stay local, while entries shown in the family overview require a separate explicit consent decision. Neither setting currently authorizes automatic upload to the shared CloudKit database.
 - Added tests for both visibility cases and documented the rule in the CloudKit schema contract. This prevents a local display preference from silently becoming cross-account disclosure of appointments, prescriptions, medication, allergies or notes.
 - Full health records remain in the local recovery archive. No CloudKit upload code, local data mutation, build, test execution or IPA was performed.
+
+
+## 2026-12-15 — message and notification sync prerequisites
+
+- Reviewed the actual message and notification models, message views and local repository behavior.
+- Found that a message has no explicit family ID or conversation participant list, the local sender is always the owner profile, and one shared `readAt` timestamp cannot represent separate read receipts on two adult accounts.
+- Found that notifications have no family ID, recipient, actor or source-record relationship. They are currently best treated as device-local presentation state.
+- Updated the CloudKit contract to block shared message and notification upload until those identity and ownership semantics are modeled. The first shared-data migration should focus on approved family collections and exclude messages, notifications and health data.
+- No local records were changed. No CloudKit operations, build, test execution or IPA were performed.

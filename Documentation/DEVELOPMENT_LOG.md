@@ -1811,3 +1811,11 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added a single `decodeAndValidate` entry point so recovery/import callers cannot accidentally treat decoded JSON as trusted without running validation.
 - Added unit tests for successful JSON round-trip, collection-count mismatch and unsupported schema version.
 - Tests are committed but have not been executed because this session has no Xcode build/test runtime. The files were re-fetched from the active branch after commits.
+
+
+## 2026-12-15 — explicit health-data CloudKit boundary
+
+- Inspected the health domain models, editors and family health overview. The existing `personal` / `sharedSummary` setting controls local app presentation; the UI itself warns that individual sign-in and cross-person authorization are not active yet.
+- Added `HealthCloudSharingPolicy`: personal entries stay local, while entries shown in the family overview require a separate explicit consent decision. Neither setting currently authorizes automatic upload to the shared CloudKit database.
+- Added tests for both visibility cases and documented the rule in the CloudKit schema contract. This prevents a local display preference from silently becoming cross-account disclosure of appointments, prescriptions, medication, allergies or notes.
+- Full health records remain in the local recovery archive. No CloudKit upload code, local data mutation, build, test execution or IPA was performed.

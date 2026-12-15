@@ -87,3 +87,33 @@ The final field list for health and notification records must be completed again
 - Define message delivery/read semantics for simultaneous edits and offline sends.
 - Define how family ownership transfers if the original owner leaves or loses iCloud access.
 - Verify CloudKit container and entitlements on the actual signed app before enabling this schema.
+
+## Adult account linking and membership authorization
+
+The current FamilyMember.linkedUserID field is a legacy optional UUID serialized as user_id. It is not a CloudKit user record name, a CloudKit participant identifier, proof of authentication, or proof that an invitation was accepted. Existing values must not be reinterpreted as authenticated Apple identities during migration.
+
+The current local creation flow creates exactly one owner profile with linkedUserID == nil. Additional adult and child profiles are also created locally with no linked user identity. The current model therefore describes family profiles, not authenticated CloudKit membership.
+
+### Required account-linking lifecycle
+
+1. **Unlinked profile** — a local adult profile exists, but no Apple account is associated with it. It may be included in the local recovery archive; it grants no remote access.
+2. **Invitation issued** — the family owner creates a CloudKit share invitation. The profile remains unlinked until CloudKit confirms acceptance by the invited account.
+3. **Accepted participant** — after acceptance, resolve the CloudKit participant from the accepted share and persist the association using an opaque, provider-specific identity mapping. Never use a display name or a manually entered UUID as authentication.
+4. **Revoked or removed** — revoke the share participant's access and mark the profile association inactive. Do not delete the family profile or its historical references merely because account access was revoked.
+
+These are authorization states for adult accounts; they are not new MemberRole values. owner, member and child continue to describe the family profile's role. A child profile is not an Apple account participant and must never receive an invitation or a CloudKit identity merely because it has a profile in the family.
+
+### Authorization invariants
+
+- A CloudKit participant can be associated with at most one active adult profile in the same family unless an explicit multi-profile feature is designed later.
+- A child profile must never have an authenticated adult-account association.
+- The owner profile is not automatically authenticated just because it has role owner; the creating device's iCloud identity must be resolved and verified independently.
+- An accepted share participant must be checked against the active share and family scope before any shared record is read or written.
+- Removing a participant revokes access; it does not silently transfer ownership. Ownership transfer requires a separate explicit flow.
+- Legacy linkedUserID values are preserved as legacy data during migration but ignored for authorization until a verified mapping is established.
+
+### Migration rule
+
+Do not backfill linkedUserID from display names, local device identifiers, Apple account email addresses, or guessed CloudKit identifiers. During first-device setup, the owner must explicitly verify the current iCloud account and create the share. The second adult must accept the share using their own Apple account before their adult profile is linked. Child profiles remain ordinary family records.
+
+The current app has no CloudKit authentication, invitation acceptance, participant resolution or revocation implementation. This section defines the required behavior only; it does not claim that account linking is active.

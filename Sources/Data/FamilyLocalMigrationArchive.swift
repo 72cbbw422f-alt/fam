@@ -90,8 +90,8 @@ struct FamilyLocalMigrationArchive: Codable {
         // Re-check the decoded payload itself. The embedded audit is a
         // snapshot taken at export time and must never be trusted as proof
         // that the archive has not been altered or become internally stale.
-        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\\.id))
-        let calendarItemIDs = Set(items.filter { $0.familyID == familyID }.map(\\.id))
+        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\.id))
+        let calendarItemIDs = Set(items.filter { $0.familyID == familyID }.map(\.id))
         var integrityIssues: [String] = []
 
         if members.isEmpty || !members.contains(where: { $0.role == .owner }) {
@@ -125,11 +125,11 @@ struct FamilyLocalMigrationArchive: Codable {
         }
 
         let scopedHealthCollections: [([UUID], [UUID])] = [
-            (healthRecords.map(\\.familyID), healthRecords.map(\\.memberID)),
-            (healthPrescriptions.map(\\.familyID), healthPrescriptions.map(\\.memberID)),
-            (medicationPickups.map(\\.familyID), medicationPickups.map(\\.memberID)),
-            (healthProfileInformation.map(\\.familyID), healthProfileInformation.map(\\.memberID)),
-            (healthReminders.map(\\.familyID), healthReminders.map(\\.memberID))
+            (healthRecords.map(\.familyID), healthRecords.map(\.memberID)),
+            (healthPrescriptions.map(\.familyID), healthPrescriptions.map(\.memberID)),
+            (medicationPickups.map(\.familyID), medicationPickups.map(\.memberID)),
+            (healthProfileInformation.map(\.familyID), healthProfileInformation.map(\.memberID)),
+            (healthReminders.map(\.familyID), healthReminders.map(\.memberID))
         ]
         if scopedHealthCollections.contains(where: { familyIDs, profileIDs in
             familyIDs.contains(where: { $0 != familyID })
@@ -144,11 +144,11 @@ struct FamilyLocalMigrationArchive: Codable {
         ))
 
         let uniqueIDCollections: [[UUID]] = [
-            members.map(\\.id), items.map(\\.id), shoppingItems.map(\\.id),
-            giftIdeas.map(\\.id), christmasGifts.map(\\.id), notifications.map(\\.id),
-            messages.map(\\.id), healthRecords.map(\\.id), healthPrescriptions.map(\\.id),
-            medicationPickups.map(\\.id), healthProfileInformation.map(\\.id),
-            healthReminders.map(\\.id)
+            members.map(\.id), items.map(\.id), shoppingItems.map(\.id),
+            giftIdeas.map(\.id), christmasGifts.map(\.id), notifications.map(\.id),
+            messages.map(\.id), healthRecords.map(\.id), healthPrescriptions.map(\.id),
+            medicationPickups.map(\.id), healthProfileInformation.map(\.id),
+            healthReminders.map(\.id)
         ]
         if uniqueIDCollections.contains(where: { Set($0).count != $0.count }) {
             integrityIssues.append("Arkivet innehåller dubbla stabila post-ID:n.")

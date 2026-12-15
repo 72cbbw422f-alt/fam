@@ -2023,6 +2023,29 @@ final class LocalFamilyStoreTests: XCTestCase {
         }
     }
 
+    func testRecoveryArchiveRejectsMismatchedFamilyIdentity() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let archive = try FamilyLocalMigrationArchive.capture(from: store)
+        let validData = try archive.encodedData()
+
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: validData) as? [String: Any]
+        )
+        object["familyID"] = UUID().uuidString
+        let mismatchedData = try JSONSerialization.data(withJSONObject: object)
+
+        XCTAssertThrowsError(
+            try FamilyLocalMigrationArchive.decodeAndValidate(mismatchedData)
+        ) { error in
+            XCTAssertEqual(
+                error as? FamilyLocalMigrationArchive.ValidationError,
+                .familyIdentityMismatch
+            )
+        }
+    }
+
     func testInvalidArchiveKeepsCorruptionRecoveryBlocked() throws {
         let (_, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

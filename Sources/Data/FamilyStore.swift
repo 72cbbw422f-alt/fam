@@ -36,6 +36,10 @@ final class FamilyStore: ObservableObject {
             }
     }
 
+    func makeRecoveryArchiveData() throws -> Data {
+        try FamilyLocalMigrationArchive.capture(from: repository).encodedData()
+    }
+
     func refresh() {
         family = repository.family
         members = repository.members

@@ -2,7 +2,7 @@ import Foundation
 
 /// Read-only preflight for the first local-to-CloudKit migration.
 /// This type deliberately does not mutate or export the local store.
-struct FamilyCloudMigrationAudit: Equatable {
+struct FamilyCloudMigrationAudit: Codable, Equatable {
     let schemaVersion: Int
     let generatedAt: Date
     let familyID: UUID?
@@ -34,6 +34,7 @@ struct FamilyCloudMigrationAudit: Equatable {
                 issues.append("Familjen saknar ägarprofil.")
             }
             let memberIDs = Set(members.map(\.id))
+            let calendarItemIDs = Set(items.map(\.id))
             for item in items {
                 if item.familyID != family.id {
                     issues.append("En kalenderpost tillhör ett annat familje-ID.")
@@ -44,6 +45,31 @@ struct FamilyCloudMigrationAudit: Equatable {
                     issues.append("En kalenderpost refererar till en medlemsprofil som saknas.")
                     break
                 }
+            }
+            let scopedHealthCollections: [(String, [UUID], [UUID])] = [
+                ("hälsoposter", repository.healthRecords.map(\.familyID), repository.healthRecords.map(\.memberID)),
+                ("recept", repository.healthPrescriptions.map(\.familyID), repository.healthPrescriptions.map(\.memberID)),
+                ("medicinuthämtningar", repository.medicationPickups.map(\.familyID), repository.medicationPickups.map(\.memberID)),
+                ("hälsoprofiler", repository.healthProfileInformation.map(\.familyID), repository.healthProfileInformation.map(\.memberID)),
+                ("hälsopåminnelser", repository.healthReminders.map(\.familyID), repository.healthReminders.map(\.memberID))
+            ]
+            for (label, familyIDs, profileIDs) in scopedHealthCollections {
+                if familyIDs.contains(where: { $0 != family.id }) {
+                    issues.append("En eller flera poster i \(label) tillhör ett annat familje-ID.")
+                }
+                if profileIDs.contains(where: { !memberIDs.contains($0) }) {
+                    issues.append("En eller flera poster i \(label) saknar medlemsprofil.")
+                }
+            }
+            if repository.giftIdeas.contains(where: {
+                !memberIDs.contains($0.memberID) || !calendarItemIDs.contains($0.birthdayItemID)
+            }) {
+                issues.append("En eller flera presentidéer har en saknad profil eller födelsedagspost.")
+            }
+            if repository.christmasGifts.contains(where: {
+                $0.responsibleMemberID.map { !memberIDs.contains($0) } == true
+            }) {
+                issues.append("En eller flera julklappar hänvisar till en saknad ansvarig profil.")
             }
         }
 

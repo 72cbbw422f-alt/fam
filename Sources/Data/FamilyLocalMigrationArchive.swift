@@ -43,7 +43,7 @@ struct FamilyLocalMigrationArchive: Codable {
                 : audit.issues)
         }
 
-        return FamilyLocalMigrationArchive(
+        let archive = FamilyLocalMigrationArchive(
             schemaVersion: currentSchemaVersion,
             generatedAt: generatedAt,
             familyID: family.id,
@@ -65,6 +65,8 @@ struct FamilyLocalMigrationArchive: Codable {
             healthProfileInformation: repository.healthProfileInformation,
             healthReminders: repository.healthReminders
         )
+        try archive.validate()
+        return archive
     }
 
 
@@ -191,9 +193,21 @@ struct FamilyLocalMigrationArchive: Codable {
     }
 
     func encodedData() throws -> Data {
+        try validate()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(self)
+    }
+
+    /// Writes a validated recovery archive without replacing it with a
+    /// partially written file if the process is interrupted.
+    func writeAtomically(to url: URL) throws {
+        let data = try encodedData()
+        try data.write(to: url, options: .atomic)
+    }
+
+    static func readValidated(from url: URL) throws -> FamilyLocalMigrationArchive {
+        try decodeAndValidate(Data(contentsOf: url))
     }
 }

@@ -1681,4 +1681,31 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertTrue(store.items.isEmpty)
     }
 
+
+    func testHealthReminderCannotBeRetargetedByStaleEdit() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addMember(name: "Villemo")
+        let owner = try XCTUnwrap(store.members.first)
+        let otherMember = try XCTUnwrap(store.members.first(where: { $0.id != owner.id }))
+        let familyID = try XCTUnwrap(store.family).id
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: owner.id, targetType: .custom,
+            targetID: nil, title: "Vårdpåminnelse",
+            firesAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveHealthReminder(reminder)
+        XCTAssertEqual(store.healthReminders.count, 1)
+
+        var staleCopy = reminder
+        staleCopy.memberID = otherMember.id
+        staleCopy.title = "Felaktigt flyttad"
+        store.saveHealthReminder(staleCopy)
+
+        XCTAssertEqual(store.healthReminders.count, 1)
+        XCTAssertEqual(store.healthReminders.first?.memberID, owner.id)
+        XCTAssertEqual(store.healthReminders.first?.title, "Vårdpåminnelse")
+    }
+
 }

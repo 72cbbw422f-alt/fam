@@ -955,7 +955,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveHealthReminder(_ reminder: HealthReminder) {
         guard let family, reminder.familyID == family.id,
-              members.contains(where: { $0.id == reminder.memberID }) else { return }
+              members.contains(where: { $0.id == reminder.memberID && $0.familyID == family.id }) else { return }
+        // Reminder identity and ownership are immutable after creation. Otherwise
+        // a stale editor copy could silently retarget an existing reminder.
+        if let existing = healthReminders.first(where: { $0.id == reminder.id }) {
+            guard existing.familyID == reminder.familyID,
+                  existing.memberID == reminder.memberID,
+                  existing.targetType == reminder.targetType,
+                  existing.targetID == reminder.targetID else { return }
+        }
         let linkedTargetIsValid: Bool
         switch reminder.targetType {
         case .record:
@@ -1003,8 +1011,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         visibility: HealthVisibility
     ) {
         if let index = healthReminders.firstIndex(where: {
-            $0.targetType == targetType && $0.targetID == targetID
+            $0.familyID == family?.id && $0.targetType == targetType && $0.targetID == targetID
         }) {
+            // Do not repurpose a reminder owned by a different member.
+            guard healthReminders[index].memberID == memberID else { return }
             guard let firesAt else {
                 healthReminders.remove(at: index)
                 return

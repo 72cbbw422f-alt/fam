@@ -157,6 +157,31 @@ struct FamilyLocalMigrationArchive: Codable {
             integrityIssues.append("Ett meddelande hänvisar till en avsändarprofil som saknas.")
         }
 
+        let healthRecordIDs = Set(healthRecords.map(\.id))
+        let prescriptionIDs = Set(healthPrescriptions.map(\.id))
+        let pickupIDs = Set(medicationPickups.map(\.id))
+        if healthRecords.contains(where: {
+            $0.calendarItemID.map { !calendarItemIDs.contains($0) } == true
+        }) {
+            integrityIssues.append("En vårdpost hänvisar till en kalenderpost som saknas.")
+        }
+        if medicationPickups.contains(where: {
+            $0.prescriptionID.map { !prescriptionIDs.contains($0) } == true
+        }) {
+            integrityIssues.append("En medicinuthämtning hänvisar till ett recept som saknas.")
+        }
+        if healthReminders.contains(where: { reminder in
+            guard let targetID = reminder.targetID else { return false }
+            switch reminder.targetType {
+            case .record: return !healthRecordIDs.contains(targetID)
+            case .prescriptionRenewal: return !prescriptionIDs.contains(targetID)
+            case .medicationPickup: return !pickupIDs.contains(targetID)
+            case .custom: return false
+            }
+        }) {
+            integrityIssues.append("En vårdpåminnelse hänvisar till en post som saknas.")
+        }
+
         let scopedHealthCollections: [([UUID], [UUID])] = [
             (healthRecords.map(\.familyID), healthRecords.map(\.memberID)),
             (healthPrescriptions.map(\.familyID), healthPrescriptions.map(\.memberID)),

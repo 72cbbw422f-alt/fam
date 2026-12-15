@@ -80,6 +80,24 @@ final class CloudKitRecordIdentityTests: XCTestCase {
         )
     }
 
+    func testMovedOccurrenceOverrideHasItsOwnStableRecordType() throws {
+        let seriesID = UUID(uuidString: "A1B2C3D4-E5F6-4789-ABCD-0123456789AB")!
+        let occurrence = Date(timeIntervalSince1970: 1_806_000_000)
+        let name = CloudKitRecordIdentity.occurrenceOverrideRecordName(
+            seriesID: seriesID, occurrenceDate: occurrence,
+            timeZoneIdentifier: "Europe/Stockholm"
+        )
+
+        XCTAssertTrue(name.hasPrefix("OccurrenceOverride-a1b2c3d4-e5f6-4789-abcd-0123456789ab-"))
+        XCTAssertNotEqual(
+            name,
+            CloudKitRecordIdentity.occurrenceRecordName(
+                seriesID: seriesID, occurrenceDate: occurrence,
+                timeZoneIdentifier: "Europe/Stockholm"
+            )
+        )
+    }
+
     func testRecordIdentityIncludesExplicitFamilyScope() {
         let recordID = UUID(uuidString: "A1B2C3D4-E5F6-4789-ABCD-0123456789AB")!
         let familyA = UUID(uuidString: "11111111-2222-4333-8444-555555555555")!

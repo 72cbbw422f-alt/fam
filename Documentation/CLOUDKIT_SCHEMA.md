@@ -50,9 +50,9 @@ Use CloudKit record change tags and server change errors for optimistic concurre
 - Calendar items preserve title, details, location/coordinates, start/end dates, kind, participant IDs, family-wide assignment, responsible member, recurrence frequency and reminder offsets.
 - Occurrence exceptions and overrides preserve the original series date independently of the moved item.
 - Shopping items preserve list ID, title, checked state, category and creation time.
-- Messages preserve conversation ID/kind, sender member ID, text, sent time and read time. Sender member must belong to the same family.
-- Notifications preserve their stable ID, family scope, read state and source/origin fields available in the domain model.
-- Health records, prescriptions, pickups, profile information and reminders retain their domain relationships and must not be mixed into another family's share.
+- Messages preserve conversation ID/kind, sender member ID, text, sent time and read time. Sender member must belong to the same family. However, the current model has no explicit family ID or participant list on a conversation, and `readAt` is one shared timestamp rather than a per-recipient receipt. The current local sender is always the owner profile. Do not enable multi-device message sync until participant identity, conversation membership and per-user read state are defined.
+- `FamilyNotification` currently contains only ID, event type, title, body, creation time and one read timestamp. It has no family ID, recipient, actor or source-record relationship. Treat notifications as device-local presentation state for now; do not upload them as shared family records until targeting and ownership are modeled.
+- Health records, prescriptions, pickups, profile information and reminders retain their domain relationships and must not be mixed into another family's share. The explicit health-data sharing gate below overrides the provisional record mapping above.
 
 The final field list for health and notification records must be completed against the full domain models before deploying the development schema. Do not infer fields from UI labels.
 
@@ -75,9 +75,9 @@ The final field list for health and notification records must be completed again
 2. Resolve or create the family root and map the local family UUID to its CloudKit record.
 3. Upload members before dependent records.
 4. Upload calendar series before occurrence exceptions and overrides.
-5. Upload shopping data, gifts, messages, notifications and health data with validated family relationships.
-6. Fetch the uploaded dataset back and compare record counts, IDs and key relationships against the export.
-7. Create/accept the family share and verify both participants can read and make edits.
+5. Upload shopping data and gifts only after their family/member references are validated. Keep messages, notifications and health data out of the first shared-data migration until their explicit identity, recipient and privacy contracts are implemented.
+6. Fetch the uploaded dataset back and compare record counts, IDs and key relationships against the export, comparing only the collections approved for cloud sharing.
+7. Create/accept the family share and verify both participants can read and make edits to the approved shared collections.
 8. Keep local data intact until two-device, offline replay, conflict, revocation and reinstall tests pass.
 
 ## Open decisions before production

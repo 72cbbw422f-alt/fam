@@ -87,6 +87,76 @@ struct FamilyLocalMigrationArchive: Codable {
             throw ValidationError.unsafeAudit
         }
 
+        // Re-check the decoded payload itself. The embedded audit is a
+        // snapshot taken at export time and must never be trusted as proof
+        // that the archive has not been altered or become internally stale.
+        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\\.id))
+        let calendarItemIDs = Set(items.filter { $0.familyID == familyID }.map(\\.id))
+        var integrityIssues: [String] = []
+
+        if members.isEmpty || !members.contains(where: { $0.role == .owner }) {
+            integrityIssues.append("Familjen saknar medlemsprofil eller ägarprofil.")
+        }
+        if members.contains(where: { $0.familyID != familyID }) {
+            integrityIssues.append("En medlemsprofil tillhör ett annat familje-ID.")
+        }
+        if items.contains(where: {
+            $0.familyID != familyID
+                || $0.memberIDs.contains(where: { !memberIDs.contains($0) })
+                || $0.responsibleMemberID.map { !memberIDs.contains($0) } == true
+        }) {
+            integrityIssues.append("En kalenderpost har fel familje-ID eller en saknad medlemskoppling.")
+        }
+        if shoppingItems.contains(where: { $0.listID != familyID }) {
+            integrityIssues.append("En inköpspost tillhör inte familjens standardlista.")
+        }
+        if giftIdeas.contains(where: {
+            !memberIDs.contains($0.memberID) || !calendarItemIDs.contains($0.birthdayItemID)
+        }) {
+            integrityIssues.append("En presentidé har en saknad profil eller födelsedagspost.")
+        }
+        if christmasGifts.contains(where: {
+            $0.responsibleMemberID.map { !memberIDs.contains($0) } == true
+        }) {
+            integrityIssues.append("En julklapp hänvisar till en saknad ansvarig profil.")
+        }
+        if messages.contains(where: { !memberIDs.contains($0.senderID) }) {
+            integrityIssues.append("Ett meddelande hänvisar till en avsändarprofil som saknas.")
+        }
+
+        let scopedHealthCollections: [([UUID], [UUID])] = [
+            (healthRecords.map(\\.familyID), healthRecords.map(\\.memberID)),
+            (healthPrescriptions.map(\\.familyID), healthPrescriptions.map(\\.memberID)),
+            (medicationPickups.map(\\.familyID), medicationPickups.map(\\.memberID)),
+            (healthProfileInformation.map(\\.familyID), healthProfileInformation.map(\\.memberID)),
+            (healthReminders.map(\\.familyID), healthReminders.map(\\.memberID))
+        ]
+        if scopedHealthCollections.contains(where: { familyIDs, profileIDs in
+            familyIDs.contains(where: { $0 != familyID })
+                || profileIDs.contains(where: { !memberIDs.contains($0) })
+        }) {
+            integrityIssues.append("Hälsodata har fel familje-ID eller en saknad medlemskoppling.")
+        }
+
+        integrityIssues.append(contentsOf: FamilyCloudMigrationAudit.recurrenceIntegrityIssues(
+            items: items, skippedOccurrences: skippedOccurrences,
+            overrides: occurrenceOverrides, members: members, familyID: familyID
+        ))
+
+        let uniqueIDCollections: [[UUID]] = [
+            members.map(\\.id), items.map(\\.id), shoppingItems.map(\\.id),
+            giftIdeas.map(\\.id), christmasGifts.map(\\.id), notifications.map(\\.id),
+            messages.map(\\.id), healthRecords.map(\\.id), healthPrescriptions.map(\\.id),
+            medicationPickups.map(\\.id), healthProfileInformation.map(\\.id),
+            healthReminders.map(\\.id)
+        ]
+        if uniqueIDCollections.contains(where: { Set($0).count != $0.count }) {
+            integrityIssues.append("Arkivet innehåller dubbla stabila post-ID:n.")
+        }
+        if !integrityIssues.isEmpty {
+            throw ValidationError.unsafeAudit
+        }
+
         let actualCounts: [String: Int] = [
             "family": 1,
             "members": members.count,

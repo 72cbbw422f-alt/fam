@@ -74,11 +74,24 @@ final class FamilyCloudMigrationAuditTests: XCTestCase {
         )
         let skipped = FamilyOccurrenceException(seriesID: series.id, occurrenceDate: date)
 
-        let issues = FamilyCloudMigrationAudit.recurrenceIntegrityIssues(
-            items: [series], skippedOccurrences: [skipped],
+        let identityIssues = FamilyCloudMigrationAudit.recurrenceIntegrityIssues(
+            items: [series], skippedOccurrences: [],
             overrides: [override], members: [], familyID: familyID
         )
-        XCTAssertTrue(issues.contains { $0.contains("flyttad kalenderförekomst") })
+        XCTAssertTrue(identityIssues.contains { $0.contains("flyttad kalenderförekomst") })
+
+        var validReplacement = series
+        validReplacement.title = "Flyttad"
+        validReplacement.recurrenceFrequency = .none
+        validReplacement.isRecurringYearly = false
+        let validOverride = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: date, item: validReplacement
+        )
+        let conflictIssues = FamilyCloudMigrationAudit.recurrenceIntegrityIssues(
+            items: [series], skippedOccurrences: [skipped],
+            overrides: [validOverride], members: [], familyID: familyID
+        )
+        XCTAssertTrue(conflictIssues.contains { $0.contains("både överhoppat och flyttat") })
     }
 
     private func makeMember(familyID: UUID) -> FamilyMember {

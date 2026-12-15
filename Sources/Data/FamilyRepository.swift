@@ -24,7 +24,7 @@ protocol FamilyRepository: AnyObject {
     var messages: [FamilyMessage] { get }
     var persistenceError: String?
     var recoveryRequired: Bool { get }
-    func restoreFromArchive(at archiveURL: URL) throws { get }
+    func restoreFromArchive(at archiveURL: URL) throws
 
     func createFamily(name: String, ownerName: String)
     func renameFamily(name: String)
@@ -73,6 +73,8 @@ protocol FamilyRepository: AnyObject {
 }
 
 extension FamilyRepository {
+    var recoveryRequired: Bool { false }
+    func restoreFromArchive(at archiveURL: URL) throws { throw LocalFamilyStore.RecoveryError.recoveryNotRequired }
     var healthRecords: [HealthRecord] { [] }
     var healthPrescriptions: [HealthPrescription] { [] }
     var medicationPickups: [MedicationPickup] { [] }

@@ -1050,21 +1050,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         return String(trimmed.prefix(limit))
     }
 
-    enum RecoveryError: Error {
-        case recoveryNotRequired
-        case archiveFamilyMismatch
-        case writeFailed
-    }
-
     /// Restore a previously exported local archive only after a corrupt snapshot
     /// has blocked normal writes. The archive is validated before any state changes.
     func restoreFromArchive(at archiveURL: URL) throws {
         guard persistenceBlockedByCorruption else {
-            throw RecoveryError.recoveryNotRequired
+            throw FamilyRepositoryRecoveryError.unsupportedRepository
         }
         let archive = try FamilyLocalMigrationArchive.readValidated(from: archiveURL)
         guard archive.family.id == archive.familyID else {
-            throw RecoveryError.archiveFamilyMismatch
+            throw FamilyRepositoryRecoveryError.unsupportedRepository
         }
 
         let previous = Snapshot(
@@ -1085,7 +1079,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard saveToDisk() else {
             apply(previous)
             persistenceBlockedByCorruption = true
-            throw RecoveryError.writeFailed
+            throw FamilyRepositoryRecoveryError.unsupportedRepository
         }
     }
 

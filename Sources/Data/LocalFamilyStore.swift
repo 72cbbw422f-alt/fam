@@ -31,6 +31,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     private let fileURL: URL
     private var persistenceBlockedByCorruption = false
+    var recoveryRequired: Bool { persistenceBlockedByCorruption }
 
     private convenience init() {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!

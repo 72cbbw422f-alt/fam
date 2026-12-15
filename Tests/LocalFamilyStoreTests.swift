@@ -1659,7 +1659,7 @@ final class LocalFamilyStoreTests: XCTestCase {
 
         XCTAssertEqual(store.healthRecords.count, 1)
         XCTAssertEqual(store.healthRecords.first?.calendarItemID, originalCalendarID)
-        XCTAssertEqual(store.items.filter { $0.kind == .healthVisit }.map(\\.id), [originalCalendarID])
+        XCTAssertEqual(store.items.filter { $0.kind == .healthVisit }.map(\.id), [originalCalendarID])
         XCTAssertEqual(store.items.first(where: { $0.id == originalCalendarID })?.title,
                        "Uppdaterat vårdbesök")
     }

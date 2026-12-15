@@ -208,7 +208,7 @@ struct FamilyLocalMigrationArchive: Codable {
     /// partially written file if the process is interrupted.
     func writeAtomically(to url: URL) throws {
         let data = try encodedData()
-        try data.write(to: url, options: .atomic)
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
     }
 
     static func readValidated(from url: URL) throws -> FamilyLocalMigrationArchive {

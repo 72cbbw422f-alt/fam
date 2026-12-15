@@ -1853,3 +1853,13 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Flagged health-linked calendar entries as a disclosure risk even when the general calendar collection is shared. These entries must be excluded or transformed through a separately approved minimal projection.
 - Confirmed messages, notifications and all health collections remain excluded from the initial shared payload. Gift collections remain conditional on validating their member/event references.
 - Documentation only. No local data, app behavior, CloudKit configuration, build, tests or IPA were changed/performed. The new document was fetched again from the active branch after commit.
+
+
+## 2026-12-15 — shopping family-scope guard
+
+- Traced the active shopping flow end to end. The current local store creates each shopping item with `listID == family.id`, and the shopping view model reads only items matching that family UUID. The standalone `ShoppingList` model is not used by this repository flow.
+- Added `ShoppingCloudSharingPolicy`: items are eligible only when their listID exactly matches the active family ID; mismatched records are rejected. Favorite title strings remain local-only because they have no adult/account owner.
+- Extended `FamilyCloudMigrationAudit` to report shopping items whose listID does not match the active family, so a malformed legacy/imported record blocks migration preflight instead of being silently shared.
+- Added three focused tests for the allowed family-scoped item, cross-family rejection and local-only favorites.
+- Corrected `FAMILY_DATA_OWNERSHIP.md` to distinguish the current one-list family-ID convention from the unused standalone ShoppingList model. New source, tests and docs were fetched again from the active branch after commits.
+- Tests are committed but not executed; no Xcode build, CloudKit operation, local-data mutation or IPA was performed.

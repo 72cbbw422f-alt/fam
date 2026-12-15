@@ -842,7 +842,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveHealthPrescription(_ prescription: HealthPrescription) {
         guard let family, prescription.familyID == family.id,
-              members.contains(where: { $0.id == prescription.memberID }) else { return }
+              members.contains(where: { $0.id == prescription.memberID && $0.familyID == family.id }) else { return }
+        if let existing = healthPrescriptions.first(where: { $0.id == prescription.id }) {
+            guard existing.familyID == prescription.familyID,
+                  existing.memberID == prescription.memberID else { return }
+        }
         let name = prescription.medicationName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 160,
               prescription.remainingRepeats.map({ $0 >= 0 }) ?? true else { return }
@@ -888,7 +892,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveMedicationPickup(_ pickup: MedicationPickup) {
         guard let family, pickup.familyID == family.id,
-              members.contains(where: { $0.id == pickup.memberID }) else { return }
+              members.contains(where: { $0.id == pickup.memberID && $0.familyID == family.id }) else { return }
+        if let existing = medicationPickups.first(where: { $0.id == pickup.id }) {
+            guard existing.familyID == pickup.familyID,
+                  existing.memberID == pickup.memberID else { return }
+        }
         let name = pickup.medicationName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 160 else { return }
         if let prescriptionID = pickup.prescriptionID {

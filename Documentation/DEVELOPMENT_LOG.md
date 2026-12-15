@@ -1836,3 +1836,10 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added authorization invariants: child profiles never become Apple account participants; owner role alone is not authentication; accepted participants must be checked against the active share and family scope; removal revokes access without silently deleting profiles or transferring ownership.
 - Added a migration rule forbidding guessed identity backfills. The second adult is linked only after accepting the share under their own Apple account.
 - Documentation only. No app behavior, local data, CloudKit configuration, build, tests or IPA were changed/performed.
+
+## 2026-12-15 — adult membership-link validation groundwork
+
+- Added a CloudKit-independent AdultMembershipLink model with explicit invitation-pending, accepted and revoked states. The participant identity is stored separately from the legacy FamilyMember.linkedUserID field.
+- Added a validation policy that rejects cross-family links, child-profile links, empty participant identities, multiple active links for one adult profile, and one participant linked to multiple adult profiles in the same family. Revoked links do not block a later invitation.
+- Added seven focused unit tests covering the allowed path and each invariant.
+- This is a domain contract only: no Apple identity is resolved, no share invitation is sent, and no existing member data is migrated or modified. Tests are committed but not executed; no Xcode build or IPA was produced.

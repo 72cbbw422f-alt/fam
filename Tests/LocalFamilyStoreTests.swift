@@ -1857,6 +1857,59 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.christmasGifts, source.christmasGifts)
     }
 
+    func testRecoveryArchivePreservesRecurrenceExceptionsAndOverrides() throws {
+        let (source, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        source.createFamily(name: "Familjen", ownerName: "Niklas")
+        source.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [3600],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(source.items.first)
+        let skippedDate = Calendar.current.date(byAdding: .day, value: 7, to: series.startsAt)!
+        let movedDate = Calendar.current.date(byAdding: .day, value: 9, to: series.startsAt)!
+
+        source.skipOccurrence(of: {
+            var occurrence = series
+            occurrence.startsAt = skippedDate
+            return occurrence
+        }())
+
+        var movedOccurrence = series
+        movedOccurrence.title = "Veckomöte – flyttat"
+        movedOccurrence.startsAt = movedDate
+        movedOccurrence.recurrenceFrequency = .none
+        movedOccurrence.isRecurringYearly = false
+        source.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: movedDate == skippedDate ? skippedDate : skippedDate,
+            item: movedOccurrence
+        )
+
+        XCTAssertEqual(source.skippedOccurrences.count, 1)
+        XCTAssertEqual(source.occurrenceOverrides.count, 1)
+
+        let archive = try FamilyLocalMigrationArchive.capture(from: source)
+        let archiveURL = directory.appendingPathComponent("recurrence-recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+        let damagedURL = directory.appendingPathComponent("damaged-recurrence.json")
+        try Data("{ damaged".utf8).write(to: damagedURL)
+        let restored = LocalFamilyStore(fileURL: damagedURL)
+        try restored.restoreFromArchive(at: archiveURL)
+
+        XCTAssertEqual(restored.items, source.items)
+        XCTAssertEqual(restored.skippedOccurrences, source.skippedOccurrences)
+        XCTAssertEqual(restored.occurrenceOverrides, source.occurrenceOverrides)
+
+        let reloaded = LocalFamilyStore(fileURL: damagedURL)
+        XCTAssertEqual(reloaded.items, source.items)
+        XCTAssertEqual(reloaded.skippedOccurrences, source.skippedOccurrences)
+        XCTAssertEqual(reloaded.occurrenceOverrides, source.occurrenceOverrides)
+    }
+
     func testInvalidArchiveKeepsCorruptionRecoveryBlocked() throws {
         let (_, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

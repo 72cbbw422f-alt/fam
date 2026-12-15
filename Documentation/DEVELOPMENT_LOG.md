@@ -1828,3 +1828,11 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Found that notifications have no family ID, recipient, actor or source-record relationship. They are currently best treated as device-local presentation state.
 - Updated the CloudKit contract to block shared message and notification upload until those identity and ownership semantics are modeled. The first shared-data migration should focus on approved family collections and exclude messages, notifications and health data.
 - No local records were changed. No CloudKit operations, build, test execution or IPA were performed.
+
+## 2026-12-15 — explicit adult account-linking and authorization contract
+
+- Audited the current FamilyMember model and local family-creation flow. The optional linkedUserID field is serialized as user_id but is only a local UUID; it is not a verified CloudKit participant identity. New owner, adult and child profiles are currently created without a linked account.
+- Documented a four-stage adult account lifecycle: unlinked, invitation issued, accepted participant, and revoked/removed. These states are separate from the existing owner/member/child profile roles.
+- Added authorization invariants: child profiles never become Apple account participants; owner role alone is not authentication; accepted participants must be checked against the active share and family scope; removal revokes access without silently deleting profiles or transferring ownership.
+- Added a migration rule forbidding guessed identity backfills. The second adult is linked only after accepting the share under their own Apple account.
+- Documentation only. No app behavior, local data, CloudKit configuration, build, tests or IPA were changed/performed.

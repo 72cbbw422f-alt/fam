@@ -1775,6 +1775,88 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.members.map(\.displayName), ["Niklas", "Cleo"])
     }
 
+    func testRecoveryArchiveRestoresHealthShoppingGiftsAndCalendarData() throws {
+        let (source, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        source.createFamily(name: "Familjen", ownerName: "Niklas")
+        source.addChild(name: "Cleo")
+        let member = try XCTUnwrap(source.members.first)
+        let child = try XCTUnwrap(source.members.first(where: { $0.role == .child }))
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        source.saveCalendarItem(
+            id: nil, title: "Födelsedag", details: "Fira", startsAt: date,
+            kind: .birthday, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: member.id, recurring: false, reminderOffsets: [],
+            location: "Hemma", latitude: nil, longitude: nil,
+            recurrenceFrequency: .none
+        )
+        let birthday = try XCTUnwrap(source.items.first)
+        source.addShoppingItem("Mjölk", category: .dairy)
+        source.addGiftIdea(memberID: child.id, birthdayItemID: birthday.id,
+                           title: "Bok", note: "Favoritförfattaren")
+        source.addChristmasGift(recipient: "Cleo", title: "Pussel",
+                                note: "Julklapp", responsibleMemberID: member.id)
+
+        let record = HealthRecord(
+            familyID: try XCTUnwrap(source.family).id, memberID: child.id,
+            type: .appointment, title: "Vårdbesök", startsAt: date
+        )
+        source.saveHealthRecord(record)
+        let prescription = HealthPrescription(
+            familyID: try XCTUnwrap(source.family).id, memberID: child.id,
+            medicationName: "Ordinerat läkemedel"
+        )
+        source.saveHealthPrescription(prescription)
+        let pickup = MedicationPickup(
+            familyID: try XCTUnwrap(source.family).id, memberID: child.id,
+            prescriptionID: prescription.id, medicationName: prescription.medicationName,
+            dueAt: date
+        )
+        source.saveMedicationPickup(pickup)
+        let profileInformation = HealthProfileInformation(
+            familyID: try XCTUnwrap(source.family).id, memberID: child.id,
+            type: .allergy, title: "Allergi", details: "Exempel"
+        )
+        source.saveHealthProfileInformation(profileInformation)
+        let reminder = HealthReminder(
+            familyID: try XCTUnwrap(source.family).id, memberID: child.id,
+            targetType: .custom, title: "Egen påminnelse", firesAt: date
+        )
+        source.saveHealthReminder(reminder)
+
+        let archive = try FamilyLocalMigrationArchive.capture(from: source)
+        let archiveURL = directory.appendingPathComponent("complete-recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+        let damagedURL = directory.appendingPathComponent("damaged-complete.json")
+        try Data("{ damaged".utf8).write(to: damagedURL)
+        let restored = LocalFamilyStore(fileURL: damagedURL)
+        try restored.restoreFromArchive(at: archiveURL)
+
+        XCTAssertEqual(restored.family, source.family)
+        XCTAssertEqual(restored.members, source.members)
+        XCTAssertEqual(restored.items, source.items)
+        XCTAssertEqual(restored.shoppingItems, source.shoppingItems)
+        XCTAssertEqual(restored.giftIdeas, source.giftIdeas)
+        XCTAssertEqual(restored.christmasGifts, source.christmasGifts)
+        XCTAssertEqual(restored.healthRecords, source.healthRecords)
+        XCTAssertEqual(restored.healthPrescriptions, source.healthPrescriptions)
+        XCTAssertEqual(restored.medicationPickups, source.medicationPickups)
+        XCTAssertEqual(restored.healthProfileInformation, source.healthProfileInformation)
+        XCTAssertEqual(restored.healthReminders, source.healthReminders)
+
+        let reloaded = LocalFamilyStore(fileURL: damagedURL)
+        XCTAssertEqual(reloaded.healthRecords, source.healthRecords)
+        XCTAssertEqual(reloaded.healthPrescriptions, source.healthPrescriptions)
+        XCTAssertEqual(reloaded.medicationPickups, source.medicationPickups)
+        XCTAssertEqual(reloaded.healthProfileInformation, source.healthProfileInformation)
+        XCTAssertEqual(reloaded.healthReminders, source.healthReminders)
+        XCTAssertEqual(reloaded.shoppingItems, source.shoppingItems)
+        XCTAssertEqual(reloaded.giftIdeas, source.giftIdeas)
+        XCTAssertEqual(reloaded.christmasGifts, source.christmasGifts)
+    }
+
     func testInvalidArchiveKeepsCorruptionRecoveryBlocked() throws {
         let (_, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

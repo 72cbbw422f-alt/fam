@@ -62,6 +62,45 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(restored.schemaVersion, FamilyLocalMigrationArchive.currentSchemaVersion)
     }
 
+    func testUnsafeLocalDataCanStillBeArchivedButNotApprovedForCloudMigration() throws {
+        let archive = makeArchive()
+        let unsafeAudit = FamilyCloudMigrationAudit(
+            schemaVersion: archive.audit.schemaVersion,
+            generatedAt: archive.audit.generatedAt,
+            familyID: archive.familyID,
+            recordCounts: archive.audit.recordCounts,
+            issues: ["En profil saknas."]
+        )
+        let recoveryArchive = FamilyLocalMigrationArchive(
+            schemaVersion: archive.schemaVersion,
+            generatedAt: archive.generatedAt,
+            familyID: archive.familyID,
+            audit: unsafeAudit,
+            family: archive.family,
+            members: archive.members,
+            items: archive.items,
+            skippedOccurrences: archive.skippedOccurrences,
+            occurrenceOverrides: archive.occurrenceOverrides,
+            shoppingItems: archive.shoppingItems,
+            favoriteShoppingItemTitles: archive.favoriteShoppingItemTitles,
+            giftIdeas: archive.giftIdeas,
+            christmasGifts: archive.christmasGifts,
+            notifications: archive.notifications,
+            messages: archive.messages,
+            healthRecords: archive.healthRecords,
+            healthPrescriptions: archive.healthPrescriptions,
+            medicationPickups: archive.medicationPickups,
+            healthProfileInformation: archive.healthProfileInformation,
+            healthReminders: archive.healthReminders
+        )
+
+        XCTAssertNoThrow(try recoveryArchive.validate())
+        XCTAssertNoThrow(try recoveryArchive.encodedData())
+        XCTAssertThrowsError(try recoveryArchive.validateForCloudMigration()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .unsafeAudit)
+        }
+    }
+
     func testValidationRejectsMismatchedRecordCounts() throws {
         let archive = makeArchive()
         var mismatchedCounts = archive.audit.recordCounts
@@ -127,7 +166,7 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
             healthReminders: archive.healthReminders
         )
 
-        XCTAssertThrowsError(try tampered.validate()) { error in
+        XCTAssertThrowsError(try tampered.validateForCloudMigration()) { error in
             XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .unsafeAudit)
         }
     }

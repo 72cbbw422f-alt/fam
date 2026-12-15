@@ -158,6 +158,9 @@ struct FamilyItem: Identifiable, Codable, Equatable {
     var responsibleMemberID: UUID?
     var isRecurringYearly: Bool
     var recurrenceFrequency: FamilyRecurrenceFrequency
+    /// IANA time zone captured when a recurring series is created.
+    /// Nil is retained for legacy snapshots and must be resolved before cloud migration.
+    var recurrenceTimeZoneIdentifier: String?
     var reminderOffsets: [Int]?
 
     /// Compatibility accessor for older call sites and legacy snapshots.
@@ -171,7 +174,7 @@ struct FamilyItem: Identifiable, Codable, Equatable {
          endsAt: Date?, kind: FamilyItemKind, memberID: UUID?,
          isRecurringYearly: Bool, reminderOffsets: [Int]?,
          memberIDs: [UUID]? = nil, isForEveryone: Bool = false,
-         responsibleMemberID: UUID? = nil, location: String? = nil, latitude: Double? = nil, longitude: Double? = nil, recurrenceFrequency: FamilyRecurrenceFrequency? = nil) {
+         responsibleMemberID: UUID? = nil, location: String? = nil, latitude: Double? = nil, longitude: Double? = nil, recurrenceFrequency: FamilyRecurrenceFrequency? = nil, recurrenceTimeZoneIdentifier: String? = nil) {
         self.id = id
         self.familyID = familyID
         self.title = title
@@ -186,6 +189,7 @@ struct FamilyItem: Identifiable, Codable, Equatable {
         self.isForEveryone = isForEveryone
         self.responsibleMemberID = responsibleMemberID
         self.recurrenceFrequency = recurrenceFrequency ?? (isRecurringYearly ? .yearly : .none)
+        self.recurrenceTimeZoneIdentifier = recurrenceTimeZoneIdentifier
         self.isRecurringYearly = self.recurrenceFrequency == .yearly
         self.reminderOffsets = reminderOffsets
     }
@@ -202,6 +206,7 @@ struct FamilyItem: Identifiable, Codable, Equatable {
         case responsibleMemberID = "responsible_member_id"
         case isRecurringYearly = "is_recurring_yearly"
         case recurrenceFrequency = "recurrence_frequency"
+        case recurrenceTimeZoneIdentifier = "recurrence_time_zone_identifier"
         case reminderOffsets = "reminder_offsets"
     }
 
@@ -226,6 +231,7 @@ struct FamilyItem: Identifiable, Codable, Equatable {
         responsibleMemberID = try container.decodeIfPresent(UUID.self, forKey: .responsibleMemberID)
         isRecurringYearly = try container.decodeIfPresent(Bool.self, forKey: .isRecurringYearly) ?? false
         recurrenceFrequency = try container.decodeIfPresent(FamilyRecurrenceFrequency.self, forKey: .recurrenceFrequency) ?? (isRecurringYearly ? .yearly : .none)
+        recurrenceTimeZoneIdentifier = try container.decodeIfPresent(String.self, forKey: .recurrenceTimeZoneIdentifier)
         isRecurringYearly = recurrenceFrequency == .yearly
         reminderOffsets = try container.decodeIfPresent([Int].self, forKey: .reminderOffsets)
     }
@@ -249,6 +255,7 @@ struct FamilyItem: Identifiable, Codable, Equatable {
         try container.encodeIfPresent(responsibleMemberID, forKey: .responsibleMemberID)
         try container.encode(isRecurringYearly, forKey: .isRecurringYearly)
         try container.encode(recurrenceFrequency, forKey: .recurrenceFrequency)
+        try container.encodeIfPresent(recurrenceTimeZoneIdentifier, forKey: .recurrenceTimeZoneIdentifier)
         try container.encodeIfPresent(reminderOffsets, forKey: .reminderOffsets)
     }
 }

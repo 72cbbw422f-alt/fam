@@ -117,3 +117,17 @@ These are authorization states for adult accounts; they are not new MemberRole v
 Do not backfill linkedUserID from display names, local device identifiers, Apple account email addresses, or guessed CloudKit identifiers. During first-device setup, the owner must explicitly verify the current iCloud account and create the share. The second adult must accept the share using their own Apple account before their adult profile is linked. Child profiles remain ordinary family records.
 
 The current app has no CloudKit authentication, invitation acceptance, participant resolution or revocation implementation. This section defines the required behavior only; it does not claim that account linking is active.
+
+## Calendar timezone and occurrence identity gate
+
+Occurrence record names must be derived from the original scheduled calendar day in the recurrence series' authoritative time zone. They must not be derived from `Calendar.current` on whichever device happens to save the record: the same absolute timestamp can fall on different local days on devices configured for different time zones, producing different CloudKit record names.
+
+Before enabling CloudKit writes:
+
+- Persist an IANA time-zone identifier (for example, `Europe/Stockholm`) on each recurring series. Capture it when the series is created; do not silently replace it when a device's system time zone changes.
+- Derive the occurrence's original calendar-day key using that stored time zone on every device. Use the same rule for skipped exceptions, moved overrides, migration validation and CloudKit record names.
+- Keep the replacement start/end instants separate from the original occurrence identity. Moving an occurrence must not change its record name.
+- Define an explicit migration fallback for legacy series without a stored time zone. Use a user-confirmed family time zone or a documented migration choice; do not let each device independently fall back to its own `Calendar.current`.
+- Add tests that calculate the identity for the same series on devices configured for different system time zones and prove the persisted series time zone yields the same record name.
+
+This is a release blocker for cross-device recurrence sync. The current domain model and schema specification do not yet persist a series time-zone identifier, and the current CloudKit occurrence-name helper defaults to the calling device's current calendar. CloudKit writes must remain disabled until this invariant is implemented and tested.

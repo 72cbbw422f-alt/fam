@@ -69,6 +69,14 @@ The final field list for health and notification records must be completed again
 5. Keep an exportable local backup until cloud migration has been verified and accepted.
 6. Scope all fetches, mutations and share operations to the active family root. Reject cross-family references.
 
+## Local recovery archive contract
+
+`FamilyLocalMigrationArchive` is a recovery artifact, not a CloudKit upload payload. Capture must pass the read-only migration audit and then validate the exact captured collections before returning. Encoding validates again; file export writes atomically, and file import must decode and validate before any caller can use the archive.
+
+Validation must not trust the embedded audit alone. It rechecks family identity, member and owner membership, calendar and health references, gift relationships, recurring occurrence metadata, duplicate stable IDs and every recorded collection count. A failed validation rejects the whole archive; it must not partially restore or merge records into the live local store.
+
+The archive intentionally retains complete health data for local recovery. That does not grant permission to upload health data to the family share. The future CloudKit migration must build a separate allowlisted payload from approved shared collections rather than uploading the archive itself.
+
 ## Migration sequence
 
 1. Export and validate the local snapshot; record entity counts and stable IDs.

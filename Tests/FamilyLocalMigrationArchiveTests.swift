@@ -133,11 +133,20 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
     func testValidationRejectsDuplicateStableIDsEvenWhenCountsMatch() throws {
         let archive = makeArchive()
         let owner = try XCTUnwrap(archive.members.first)
+        var matchingCounts = archive.audit.recordCounts
+        matchingCounts["members"] = 2
+        let matchingAudit = FamilyCloudMigrationAudit(
+            schemaVersion: archive.audit.schemaVersion,
+            generatedAt: archive.audit.generatedAt,
+            familyID: archive.familyID,
+            recordCounts: matchingCounts,
+            issues: []
+        )
         let tampered = FamilyLocalMigrationArchive(
             schemaVersion: archive.schemaVersion,
             generatedAt: archive.generatedAt,
             familyID: archive.familyID,
-            audit: archive.audit,
+            audit: matchingAudit,
             family: archive.family,
             members: [owner, owner],
             items: archive.items,

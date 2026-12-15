@@ -160,10 +160,15 @@ struct FamilyLocalMigrationArchive: Codable {
         let healthRecordIDs = Set(healthRecords.map(\.id))
         let prescriptionIDs = Set(healthPrescriptions.map(\.id))
         let pickupIDs = Set(medicationPickups.map(\.id))
-        if healthRecords.contains(where: {
-            $0.calendarItemID.map { !calendarItemIDs.contains($0) } == true
+        if healthRecords.contains(where: { record in
+            guard let calendarItemID = record.calendarItemID else { return false }
+            return !items.contains {
+                $0.id == calendarItemID
+                    && $0.familyID == record.familyID
+                    && $0.memberIDs.contains(record.memberID)
+            }
         }) {
-            integrityIssues.append("En vårdpost hänvisar till en kalenderpost som saknas.")
+            integrityIssues.append("En vårdpost hänvisar till en kalenderpost som saknas eller tillhör en annan profil.")
         }
         if medicationPickups.contains(where: { pickup in
             guard let prescriptionID = pickup.prescriptionID else { return false }

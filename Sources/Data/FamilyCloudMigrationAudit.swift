@@ -38,6 +38,13 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             if repository.shoppingItems.contains(where: { $0.listID != family.id }) {
                 issues.append("En eller flera inköpsposter tillhör inte den aktiva familjens standardlista.")
             }
+            issues.append(contentsOf: recurrenceIntegrityIssues(
+                items: items,
+                skippedOccurrences: repository.skippedOccurrences,
+                overrides: repository.occurrenceOverrides,
+                members: members,
+                familyID: family.id
+            ))
             for item in items {
                 if item.familyID != family.id {
                     issues.append("En kalenderpost tillhör ett annat familje-ID.")
@@ -115,6 +122,71 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             recordCounts: counts,
             issues: issues
         )
+    }
+
+
+    /// Validates recurrence metadata without changing the local repository.
+    /// Occurrence identity is the original local calendar day, not its clock time.
+    static func recurrenceIntegrityIssues(
+        items: [FamilyItem],
+        skippedOccurrences: [FamilyOccurrenceException],
+        overrides: [FamilyOccurrenceOverride],
+        members: [FamilyMember],
+        familyID: UUID,
+        calendar: Calendar = .current
+    ) -> [String] {
+        var issues: [String] = []
+        let seriesByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\\.id))
+
+        func dayKey(seriesID: UUID, date: Date) -> String? {
+            guard date.timeIntervalSince1970.isFinite else { return nil }
+            let day = calendar.startOfDay(for: date)
+            return "\\(seriesID.uuidString)-\\(Int64(day.timeIntervalSince1970))"
+        }
+
+        func isRecurring(_ item: FamilyItem) -> Bool {
+            item.recurrenceFrequency != .none || item.isRecurringYearly
+        }
+
+        var skippedKeys = Set<String>()
+        for exception in skippedOccurrences {
+            guard let series = seriesByID[exception.seriesID],
+                  series.familyID == familyID,
+                  isRecurring(series),
+                  let key = dayKey(seriesID: exception.seriesID, date: exception.occurrenceDate) else {
+                issues.append("Ett överhoppat kalenderdatum saknar en giltig återkommande serie eller ett giltigt datum.")
+                continue
+            }
+            if !skippedKeys.insert(key).inserted {
+                issues.append("Dubbla överhoppade kalenderdatum hittades för samma serie och kalenderdag.")
+            }
+        }
+
+        var overrideKeys = Set<String>()
+        for override in overrides {
+            guard let series = seriesByID[override.seriesID],
+                  series.familyID == familyID,
+                  isRecurring(series),
+                  override.item.id == series.id,
+                  override.item.familyID == familyID,
+                  !isRecurring(override.item),
+                  let key = dayKey(seriesID: override.seriesID, date: override.occurrenceDate) else {
+                issues.append("En flyttad kalenderförekomst saknar en giltig återkommande serie, ersättningspost eller ett giltigt datum.")
+                continue
+            }
+            if override.item.memberIDs.contains(where: { !memberIDs.contains($0) })
+                || override.item.responsibleMemberID.map({ !memberIDs.contains($0) }) == true {
+                issues.append("En flyttad kalenderförekomst refererar till en medlemsprofil som saknas.")
+            }
+            if !overrideKeys.insert(key).inserted {
+                issues.append("Dubbla flyttade kalenderförekomster hittades för samma serie och kalenderdag.")
+            }
+            if skippedKeys.contains(key) {
+                issues.append("Ett kalenderdatum är både överhoppat och flyttat i samma serie.")
+            }
+        }
+        return issues
     }
 
     private static func appendDuplicateIssue(label: String, ids: [UUID], to issues: inout [String]) {

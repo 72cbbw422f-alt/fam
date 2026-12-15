@@ -165,21 +165,36 @@ struct FamilyLocalMigrationArchive: Codable {
         }) {
             integrityIssues.append("En vårdpost hänvisar till en kalenderpost som saknas.")
         }
-        if medicationPickups.contains(where: {
-            $0.prescriptionID.map { !prescriptionIDs.contains($0) } == true
-        }) {
-            integrityIssues.append("En medicinuthämtning hänvisar till ett recept som saknas.")
-        }
-        if healthReminders.contains(where: { reminder in
-            guard let targetID = reminder.targetID else { return false }
-            switch reminder.targetType {
-            case .record: return !healthRecordIDs.contains(targetID)
-            case .prescriptionRenewal: return !prescriptionIDs.contains(targetID)
-            case .medicationPickup: return !pickupIDs.contains(targetID)
-            case .custom: return false
+        if medicationPickups.contains(where: { pickup in
+            guard let prescriptionID = pickup.prescriptionID else { return false }
+            return !healthPrescriptions.contains {
+                $0.id == prescriptionID && $0.memberID == pickup.memberID
             }
         }) {
-            integrityIssues.append("En vårdpåminnelse hänvisar till en post som saknas.")
+            integrityIssues.append("En medicinuthämtning hänvisar till ett recept som saknas eller tillhör en annan profil.")
+        }
+        if healthReminders.contains(where: { reminder in
+            guard let targetID = reminder.targetID else {
+                return reminder.targetType != .custom
+            }
+            switch reminder.targetType {
+            case .record:
+                return !healthRecords.contains {
+                    $0.id == targetID && $0.memberID == reminder.memberID
+                }
+            case .prescriptionRenewal:
+                return !healthPrescriptions.contains {
+                    $0.id == targetID && $0.memberID == reminder.memberID
+                }
+            case .medicationPickup:
+                return !medicationPickups.contains {
+                    $0.id == targetID && $0.memberID == reminder.memberID
+                }
+            case .custom:
+                return false
+            }
+        }) {
+            integrityIssues.append("En vårdpåminnelse saknar en giltig kopplad post för samma profil.")
         }
 
         let scopedHealthCollections: [([UUID], [UUID])] = [

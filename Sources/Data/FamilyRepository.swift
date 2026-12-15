@@ -5,6 +5,9 @@ import Foundation
 /// contract rather than on a specific persistence or cloud provider.
 enum FamilyRepositoryRecoveryError: Error {
     case unsupportedRepository
+    case recoveryNotRequired
+    case archiveFamilyMismatch
+    case writeFailed
 }
 
 @MainActor

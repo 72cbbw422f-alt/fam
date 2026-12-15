@@ -19,7 +19,7 @@ Status: implementation gate / design audit. This document describes the current 
 | `FamilyItem` calendar entries | Explicit familyID, member assignments, family-wide flag, responsible member and recurrence | Candidate shared collection | Validate all member references; exclude health-derived calendar entries and inspect content for sensitive details before first rollout |
 | `FamilyOccurrenceException` | Identifies a skipped recurring occurrence by series/date | Share only with its validated calendar series | Series must exist in the same family; stable original-occurrence identity |
 | `FamilyOccurrenceOverride` | Identifies a changed occurrence by series/date and replacement item | Share only with its validated calendar series | Validate series and replacement item family scope; preserve original occurrence identity |
-| `ShoppingItem` | Has stable ID and listID but no familyID; currently stored under the one local family repository | Candidate shared collection, not yet approved for upload | Resolve/validate list ownership. Current `ShoppingList` model has only ID/title and the repository does not expose a list collection; do not assume listID is a family ID |
+| `ShoppingItem` | Has stable ID and listID but no familyID. The current local store creates items with `listID == family.id`, and the shopping view filters by that same value. `ShoppingList` is not used by the current repository flow. | Candidate shared collection, subject to a strict family-scope gate | Require `listID == activeFamily.id` for every item; reject mismatches. Do not treat the unused `ShoppingList` model as evidence of multiple supported lists |
 | `favoriteShoppingItemTitles` | Plain title strings stored separately from shopping items; no user/account identity | Keep local/private for now | Decide whether favorites are per adult, per device, or intentionally family-wide; model stable normalized identifiers if shared |
 | `GiftIdea` | References memberID and birthdayItemID, with title/note/order state | Candidate shared family collection | Validate member and birthday calendar references; ensure referenced event is not a private health item |
 | `ChristmasGift` | Family-store collection; recipient is free text and responsibleMemberID is optional | Candidate shared family collection | Validate responsible member; clarify whether recipient free text can contain non-family/private data |
@@ -34,9 +34,9 @@ Status: implementation gate / design audit. This document describes the current 
 
 ## Important model findings
 
-### Shopping ownership is underspecified
+### Shopping ownership: current default list is family-scoped
 
-`ShoppingItem` has `listID`, but no `familyID`. `ShoppingList` has only `id` and `title`. The current `FamilyRepository` exposes shopping items and favorite titles, but not shopping-list records. The local store's single-family container is not sufficient proof that an arbitrary `listID` belongs to the active family. A CloudKit adapter must not silently reinterpret listID as familyID.
+The current `LocalFamilyStore` creates every shopping item with `listID == family.id`; `ShoppingListViewModel` filters items using that same family UUID. The standalone `ShoppingList` model is not used by the current repository flow, and the repository does not expose a collection of list records. Therefore the current one-list behavior has a concrete family-scope convention, but it is not encoded as a `familyID` field on `ShoppingItem`. A future CloudKit adapter must enforce `listID == activeFamily.id` on every read/write and reject mismatches; it must not generalize this convention into support for arbitrary multiple lists.
 
 ### Favorites are not the shopping list
 
@@ -56,7 +56,7 @@ The only reasonable initial candidates are:
 
 - Family root and family member profiles.
 - Ordinary, non-health family calendar entries plus their recurrence exceptions/overrides.
-- Shopping items only after shopping-list ownership is explicitly resolved.
+- Shopping items only when `listID` exactly matches the active family UUID and the sharing policy accepts the record.
 - Gift ideas and Christmas gifts only after member/event references are validated.
 
 This is a **provisional allowlist**, not permission to upload today. Messages, notifications, favorites, and all health collections remain excluded. Any ambiguous or invalid record is held back and reported; it must not be silently dropped from the local archive.

@@ -35,6 +35,9 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             }
             let memberIDs = Set(members.map(\.id))
             let calendarItemIDs = Set(items.map(\.id))
+            if repository.shoppingItems.contains(where: { $0.listID != family.id }) {
+                issues.append("En eller flera inköpsposter tillhör inte den aktiva familjens standardlista.")
+            }
             for item in items {
                 if item.familyID != family.id {
                     issues.append("En kalenderpost tillhör ett annat familje-ID.")

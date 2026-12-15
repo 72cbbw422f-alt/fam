@@ -37,6 +37,10 @@ struct FamilySettingsView: View {
     @State private var reminderStatus: String?
     @State private var recoveryDocument: FamilyRecoveryArchiveDocument?
     @State private var recoveryExportError: String?
+    @State private var isImportingRecoveryArchive = false
+    @State private var selectedRecoveryArchiveURL: URL?
+    @State private var showingRecoveryConfirmation = false
+    @State private var recoveryImportStatus: String?
 
     private let reminderOptions: [FamilyReminderOption] = [
         FamilyReminderOption(title: "En vecka före", offset: 7 * 24 * 60 * 60, symbol: "calendar"),
@@ -126,6 +130,24 @@ struct FamilySettingsView: View {
                     .font(.caption)
                     .foregroundStyle(FamiljenTheme.muted)
 
+                if store.recoveryRequired {
+                    Text("Lagringen är spärrad eftersom familjens data inte kunde läsas. Välj en tidigare exporterad säkerhetskopia för att återställa familjen.")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                    Button {
+                        isImportingRecoveryArchive = true
+                    } label: {
+                        Label("Välj säkerhetskopia att återställa", systemImage: "arrow.down.doc")
+                    }
+                    .disabled(isImportingRecoveryArchive)
+                }
+
+                if let recoveryImportStatus {
+                    Text(recoveryImportStatus)
+                        .font(.caption)
+                        .foregroundStyle(FamiljenTheme.muted)
+                }
+
                 if let recoveryExportError {
                     Text(recoveryExportError)
                         .font(.caption)
@@ -165,6 +187,33 @@ struct FamilySettingsView: View {
         .navigationTitle("Inställningar")
         .navigationBarTitleDisplayMode(.inline)
         .tint(FamiljenTheme.navy)
+        .fileImporter(
+            isPresented: $isImportingRecoveryArchive,
+            allowedContentTypes: [.json],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                selectedRecoveryArchiveURL = urls.first
+                showingRecoveryConfirmation = selectedRecoveryArchiveURL != nil
+            case .failure:
+                recoveryImportStatus = "Säkerhetskopian kunde inte väljas."
+            }
+        }
+        .confirmationDialog(
+            "Återställa familjens data?",
+            isPresented: $showingRecoveryConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Återställ från vald säkerhetskopia", role: .destructive) {
+                restoreSelectedArchive()
+            }
+            Button("Avbryt", role: .cancel) {
+                selectedRecoveryArchiveURL = nil
+            }
+        } message: {
+            Text("Återställningen ersätter den lokala familjedatan på den här iPhonen med innehållet i säkerhetskopian. Fortsätt bara om du känner igen filen.")
+        }
         .fileExporter(
             isPresented: Binding(
                 get: { recoveryDocument != nil },
@@ -190,6 +239,21 @@ struct FamilySettingsView: View {
                     healthReminders: store.healthReminders
                 )
             }
+        }
+    }
+
+    private func restoreSelectedArchive() {
+        guard let url = selectedRecoveryArchiveURL else { return }
+        let didAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if didAccess { url.stopAccessingSecurityScopedResource() }
+            selectedRecoveryArchiveURL = nil
+        }
+        do {
+            try store.restoreFromArchive(at: url)
+            recoveryImportStatus = "Familjens data har återställts från säkerhetskopian."
+        } catch {
+            recoveryImportStatus = "Återställningen misslyckades. Den befintliga återställningsspärren ligger kvar och datan har inte ersatts."
         }
     }
 

@@ -137,12 +137,12 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
     ) -> [String] {
         var issues: [String] = []
         let seriesByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\\.id))
+        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\.id))
 
         func dayKey(seriesID: UUID, date: Date) -> String? {
             guard date.timeIntervalSince1970.isFinite else { return nil }
             let day = calendar.startOfDay(for: date)
-            return "\\(seriesID.uuidString)-\\(Int64(day.timeIntervalSince1970))"
+            return "\(seriesID.uuidString)-\(Int64(day.timeIntervalSince1970))"
         }
 
         func isRecurring(_ item: FamilyItem) -> Bool {

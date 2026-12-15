@@ -46,6 +46,22 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(restored.audit.recordCounts, original.audit.recordCounts)
     }
 
+    func testArchiveCanBeWrittenAtomicallyAndReadBackWithValidation() throws {
+        let archive = makeArchive()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenArchive-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("family-recovery.json")
+
+        try archive.writeAtomically(to: url)
+        let restored = try FamilyLocalMigrationArchive.readValidated(from: url)
+
+        XCTAssertEqual(restored.familyID, archive.familyID)
+        XCTAssertEqual(restored.members, archive.members)
+        XCTAssertEqual(restored.schemaVersion, FamilyLocalMigrationArchive.currentSchemaVersion)
+    }
+
     func testValidationRejectsMismatchedRecordCounts() throws {
         let archive = makeArchive()
         let corrupted = FamilyLocalMigrationArchive(

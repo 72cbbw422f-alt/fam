@@ -1803,3 +1803,11 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - This is intentionally not wired to CloudKit and does not write to the local store. Health records are included in the recovery archive but must be classified by visibility and privacy before any remote sharing.
 - Strengthened the audit to check family/member references in health records and gift relationships. Audit metadata is now Codable so it can travel with the archive.
 - Source files were fetched again after each commit. Xcode build and unit tests remain unrun in this environment.
+
+
+## Migration archive validation
+
+- Added post-decode validation for archive schema version, family identity, audit safety and every collection count recorded by the audit.
+- Added a single `decodeAndValidate` entry point so recovery/import callers cannot accidentally treat decoded JSON as trusted without running validation.
+- Added unit tests for successful JSON round-trip, collection-count mismatch and unsupported schema version.
+- Tests are committed but have not been executed because this session has no Xcode build/test runtime. The files were re-fetched from the active branch after commits.

@@ -1911,7 +1911,7 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.occurrenceOverrides, source.occurrenceOverrides)
     }
 
-    func testRecoveryArchivePreservesMessagesAndNotificationReadState() throws {
+    func testRecoveryArchivePreservesMessagesAndConversationReadState() throws {
         let (source, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }
 

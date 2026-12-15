@@ -27,6 +27,24 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         )
     }
 
+    func testNewRecurringSeriesCapturesCreationTimeZone() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenSeriesTimeZone-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        store.createFamily(name: "Familjen", ownerName: "Test")
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: date(2026, 11, 23),
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        XCTAssertEqual(store.items.first?.recurrenceTimeZoneIdentifier, TimeZone.current.identifier)
+    }
+
     func testWeeklyProjectionKeepsWeekdayAndLocalTime() throws {
         let anchor = date(2026, 11, 23)
         let item = recurringItem(frequency: .weekly, anchor: anchor)

@@ -1843,3 +1843,13 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added a validation policy that rejects cross-family links, child-profile links, empty participant identities, multiple active links for one adult profile, and one participant linked to multiple adult profiles in the same family. Revoked links do not block a later invitation.
 - Added seven focused unit tests covering the allowed path and each invariant.
 - This is a domain contract only: no Apple identity is resolved, no share invitation is sent, and no existing member data is migrated or modified. Tests are committed but not executed; no Xcode build or IPA was produced.
+
+
+## 2026-12-15 — family data ownership and sharing matrix
+
+- Audited the current shopping, calendar, gift, message, notification and health domain models against the repository and local persistence surface.
+- Added `Documentation/FAMILY_DATA_OWNERSHIP.md` with a collection-by-collection sharing decision, required validation gates and a provisional first-migration allowlist.
+- Identified two concrete blockers: shopping items carry a listID but no familyID and the repository does not expose ShoppingList records; favorite shopping titles are unowned preference strings and should remain local until their intended scope is decided.
+- Flagged health-linked calendar entries as a disclosure risk even when the general calendar collection is shared. These entries must be excluded or transformed through a separately approved minimal projection.
+- Confirmed messages, notifications and all health collections remain excluded from the initial shared payload. Gift collections remain conditional on validating their member/event references.
+- Documentation only. No local data, app behavior, CloudKit configuration, build, tests or IPA were changed/performed. The new document was fetched again from the active branch after commit.

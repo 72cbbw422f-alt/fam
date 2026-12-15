@@ -3,6 +3,10 @@ import Foundation
 
 /// Storage boundary for family data. UI and feature logic depend on this
 /// contract rather than on a specific persistence or cloud provider.
+enum FamilyRepositoryRecoveryError: Error {
+    case unsupportedRepository
+}
+
 @MainActor
 protocol FamilyRepository: AnyObject {
     var changePublisher: AnyPublisher<Void, Never> { get }
@@ -74,7 +78,7 @@ protocol FamilyRepository: AnyObject {
 
 extension FamilyRepository {
     var recoveryRequired: Bool { false }
-    func restoreFromArchive(at archiveURL: URL) throws { throw LocalFamilyStore.RecoveryError.recoveryNotRequired }
+    func restoreFromArchive(at archiveURL: URL) throws { throw FamilyRepositoryRecoveryError.unsupportedRepository }
     var healthRecords: [HealthRecord] { [] }
     var healthPrescriptions: [HealthPrescription] { [] }
     var medicationPickups: [MedicationPickup] { [] }

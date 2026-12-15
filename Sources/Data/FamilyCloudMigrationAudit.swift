@@ -140,9 +140,18 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
         let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\.id))
 
         func dayKey(seriesID: UUID, date: Date) -> String? {
-            guard date.timeIntervalSince1970.isFinite else { return nil }
-            let day = calendar.startOfDay(for: date)
-            return "\(seriesID.uuidString)-\(Int64(day.timeIntervalSince1970))"
+            guard date.timeIntervalSince1970.isFinite,
+                  let series = seriesByID[seriesID],
+                  let identifier = series.recurrenceTimeZoneIdentifier,
+                  let timeZone = TimeZone(identifier: identifier) else { return nil }
+            var seriesCalendar = Calendar(identifier: .gregorian)
+            seriesCalendar.timeZone = timeZone
+            let components = seriesCalendar.dateComponents([.year, .month, .day], from: date)
+            return String(
+                format: "%@-%04d%02d%02d",
+                seriesID.uuidString,
+                components.year ?? 0, components.month ?? 0, components.day ?? 0
+            )
         }
 
         func isRecurring(_ item: FamilyItem) -> Bool {

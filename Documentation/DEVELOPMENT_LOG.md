@@ -1863,3 +1863,13 @@ Granskningen visade att intervallprojektionen litade helt på sparade förekomst
 - Added three focused tests for the allowed family-scoped item, cross-family rejection and local-only favorites.
 - Corrected `FAMILY_DATA_OWNERSHIP.md` to distinguish the current one-list family-ID convention from the unused standalone ShoppingList model. New source, tests and docs were fetched again from the active branch after commits.
 - Tests are committed but not executed; no Xcode build, CloudKit operation, local-data mutation or IPA was performed.
+
+
+## 2026-12-15 — calendar health-data sharing boundary
+
+- Traced the calendar view model and local health-record persistence. Health appointments can create a linked `FamilyItem` using the health record's calendarItemID; local calendar visibility may show a `sharedSummary` appointment, but that is only a local presentation preference.
+- Added `CalendarCloudSharingPolicy`. It keeps all health-linked calendar entries local-only regardless of visibility and excludes the health-specific kinds `healthVisit`, `dentist` and `medication` even when no linked health record is present.
+- Added policy checks for recurring exceptions and overrides: their series must exist and pass the calendar policy, and an override replacement must also remain in the active family scope and pass the policy.
+- Added seven focused test cases covering ordinary family events, cross-family rejection, linked shared-summary health appointments, standalone health-specific kinds, missing recurrence series and valid/invalid overrides.
+- Updated `FAMILY_DATA_OWNERSHIP.md` to distinguish local calendar visibility from cross-account sharing authorization. Source, tests and documentation were fetched again from the active branch after commits.
+- Tests are committed but not executed; no Xcode build, CloudKit operation, local-data mutation or IPA was performed.

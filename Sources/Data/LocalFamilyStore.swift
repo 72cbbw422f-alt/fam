@@ -749,7 +749,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveHealthRecord(_ record: HealthRecord) {
         guard let family, record.familyID == family.id,
-              members.contains(where: { $0.id == record.memberID }) else { return }
+              members.contains(where: { $0.id == record.memberID && $0.familyID == family.id }) else { return }
         let title = record.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160 else { return }
         let hasLatitude = record.latitude != nil
@@ -773,7 +773,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousRecords = healthRecords
         let previousItems = items
         if updated.type == .appointment || updated.type == .followUp {
-            let calendarID = updated.calendarItemID ?? previousLinkedCalendarID ?? UUID()
+            // Once a record has a linked appointment, its stored link is authoritative.
+            // A stale editor copy must not silently detach it or create an orphan event.
+            let calendarID = previousLinkedCalendarID ?? updated.calendarItemID ?? UUID()
             // Never overwrite an unrelated calendar entry when an imported or
             // stale health record carries a colliding calendarItemID.
             if items.contains(where: { $0.id == calendarID })

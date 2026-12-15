@@ -457,7 +457,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         normalizedItem.reminderOffsets = Array(Set((item.reminderOffsets ?? []).filter { $0 >= 0 })).sorted(by: >)
 
-        let calendar = Calendar.current
+        let calendar = occurrenceCalendar
         let conflictsWithAnotherOccurrence = occurrenceOverrides.contains {
             $0.seriesID == seriesID
                 && !calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)

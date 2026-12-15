@@ -819,13 +819,22 @@ final class LocalFamilyStoreTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let fileURL = directory.appendingPathComponent("snapshot.json")
         try Data("not valid json".utf8).write(to: fileURL)
-        _ = LocalFamilyStore(fileURL: fileURL)
+        let store = LocalFamilyStore(fileURL: fileURL)
         XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+        XCTAssertNotNil(store.persistenceError)
         let files = try FileManager.default.contentsOfDirectory(atPath: directory.path)
         XCTAssertEqual(files.count, 1)
         XCTAssertTrue(files[0].hasPrefix("snapshot.json.corrupt-"))
-        let recoveredData = try Data(contentsOf: directory.appendingPathComponent(files[0]))
+        let recoveryURL = directory.appendingPathComponent(files[0])
+        let recoveredData = try Data(contentsOf: recoveryURL)
         XCTAssertEqual(String(data: recoveredData, encoding: .utf8), "not valid json")
+
+        // A decode failure must not silently permit a fresh empty store to
+        // overwrite or obscure the preserved original family data.
+        store.createFamily(name: "Ny familj", ownerName: "Ägare")
+        XCTAssertNil(store.family)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
+        XCTAssertEqual(try Data(contentsOf: recoveryURL), recoveredData)
     }
 
 

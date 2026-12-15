@@ -37,10 +37,8 @@ struct FamilyLocalMigrationArchive: Codable {
         generatedAt: Date = .now
     ) throws -> FamilyLocalMigrationArchive {
         let audit = FamilyCloudMigrationAudit.inspect(repository, now: generatedAt)
-        guard audit.isSafeToPrepareMigration, let family = repository.family else {
-            throw ArchiveError.unsafeSource(audit.issues.isEmpty
-                ? ["Ingen familj finns i den lokala lagringen."]
-                : audit.issues)
+        guard let family = repository.family else {
+            throw ArchiveError.unsafeSource(["Ingen familj finns i den lokala lagringen."])
         }
 
         let archive = FamilyLocalMigrationArchive(
@@ -89,10 +87,39 @@ struct FamilyLocalMigrationArchive: Codable {
         guard audit.schemaVersion == schemaVersion else {
             throw ValidationError.auditSchemaVersionMismatch
         }
+        let actualCounts: [String: Int] = [
+            "family": 1,
+            "members": members.count,
+            "calendarItems": items.count,
+            "skippedOccurrences": skippedOccurrences.count,
+            "occurrenceOverrides": occurrenceOverrides.count,
+            "shoppingItems": shoppingItems.count,
+            "favoriteShoppingItemTitles": favoriteShoppingItemTitles.count,
+            "giftIdeas": giftIdeas.count,
+            "christmasGifts": christmasGifts.count,
+            "notifications": notifications.count,
+            "messages": messages.count,
+            "healthRecords": healthRecords.count,
+            "healthPrescriptions": healthPrescriptions.count,
+            "medicationPickups": medicationPickups.count,
+            "healthProfileInformation": healthProfileInformation.count,
+            "healthReminders": healthReminders.count
+        ]
+        for (collection, actualCount) in actualCounts {
+            guard audit.recordCounts[collection] == actualCount else {
+                throw ValidationError.recordCountMismatch(collection)
+            }
+        }
+    }
+
+    /// Validate that this recovery archive is safe to use as a CloudKit migration source.
+    /// This is deliberately separate from archive validation: an unsafe local dataset
+    /// must still be exportable and recoverable without being approved for cloud upload.
+    func validateForCloudMigration() throws {
+        try validate()
         guard audit.isSafeToPrepareMigration else {
             throw ValidationError.unsafeAudit
         }
-
         // Re-check the decoded payload itself. The embedded audit is a
         // snapshot taken at export time and must never be trusted as proof
         // that the archive has not been altered or become internally stale.
@@ -163,29 +190,6 @@ struct FamilyLocalMigrationArchive: Codable {
             throw ValidationError.unsafeAudit
         }
 
-        let actualCounts: [String: Int] = [
-            "family": 1,
-            "members": members.count,
-            "calendarItems": items.count,
-            "skippedOccurrences": skippedOccurrences.count,
-            "occurrenceOverrides": occurrenceOverrides.count,
-            "shoppingItems": shoppingItems.count,
-            "favoriteShoppingItemTitles": favoriteShoppingItemTitles.count,
-            "giftIdeas": giftIdeas.count,
-            "christmasGifts": christmasGifts.count,
-            "notifications": notifications.count,
-            "messages": messages.count,
-            "healthRecords": healthRecords.count,
-            "healthPrescriptions": healthPrescriptions.count,
-            "medicationPickups": medicationPickups.count,
-            "healthProfileInformation": healthProfileInformation.count,
-            "healthReminders": healthReminders.count
-        ]
-        for (collection, actualCount) in actualCounts {
-            guard audit.recordCounts[collection] == actualCount else {
-                throw ValidationError.recordCountMismatch(collection)
-            }
-        }
     }
 
     static func decodeAndValidate(_ data: Data) throws -> FamilyLocalMigrationArchive {

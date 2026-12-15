@@ -64,6 +64,8 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
 
     func testValidationRejectsMismatchedRecordCounts() throws {
         let archive = makeArchive()
+        var mismatchedCounts = archive.audit.recordCounts
+        mismatchedCounts["members"] = 2
         let corrupted = FamilyLocalMigrationArchive(
             schemaVersion: archive.schemaVersion,
             generatedAt: archive.generatedAt,
@@ -72,7 +74,7 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
                 schemaVersion: archive.audit.schemaVersion,
                 generatedAt: archive.audit.generatedAt,
                 familyID: archive.familyID,
-                recordCounts: ["family": 1, "members": 2],
+                recordCounts: mismatchedCounts,
                 issues: []
             ),
             family: archive.family, members: archive.members,

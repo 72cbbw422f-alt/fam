@@ -1986,6 +1986,43 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.messages, source.messages)
     }
 
+    func testRecoveryArchiveRejectsUnsupportedSchemaAndTamperedCollectionCounts() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addShoppingItem(title: "Mjölk", quantity: 1)
+        let archive = try FamilyLocalMigrationArchive.capture(from: store)
+        let validData = try archive.encodedData()
+
+        var unsupportedObject = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: validData) as? [String: Any]
+        )
+        unsupportedObject["schemaVersion"] = FamilyLocalMigrationArchive.currentSchemaVersion + 1
+        let unsupportedData = try JSONSerialization.data(withJSONObject: unsupportedObject)
+        XCTAssertThrowsError(try FamilyLocalMigrationArchive.decodeAndValidate(unsupportedData)) { error in
+            XCTAssertEqual(
+                error as? FamilyLocalMigrationArchive.ValidationError,
+                .unsupportedSchemaVersion(FamilyLocalMigrationArchive.currentSchemaVersion + 1)
+            )
+        }
+
+        var tamperedObject = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: validData) as? [String: Any]
+        )
+        var audit = try XCTUnwrap(tamperedObject["audit"] as? [String: Any])
+        var recordCounts = try XCTUnwrap(audit["recordCounts"] as? [String: Any])
+        recordCounts["shoppingItems"] = 99
+        audit["recordCounts"] = recordCounts
+        tamperedObject["audit"] = audit
+        let tamperedData = try JSONSerialization.data(withJSONObject: tamperedObject)
+        XCTAssertThrowsError(try FamilyLocalMigrationArchive.decodeAndValidate(tamperedData)) { error in
+            XCTAssertEqual(
+                error as? FamilyLocalMigrationArchive.ValidationError,
+                .recordCountMismatch("shoppingItems")
+            )
+        }
+    }
+
     func testInvalidArchiveKeepsCorruptionRecoveryBlocked() throws {
         let (_, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

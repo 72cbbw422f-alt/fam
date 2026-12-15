@@ -149,6 +149,14 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             item.recurrenceFrequency != .none || item.isRecurringYearly
         }
 
+        for series in items where series.familyID == familyID && isRecurring(series) {
+            guard let identifier = series.recurrenceTimeZoneIdentifier,
+                  TimeZone(identifier: identifier) != nil else {
+                issues.append("En återkommande kalenderpost saknar en giltig sparad tidszon och kan inte migreras säkert.")
+                continue
+            }
+        }
+
         var skippedKeys = Set<String>()
         for exception in skippedOccurrences {
             guard let series = seriesByID[exception.seriesID],

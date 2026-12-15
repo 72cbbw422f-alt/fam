@@ -12,6 +12,7 @@ private struct FamilyReminderOption: Identifiable {
 
 private struct FamilyRecoveryArchiveDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
+    static var writableContentTypes: [UTType] { [.json] }
     let data: Data
 
     init(data: Data) { self.data = data }

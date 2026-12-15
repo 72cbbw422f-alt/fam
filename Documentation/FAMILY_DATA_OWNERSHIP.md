@@ -16,9 +16,9 @@ Status: implementation gate / design audit. This document describes the current 
 |---|---|---|---|
 | `Family` | One local family root; stable UUID and name | Shared family root, with owner-controlled `CKShare` | Verify root ownership and share scope on device |
 | `FamilyMember` | Profiles belong to a family; roles are owner/member/child; legacy `linkedUserID` is not authentication | Share profile records | Validate familyID; keep authenticated participant mapping separate; child profiles never become account participants |
-| `FamilyItem` calendar entries | Explicit familyID, member assignments, family-wide flag, responsible member and recurrence | Candidate shared collection | Validate all member references; exclude health-derived calendar entries and inspect content for sensitive details before first rollout |
-| `FamilyOccurrenceException` | Identifies a skipped recurring occurrence by series/date | Share only with its validated calendar series | Series must exist in the same family; stable original-occurrence identity |
-| `FamilyOccurrenceOverride` | Identifies a changed occurrence by series/date and replacement item | Share only with its validated calendar series | Validate series and replacement item family scope; preserve original occurrence identity |
+| `FamilyItem` calendar entries | Explicit familyID, member assignments, family-wide flag, responsible member and recurrence; health records can create linked calendar items | Share only when the calendar policy allows it | Validate all member references; require active family scope; keep health-linked items and kinds `healthVisit`, `dentist`, and `medication` local-only; inspect remaining content for sensitive details |
+| `FamilyOccurrenceException` | Identifies a skipped recurring occurrence by series/date | Share only when its existing series passes the calendar sharing policy | Series must exist in the active family and be eligible for sharing; stable original-occurrence identity |
+| `FamilyOccurrenceOverride` | Identifies a changed occurrence by series/date and replacement item | Share only when both series and replacement item pass the calendar sharing policy | Validate series and replacement item family scope; preserve original occurrence identity; do not allow an override to expose a health-linked or health-specific item |
 | `ShoppingItem` | Has stable ID and listID but no familyID. The current local store creates items with `listID == family.id`, and the shopping view filters by that same value. `ShoppingList` is not used by the current repository flow. | Candidate shared collection, subject to a strict family-scope gate | Require `listID == activeFamily.id` for every item; reject mismatches. Do not treat the unused `ShoppingList` model as evidence of multiple supported lists |
 | `favoriteShoppingItemTitles` | Plain title strings stored separately from shopping items; no user/account identity | Keep local/private for now | Decide whether favorites are per adult, per device, or intentionally family-wide; model stable normalized identifiers if shared |
 | `GiftIdea` | References memberID and birthdayItemID, with title/note/order state | Candidate shared family collection | Validate member and birthday calendar references; ensure referenced event is not a private health item |
@@ -46,6 +46,10 @@ Favorite titles are stored as a separate array of strings. They are preference s
 
 The general calendar model can contain appointment and health-related event kinds. Health records may also be linked to calendar items through `calendarItemID`. A generic calendar sync must not automatically disclose a linked health appointment or sensitive title/details/location. The first implementation needs a clear rule for excluding health-derived calendar items or sharing only an explicitly approved minimal projection.
 
+### Calendar privacy is independent of local visibility
+
+The local calendar view filters out health records marked `personal`, but may show a linked health appointment when its visibility is `sharedSummary`. The local health model can also create a `FamilyItem` of kind `healthVisit` linked by `calendarItemID`. This is a presentation choice, not authorization for cross-account upload. The new `CalendarCloudSharingPolicy` therefore keeps every health-linked calendar item local-only regardless of visibility, and also excludes the health-specific kinds `healthVisit`, `dentist`, and `medication` even if they have no linked health record. Recurrence exceptions and overrides are eligible only when their parent series and replacement item pass the same policy. Ordinary family calendar entries remain candidates, subject to family/member validation and content review.
+
 ### Gift relationships need validation
 
 Gift ideas point to both a family member and a birthday calendar item. Christmas gifts use a free-text recipient and optional responsible member. These may be suitable for family sharing, but only after references are validated and the recipient field's intended use is clear.
@@ -55,7 +59,7 @@ Gift ideas point to both a family member and a birthday calendar item. Christmas
 The only reasonable initial candidates are:
 
 - Family root and family member profiles.
-- Ordinary, non-health family calendar entries plus their recurrence exceptions/overrides.
+- Ordinary family calendar entries accepted by `CalendarCloudSharingPolicy`, plus recurrence exceptions/overrides whose series and replacement item pass the same policy.
 - Shopping items only when `listID` exactly matches the active family UUID and the sharing policy accepts the record.
 - Gift ideas and Christmas gifts only after member/event references are validated.
 

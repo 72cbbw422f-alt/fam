@@ -59,6 +59,7 @@ jobs:
             build
 
   build-device-ipa:
+    if: false # Keep IPA packaging disabled until recurrence, migration and two-device validation are approved.
     name: Build unsigned IPA (iPhone)
     runs-on: macos-latest
     steps:

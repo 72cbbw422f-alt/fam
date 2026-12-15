@@ -1052,6 +1052,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     enum RecoveryError: Error {
         case recoveryNotRequired
         case archiveFamilyMismatch
+        case writeFailed
     }
 
     /// Restore a previously exported local archive only after a corrupt snapshot
@@ -1083,7 +1084,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard saveToDisk() else {
             apply(previous)
             persistenceBlockedByCorruption = true
-            return
+            throw RecoveryError.writeFailed
         }
     }
 

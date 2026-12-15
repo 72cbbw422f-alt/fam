@@ -28,7 +28,8 @@ enum CloudKitRecordIdentity {
     /// Occurrence exceptions are identified by their series and original
     /// scheduled date, not by the replacement date after a move.
     static func occurrenceRecordName(seriesID: UUID, occurrenceDate: Date,
-                                     timeZoneIdentifier: String) -> String {
+                                     timeZoneIdentifier: String,
+                                     recordType: String = "OccurrenceException") -> String {
         guard let timeZone = TimeZone(identifier: timeZoneIdentifier) else {
             preconditionFailure("A valid persisted IANA time zone is required for occurrence identity.")
         }
@@ -39,7 +40,15 @@ enum CloudKitRecordIdentity {
             format: "%04d%02d%02d",
             components.year ?? 0, components.month ?? 0, components.day ?? 0
         )
-        return "OccurrenceException-\(seriesID.uuidString.lowercased())-\(dayKey)"
+        return "\(recordType)-\(seriesID.uuidString.lowercased())-\(dayKey)"
+    }
+
+    static func occurrenceOverrideRecordName(seriesID: UUID, occurrenceDate: Date,
+                                             timeZoneIdentifier: String) -> String {
+        occurrenceRecordName(
+            seriesID: seriesID, occurrenceDate: occurrenceDate,
+            timeZoneIdentifier: timeZoneIdentifier, recordType: "OccurrenceOverride"
+        )
     }
 
     /// Produces the stable identity tuple used when mapping a domain object

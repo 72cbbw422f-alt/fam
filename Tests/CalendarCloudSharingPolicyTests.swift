@@ -85,9 +85,8 @@ final class CalendarCloudSharingPolicyTests: XCTestCase {
             .share
         )
 
-        var foreignReplacement = replacement
-        // FamilyItem's familyID is immutable; use a replacement created in another family.
-        foreignReplacement = makeItem(familyID: UUID(), kind: .family)
+        // FamilyItem's familyID is immutable; create a replacement in another family.
+        let foreignReplacement = makeItem(familyID: UUID(), kind: .family)
         let invalidOverride = FamilyOccurrenceOverride(
             seriesID: series.id, occurrenceDate: .now, item: foreignReplacement
         )

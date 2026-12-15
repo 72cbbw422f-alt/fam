@@ -133,9 +133,9 @@ struct FamilyLocalMigrationArchive: Codable {
             (healthProfileInformation.map(\.familyID), healthProfileInformation.map(\.memberID)),
             (healthReminders.map(\.familyID), healthReminders.map(\.memberID))
         ]
-        if scopedHealthCollections.contains(where: { familyIDs, profileIDs in
-            familyIDs.contains(where: { $0 != familyID })
-                || profileIDs.contains(where: { !memberIDs.contains($0) })
+        if scopedHealthCollections.contains(where: { collection in
+            collection.0.contains(where: { $0 != familyID })
+                || collection.1.contains(where: { !memberIDs.contains($0) })
         }) {
             integrityIssues.append("Hälsodata har fel familje-ID eller en saknad medlemskoppling.")
         }

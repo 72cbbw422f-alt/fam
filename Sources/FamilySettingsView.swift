@@ -1,5 +1,6 @@
 import SwiftUI
 import UserNotifications
+import UniformTypeIdentifiers
 
 private struct FamilyReminderOption: Identifiable {
     let title: String
@@ -8,12 +9,33 @@ private struct FamilyReminderOption: Identifiable {
     var id: Int { offset }
 }
 
+
+private struct FamilyRecoveryArchiveDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let data: Data
+
+    init(data: Data) { self.data = data }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        self.data = data
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+
 struct FamilySettingsView: View {
     @StateObject private var store = FamilyStore.shared
     @AppStorage("familjen.localRemindersEnabled") private var localRemindersEnabled = false
     @State private var defaultReminderOffsets = [24 * 60 * 60, 60 * 60]
     @State private var isUpdatingReminders = false
     @State private var reminderStatus: String?
+    @State private var recoveryDocument: FamilyRecoveryArchiveDocument?
+    @State private var recoveryExportError: String?
 
     private let reminderOptions: [FamilyReminderOption] = [
         FamilyReminderOption(title: "En vecka före", offset: 7 * 24 * 60 * 60, symbol: "calendar"),
@@ -84,6 +106,34 @@ struct FamilySettingsView: View {
                 Text("Standardpåminnelser")
             }
 
+
+            Section {
+                Button {
+                    do {
+                        recoveryDocument = FamilyRecoveryArchiveDocument(
+                            data: try store.makeRecoveryArchiveData()
+                        )
+                        recoveryExportError = nil
+                    } catch {
+                        recoveryExportError = "Säkerhetskopian kunde inte skapas. Kontrollera familjedata och försök igen."
+                    }
+                } label: {
+                    Label("Exportera säkerhetskopia", systemImage: "externaldrive.badge.timemachine")
+                }
+
+                Text("Skapa en validerad kopia av familjens lokala data. Spara filen på en säker plats, exempelvis i iCloud Drive.")
+                    .font(.caption)
+                    .foregroundStyle(FamiljenTheme.muted)
+
+                if let recoveryExportError {
+                    Text(recoveryExportError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            } header: {
+                Text("Säkerhetskopia")
+            }
+
             Section {
                 NavigationLink {
                     FamilyMembersView()
@@ -114,6 +164,20 @@ struct FamilySettingsView: View {
         .navigationTitle("Inställningar")
         .navigationBarTitleDisplayMode(.inline)
         .tint(FamiljenTheme.navy)
+        .fileExporter(
+            isPresented: Binding(
+                get: { recoveryDocument != nil },
+                set: { if !$0 { recoveryDocument = nil } }
+            ),
+            document: recoveryDocument,
+            contentType: .json,
+            defaultFilename: "Familjen-sakerhetskopia"
+        ) { result in
+            if case .failure = result {
+                recoveryExportError = "Filen kunde inte exporteras. Försök igen."
+            }
+            recoveryDocument = nil
+        }
         .task {
             defaultReminderOffsets = UserDefaults.standard.array(forKey: "familjen.defaultReminderOffsets") as? [Int]
                 ?? [24 * 60 * 60, 60 * 60]

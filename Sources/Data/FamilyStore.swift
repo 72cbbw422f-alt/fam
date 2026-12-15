@@ -23,6 +23,7 @@ final class FamilyStore: ObservableObject {
     @Published private(set) var healthReminders: [HealthReminder] = []
     @Published private(set) var messages: [FamilyMessage] = []
     @Published private(set) var persistenceError: String?
+    @Published private(set) var recoveryRequired = false
 
     private let repository: any FamilyRepository
     private var cancellable: AnyCancellable?
@@ -34,6 +35,11 @@ final class FamilyStore: ObservableObject {
             .sink { [weak self] in
                 Task { @MainActor [weak self] in self?.refresh() }
             }
+    }
+
+    func restoreFromArchive(at url: URL) throws {
+        try repository.restoreFromArchive(at: url)
+        refresh()
     }
 
     func makeRecoveryArchiveData() throws -> Data {
@@ -57,6 +63,7 @@ final class FamilyStore: ObservableObject {
         healthReminders = repository.healthReminders
         messages = repository.messages
         persistenceError = repository.persistenceError
+        recoveryRequired = repository.recoveryRequired
     }
 
     func createFamily(name: String, ownerName: String) { repository.createFamily(name: name, ownerName: ownerName); refresh() }

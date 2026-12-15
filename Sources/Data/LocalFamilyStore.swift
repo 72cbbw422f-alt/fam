@@ -776,7 +776,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             let calendarID = updated.calendarItemID ?? previousLinkedCalendarID ?? UUID()
             // Never overwrite an unrelated calendar entry when an imported or
             // stale health record carries a colliding calendarItemID.
-            if items.contains(where:: { $0.id == calendarID })
+            if items.contains(where: { $0.id == calendarID })
                 && previousLinkedCalendarID != calendarID {
                 return
             }

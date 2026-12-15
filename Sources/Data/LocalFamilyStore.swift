@@ -294,7 +294,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 // per-occurrence choices; only newly invalid dates are discarded.
                 let updatedSeries = items[index]
                 var occurrenceCalendar = Calendar(identifier: .gregorian)
-                occurrenceCalendar.timeZone = .current
+                occurrenceCalendar.timeZone = TimeZone(identifier: updatedSeries.recurrenceTimeZoneIdentifier ?? "") ?? .current
 
                 func remainsInSeries(_ date: Date) -> Bool {
                     guard updatedSeries.recurrenceFrequency != .none || updatedSeries.isRecurringYearly,
@@ -412,7 +412,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
 
         var occurrenceCalendar = Calendar(identifier: .gregorian)
-        occurrenceCalendar.timeZone = .current
+        occurrenceCalendar.timeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") ?? .current
         let occurrenceDay = occurrenceCalendar.startOfDay(for: occurrenceDate)
         let expectedOccurrence = DashboardViewModel.project([series], from: occurrenceDay).first
         guard let expectedOccurrence,
@@ -525,7 +525,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
 
         var occurrenceCalendar = Calendar(identifier: .gregorian)
-        occurrenceCalendar.timeZone = .current
+        occurrenceCalendar.timeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") ?? .current
 
         // A moved occurrence is displayed at its replacement date, but its
         // exception must continue to reference the original series date.

@@ -1767,12 +1767,12 @@ final class LocalFamilyStoreTests: XCTestCase {
         try damagedStore.restoreFromArchive(at: archiveURL)
 
         XCTAssertEqual(damagedStore.family?.id, sourceStore.family?.id)
-        XCTAssertEqual(damagedStore.members.map(\\.displayName), ["Niklas", "Cleo"])
+        XCTAssertEqual(damagedStore.members.map(\.displayName), ["Niklas", "Cleo"])
         XCTAssertNil(damagedStore.persistenceError)
 
         let reloaded = LocalFamilyStore(fileURL: snapshotURL)
         XCTAssertEqual(reloaded.family?.id, sourceStore.family?.id)
-        XCTAssertEqual(reloaded.members.map(\\.displayName), ["Niklas", "Cleo"])
+        XCTAssertEqual(reloaded.members.map(\.displayName), ["Niklas", "Cleo"])
     }
 
     func testArchiveRestoreIsRejectedWhenStoreIsNotCorrupt() throws {

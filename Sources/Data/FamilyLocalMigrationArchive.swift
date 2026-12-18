@@ -26,9 +26,9 @@ struct FamilyLocalMigrationArchive: Codable {
     let medicationPickups: [MedicationPickup]
     let healthProfileInformation: [HealthProfileInformation]
     let healthReminders: [HealthReminder]
-    let invitations: [FamilyInvitation]? = nil
-    let adultMembershipLinks: [AdultMembershipLink]? = nil
-    let healthAccessGrants: [FamilyHealthAccessGrant]? = nil
+    var invitations: [FamilyInvitation]? = nil
+    var adultMembershipLinks: [AdultMembershipLink]? = nil
+    var healthAccessGrants: [FamilyHealthAccessGrant]? = nil
 
     enum ArchiveError: Error {
         case unsafeSource([String])

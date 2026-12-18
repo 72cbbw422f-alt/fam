@@ -863,6 +863,40 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
+    func testLegacySnapshotDefaultsCollaborationCollectionsToEmpty() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenLegacyCollaboration-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let familyID = UUID()
+        let memberID = UUID()
+        let legacySnapshot = """
+        {
+          "family": { "id": "\\(familyID.uuidString)", "name": "Äldre familj" },
+          "members": [{
+            "id": "\\(memberID.uuidString)",
+            "family_id": "\\(familyID.uuidString)",
+            "display_name": "Ägare",
+            "role": "owner"
+          }],
+          "items": [],
+          "shoppingItems": [],
+          "notifications": []
+        }
+        """
+        let fileURL = directory.appendingPathComponent("snapshot.json")
+        try Data(legacySnapshot.utf8).write(to: fileURL)
+
+        let store = LocalFamilyStore(fileURL: fileURL)
+
+        XCTAssertEqual(store.family?.name, "Äldre familj")
+        XCTAssertTrue(store.invitations.isEmpty)
+        XCTAssertTrue(store.adultMembershipLinks.isEmpty)
+        XCTAssertTrue(store.healthAccessGrants.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
     func testLegacySnapshotWithoutMessagesLoadsAsEmptyConversationHistory() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenLegacyTests-\(UUID().uuidString)", isDirectory: true)

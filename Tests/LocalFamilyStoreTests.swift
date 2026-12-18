@@ -2153,6 +2153,60 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(store.invitations, [invitation])
     }
 
+    func testFailedCollaborationLifecycleWritesRollBackInMemoryState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        store.addMember(name: "Vuxen", role: .member)
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let adult = try XCTUnwrap(store.members.first(where: { $0.role == .member }))
+        let familyID = try XCTUnwrap(store.family).id
+        let now = Date()
+
+        let invitation = FamilyInvitation(
+            familyID: familyID, memberID: adult.id,
+            createdByMemberID: owner.id, createdAt: now,
+            expiresAt: now.addingTimeInterval(86_400)
+        )
+        let link = AdultMembershipLink(
+            familyID: familyID, memberID: adult.id,
+            participantIdentity: "rollback-participant",
+            state: .accepted, createdAt: now, updatedAt: now
+        )
+        let grant = FamilyHealthAccessGrant(
+            familyID: familyID, subjectMemberID: adult.id,
+            grantedToMemberID: owner.id, grantedByMemberID: adult.id,
+            createdAt: now
+        )
+        try store.saveInvitation(invitation)
+        try store.saveAdultMembershipLink(link)
+        try store.saveHealthAccessGrant(grant)
+
+        let originalInvitations = store.invitations
+        let originalLinks = store.adultMembershipLinks
+        let originalGrants = store.healthAccessGrants
+
+        // Replace the parent directory with a file so the next atomic write fails.
+        try FileManager.default.removeItem(at: directory)
+        try Data("preserve this file".utf8).write(to: directory)
+
+        XCTAssertThrowsError(try store.acceptInvitation(
+            id: invitation.id, at: now.addingTimeInterval(60)
+        ))
+        XCTAssertThrowsError(try store.revokeAdultMembershipLink(
+            id: link.id, at: now.addingTimeInterval(120)
+        ))
+        XCTAssertThrowsError(try store.revokeHealthAccessGrant(
+            id: grant.id, at: now.addingTimeInterval(180)
+        ))
+
+        XCTAssertEqual(store.invitations, originalInvitations)
+        XCTAssertEqual(store.adultMembershipLinks, originalLinks)
+        XCTAssertEqual(store.healthAccessGrants, originalGrants)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "preserve this file")
+    }
+
     func testDeletingMemberRemovesCollaborationReferencesAndPersistsCleanup() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -18,7 +18,8 @@ enum FamilyHealthAccessPolicy {
     static func validate(
         _ grant: FamilyHealthAccessGrant,
         familyID: UUID,
-        members: [FamilyMember]
+        members: [FamilyMember],
+        now: Date = .now
     ) -> FamilyHealthAccessValidationError? {
         guard grant.familyID == familyID,
               members.allSatisfy({ $0.familyID == familyID }) else {

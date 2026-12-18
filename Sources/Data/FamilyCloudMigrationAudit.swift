@@ -90,6 +90,7 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
                 guard invitation.familyID == family.id,
                       invitation.expiresAt > invitation.createdAt,
                       invitation.createdAt <= now,
+                      (invitation.status != .pending || invitation.expiresAt > now),
                       let invitee = members.first(where: { $0.id == invitation.memberID }),
                       invitee.familyID == family.id,
                       let inviter = members.first(where: { $0.id == invitation.createdByMemberID }) else {

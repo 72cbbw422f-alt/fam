@@ -39,6 +39,7 @@ struct AdultMembershipLink: Codable, Equatable, Identifiable {
 
 enum AdultMembershipLinkValidationError: Error, Equatable {
     case familyMismatch
+    case memberMismatch
     case childCannotBeLinked
     case participantIdentityMissing
     case memberAlreadyHasActiveLink
@@ -55,6 +56,9 @@ enum AdultMembershipLinkPolicy {
     ) -> AdultMembershipLinkValidationError? {
         guard proposed.familyID == member.familyID else {
             return .familyMismatch
+        }
+        guard proposed.memberID == member.id else {
+            return .memberMismatch
         }
         guard member.role != .child else {
             return .childCannotBeLinked
@@ -74,7 +78,7 @@ enum AdultMembershipLinkPolicy {
         guard !existingLinks.contains(where: {
             $0.id != proposed.id &&
             $0.familyID == proposed.familyID &&
-            $0.participantIdentity == participant &&
+            $0.participantIdentity.trimmingCharacters(in: .whitespacesAndNewlines) == participant &&
             $0.state != .revoked
         }) else {
             return .participantAlreadyLinked

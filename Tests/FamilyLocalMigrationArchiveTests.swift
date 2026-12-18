@@ -99,6 +99,33 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(decoded.healthAccessGrants, grants)
     }
 
+    func testLegacyArchiveWithoutCollaborationFieldsRemainsReadable() throws {
+        let archive = makeArchive()
+        let encoded = try archive.encodedData()
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        object.removeValue(forKey: "invitations")
+        object.removeValue(forKey: "adultMembershipLinks")
+        object.removeValue(forKey: "healthAccessGrants")
+
+        var audit = try XCTUnwrap(object["audit"] as? [String: Any])
+        var counts = try XCTUnwrap(audit["recordCounts"] as? [String: Int])
+        counts.removeValue(forKey: "invitations")
+        counts.removeValue(forKey: "adultMembershipLinks")
+        counts.removeValue(forKey: "healthAccessGrants")
+        audit["recordCounts"] = counts
+        object["audit"] = audit
+
+        let legacyData = try JSONSerialization.data(withJSONObject: object)
+        let restored = try FamilyLocalMigrationArchive.decodeAndValidate(legacyData)
+
+        XCTAssertNil(restored.invitations)
+        XCTAssertNil(restored.adultMembershipLinks)
+        XCTAssertNil(restored.healthAccessGrants)
+        XCTAssertNoThrow(try restored.validateForCloudMigration())
+    }
+
     func testArchiveEncodesAndDecodesWithValidation() throws {
         let original = makeArchive()
         let data = try original.encodedData()

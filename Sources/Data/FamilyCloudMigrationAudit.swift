@@ -86,6 +86,28 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             }) {
                 issues.append("En eller flera julklappar hänvisar till en saknad ansvarig profil.")
             }
+            if repository.invitations.contains(where: {
+                FamilyInvitationPolicy.validate($0, familyID: family.id, members: members, now: now) != nil
+            }) {
+                issues.append("En eller flera familjeinbjudningar har ogiltig profil- eller livscykelkoppling.")
+            }
+            for link in repository.adultMembershipLinks {
+                guard let member = members.first(where: { $0.id == link.memberID }),
+                      link.familyID == family.id,
+                      link.createdAt <= link.updatedAt,
+                      AdultMembershipLinkPolicy.validate(
+                        link, member: member,
+                        existingLinks: repository.adultMembershipLinks.filter { $0.id != link.id }
+                      ) == nil else {
+                    issues.append("En eller flera kontokopplingar har ogiltig vuxenprofil eller deltagaridentitet.")
+                    break
+                }
+            }
+            if repository.healthAccessGrants.contains(where: {
+                FamilyHealthAccessPolicy.validate($0, familyID: family.id, members: members, now: now) != nil
+            }) {
+                issues.append("Ett eller flera hälsodelningstillstånd har ogiltig profil-, samtyckes- eller datumkoppling.")
+            }
         }
 
         appendDuplicateIssue(label: "medlemsprofiler", ids: members.map(\.id), to: &issues)
@@ -100,6 +122,9 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
         appendDuplicateIssue(label: "medicinuthämtningar", ids: repository.medicationPickups.map(\.id), to: &issues)
         appendDuplicateIssue(label: "hälsoprofiler", ids: repository.healthProfileInformation.map(\.id), to: &issues)
         appendDuplicateIssue(label: "hälsopåminnelser", ids: repository.healthReminders.map(\.id), to: &issues)
+        appendDuplicateIssue(label: "familjeinbjudningar", ids: repository.invitations.map(\.id), to: &issues)
+        appendDuplicateIssue(label: "kontokopplingar", ids: repository.adultMembershipLinks.map(\.id), to: &issues)
+        appendDuplicateIssue(label: "hälsodelningstillstånd", ids: repository.healthAccessGrants.map(\.id), to: &issues)
 
         let counts = [
             "family": family == nil ? 0 : 1,
@@ -117,7 +142,10 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             "healthPrescriptions": repository.healthPrescriptions.count,
             "medicationPickups": repository.medicationPickups.count,
             "healthProfileInformation": repository.healthProfileInformation.count,
-            "healthReminders": repository.healthReminders.count
+            "healthReminders": repository.healthReminders.count,
+            "invitations": repository.invitations.count,
+            "adultMembershipLinks": repository.adultMembershipLinks.count,
+            "healthAccessGrants": repository.healthAccessGrants.count
         ]
 
         return FamilyCloudMigrationAudit(

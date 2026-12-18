@@ -26,9 +26,9 @@ struct FamilyLocalMigrationArchive: Codable {
     let medicationPickups: [MedicationPickup]
     let healthProfileInformation: [HealthProfileInformation]
     let healthReminders: [HealthReminder]
-    let invitations: [FamilyInvitation]?
-    let adultMembershipLinks: [AdultMembershipLink]?
-    let healthAccessGrants: [FamilyHealthAccessGrant]?
+    let invitations: [FamilyInvitation]? = nil
+    let adultMembershipLinks: [AdultMembershipLink]? = nil
+    let healthAccessGrants: [FamilyHealthAccessGrant]? = nil
 
     enum ArchiveError: Error {
         case unsafeSource([String])
@@ -93,7 +93,7 @@ struct FamilyLocalMigrationArchive: Codable {
         guard audit.schemaVersion == schemaVersion else {
             throw ValidationError.auditSchemaVersionMismatch
         }
-        let actualCounts: [String: Int] = [
+        var actualCounts: [String: Int] = [
             "family": 1,
             "members": members.count,
             "calendarItems": items.count,
@@ -109,11 +109,11 @@ struct FamilyLocalMigrationArchive: Codable {
             "healthPrescriptions": healthPrescriptions.count,
             "medicationPickups": medicationPickups.count,
             "healthProfileInformation": healthProfileInformation.count,
-            "healthReminders": healthReminders.count,
-            "invitations": (invitations ?? []).count,
-            "adultMembershipLinks": (adultMembershipLinks ?? []).count,
-            "healthAccessGrants": (healthAccessGrants ?? []).count
+            "healthReminders": healthReminders.count
         ]
+        if let invitations { actualCounts["invitations"] = invitations.count }
+        if let adultMembershipLinks { actualCounts["adultMembershipLinks"] = adultMembershipLinks.count }
+        if let healthAccessGrants { actualCounts["healthAccessGrants"] = healthAccessGrants.count }
         for (collection, actualCount) in actualCounts {
             guard audit.recordCounts[collection] == actualCount else {
                 throw ValidationError.recordCountMismatch(collection)

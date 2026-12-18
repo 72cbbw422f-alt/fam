@@ -14,7 +14,7 @@ A family is a shared workspace, not a device-local account. A person may use mor
 ## Identity and invitations
 
 - `FamilyMember` is a family profile; it is not an authentication account.
-- `FamilyAccountLink` maps a profile to an opaque CloudKit user record name. Never use email as the CloudKit identity key.
+- `AdultMembershipLink` maps an adult profile to a verified, opaque CloudKit participant identity. `AdultMembershipLinkPolicy` must validate the exact family and member IDs, reject child-profile links, and prevent duplicate active participant associations. Never use email as the CloudKit identity key.
 - `FamilyInvitation` stores invitation lifecycle metadata only. CloudKit `CKShare` is responsible for issuing, delivering, and validating the actual share invitation. Never invent a locally trusted invite URL or bearer token.
 - The owner can invite and remove participants and transfer ownership. Member roles must be enforced by repository operations, not only by hiding UI controls.
 - A linked adult account may use multiple devices. Device identity must not be used as membership identity.
@@ -22,7 +22,7 @@ A family is a shared workspace, not a device-local account. A person may use mor
 ## Health information
 
 - Being a participant in a family share does not automatically grant access to every member's health data.
-- `FamilyHealthAccessGrant` is an explicit, revocable grant scoped to one subject profile and one recipient profile in one family.
+- `FamilyHealthAccessGrant` is an explicit, revocable grant scoped to one subject profile and one recipient profile in one family. `FamilyHealthAccessPolicy` validates family scope, adult recipient status, and who may grant access for adult versus child profiles.
 - Before enabling cloud sharing, define and test guardian/child consent rules and ensure health records, prescriptions, pickups, profile information, and reminders follow the same access policy.
 - CloudKit record sharing is not a substitute for application-level authorization. Validate authorization at every read/write boundary.
 

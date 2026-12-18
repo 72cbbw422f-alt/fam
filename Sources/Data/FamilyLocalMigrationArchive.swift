@@ -169,8 +169,16 @@ struct FamilyLocalMigrationArchive: Codable {
         let invitationRecords = invitations ?? []
         let membershipRecords = adultMembershipLinks ?? []
         let grantRecords = healthAccessGrants ?? []
-        if invitationRecords.contains(where: {
-            FamilyInvitationPolicy.validate($0, familyID: familyID, members: members, now: generatedAt) != nil
+        if invitationRecords.contains(where: { invitation in
+            guard invitation.familyID == familyID,
+                  invitation.expiresAt > invitation.createdAt,
+                  invitation.createdAt <= generatedAt,
+                  let invitee = members.first(where: { $0.id == invitation.memberID }),
+                  invitee.familyID == familyID,
+                  let inviter = members.first(where: { $0.id == invitation.createdByMemberID }) else {
+                return true
+            }
+            return inviter.familyID != familyID || inviter.role == .child
         }) {
             integrityIssues.append("En familjeinbjudan har ogiltig familje-, profil- eller livscykelkoppling.")
         }

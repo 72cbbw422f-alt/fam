@@ -3,6 +3,16 @@ import Foundation
 
 /// Storage boundary for family data. UI and feature logic depend on this
 /// contract rather than on a specific persistence or cloud provider.
+enum FamilyCollaborationStoreError: Error, Equatable {
+    case familyUnavailable
+    case recordAlreadyExists
+    case recordNotFound
+    case immutableIdentityChanged
+    case invalidInvitation(FamilyInvitationValidationError)
+    case invalidMembershipLink(AdultMembershipLinkValidationError)
+    case invalidHealthGrant(FamilyHealthAccessValidationError)
+}
+
 enum FamilyRepositoryRecoveryError: Error {
     case unsupportedRepository
     case recoveryNotRequired
@@ -35,6 +45,13 @@ protocol FamilyRepository: AnyObject {
     var persistenceError: String?
     var recoveryRequired: Bool { get }
     func restoreFromArchive(at archiveURL: URL) throws
+    func saveInvitation(_ invitation: FamilyInvitation) throws
+    func acceptInvitation(id: UUID, at date: Date) throws
+    func revokeInvitation(id: UUID) throws
+    func saveAdultMembershipLink(_ link: AdultMembershipLink) throws
+    func revokeAdultMembershipLink(id: UUID, at date: Date) throws
+    func saveHealthAccessGrant(_ grant: FamilyHealthAccessGrant) throws
+    func revokeHealthAccessGrant(id: UUID, at date: Date) throws
 
     func createFamily(name: String, ownerName: String)
     func renameFamily(name: String)
@@ -87,6 +104,13 @@ extension FamilyRepository {
     var adultMembershipLinks: [AdultMembershipLink] { [] }
     var healthAccessGrants: [FamilyHealthAccessGrant] { [] }
     var recoveryRequired: Bool { false }
+    func saveInvitation(_ invitation: FamilyInvitation) throws { throw FamilyCollaborationStoreError.familyUnavailable }
+    func acceptInvitation(id: UUID, at date: Date = .now) throws { throw FamilyCollaborationStoreError.familyUnavailable }
+    func revokeInvitation(id: UUID) throws { throw FamilyCollaborationStoreError.familyUnavailable }
+    func saveAdultMembershipLink(_ link: AdultMembershipLink) throws { throw FamilyCollaborationStoreError.familyUnavailable }
+    func revokeAdultMembershipLink(id: UUID, at date: Date = .now) throws { throw FamilyCollaborationStoreError.familyUnavailable }
+    func saveHealthAccessGrant(_ grant: FamilyHealthAccessGrant) throws { throw FamilyCollaborationStoreError.familyUnavailable }
+    func revokeHealthAccessGrant(id: UUID, at date: Date = .now) throws { throw FamilyCollaborationStoreError.familyUnavailable }
     func restoreFromArchive(at archiveURL: URL) throws { throw FamilyRepositoryRecoveryError.unsupportedRepository }
     var healthRecords: [HealthRecord] { [] }
     var healthPrescriptions: [HealthPrescription] { [] }

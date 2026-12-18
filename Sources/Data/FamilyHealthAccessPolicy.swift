@@ -24,7 +24,7 @@ enum FamilyHealthAccessPolicy {
               members.allSatisfy({ $0.familyID == familyID }) else {
             return .familyMismatch
         }
-        guard grant.createdAt <= Date(),
+        guard grant.createdAt <= now,
               grant.revokedAt.map({ $0 >= grant.createdAt }) ?? true else {
             return .invalidGrantDates
         }

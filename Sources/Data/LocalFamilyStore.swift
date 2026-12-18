@@ -185,6 +185,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousPickups = medicationPickups
         let previousProfileInformation = healthProfileInformation
         let previousHealthReminders = healthReminders
+        let previousInvitations = invitations
+        let previousMembershipLinks = adultMembershipLinks
+        let previousHealthAccessGrants = healthAccessGrants
 
         // Remove health-owned calendar entries together with their source records.
         // Unrelated family calendar history remains, with only the deleted profile
@@ -198,6 +201,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         medicationPickups.removeAll { $0.memberID == id }
         healthProfileInformation.removeAll { $0.memberID == id }
         healthReminders.removeAll { $0.memberID == id }
+        invitations.removeAll { $0.memberID == id || $0.createdByMemberID == id }
+        adultMembershipLinks.removeAll { $0.memberID == id }
+        healthAccessGrants.removeAll {
+            $0.subjectMemberID == id || $0.grantedToMemberID == id || $0.grantedByMemberID == id
+        }
         items.removeAll { linkedHealthCalendarIDs.contains($0.id) }
         skippedOccurrences.removeAll { linkedHealthCalendarIDs.contains($0.seriesID) }
         occurrenceOverrides.removeAll { linkedHealthCalendarIDs.contains($0.seriesID) }
@@ -228,6 +236,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             medicationPickups = previousPickups
             healthProfileInformation = previousProfileInformation
             healthReminders = previousHealthReminders
+            invitations = previousInvitations
+            adultMembershipLinks = previousMembershipLinks
+            healthAccessGrants = previousHealthAccessGrants
         }
     }
 
@@ -1115,6 +1126,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         medicationPickups = archive.medicationPickups
         healthProfileInformation = archive.healthProfileInformation
         healthReminders = archive.healthReminders
+        invitations = archive.invitations ?? []
+        adultMembershipLinks = archive.adultMembershipLinks ?? []
+        healthAccessGrants = archive.healthAccessGrants ?? []
     }
 
     private func apply(_ snapshot: Snapshot) {

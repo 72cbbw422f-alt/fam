@@ -127,6 +127,122 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
     }
 
+    func saveInvitation(_ invitation: FamilyInvitation) throws {
+        guard let family else { throw FamilyCollaborationStoreError.familyUnavailable }
+        guard !invitations.contains(where: { $0.id == invitation.id }) else {
+            throw FamilyCollaborationStoreError.recordAlreadyExists
+        }
+        if let error = FamilyInvitationPolicy.validate(
+            invitation, familyID: family.id, members: members
+        ) {
+            throw FamilyCollaborationStoreError.invalidInvitation(error)
+        }
+        let previous = invitations
+        invitations.append(invitation)
+        guard saveToDisk() else {
+            invitations = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    func acceptInvitation(id: UUID, at date: Date = .now) throws {
+        guard let index = invitations.firstIndex(where: { $0.id == id }) else {
+            throw FamilyCollaborationStoreError.recordNotFound
+        }
+        var updated = invitations[index]
+        guard updated.accept(at: date) else {
+            throw FamilyCollaborationStoreError.invalidInvitation(.invitationNotPending)
+        }
+        let previous = invitations[index]
+        invitations[index] = updated
+        guard saveToDisk() else {
+            invitations[index] = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    func revokeInvitation(id: UUID) throws {
+        guard let index = invitations.firstIndex(where: { $0.id == id }) else {
+            throw FamilyCollaborationStoreError.recordNotFound
+        }
+        var updated = invitations[index]
+        updated.revoke()
+        guard updated != invitations[index] else { return }
+        let previous = invitations[index]
+        invitations[index] = updated
+        guard saveToDisk() else {
+            invitations[index] = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    func saveAdultMembershipLink(_ link: AdultMembershipLink) throws {
+        guard let family else { throw FamilyCollaborationStoreError.familyUnavailable }
+        guard !adultMembershipLinks.contains(where: { $0.id == link.id }) else {
+            throw FamilyCollaborationStoreError.recordAlreadyExists
+        }
+        guard let member = members.first(where: { $0.id == link.memberID }),
+              member.familyID == family.id,
+              link.familyID == family.id,
+              link.createdAt <= link.updatedAt,
+              AdultMembershipLinkPolicy.validate(
+                link, member: member, existingLinks: adultMembershipLinks
+              ) == nil else {
+            throw FamilyCollaborationStoreError.invalidMembershipLink(.memberMismatch)
+        }
+        let previous = adultMembershipLinks
+        adultMembershipLinks.append(link)
+        guard saveToDisk() else {
+            adultMembershipLinks = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    func revokeAdultMembershipLink(id: UUID, at date: Date = .now) throws {
+        guard let index = adultMembershipLinks.firstIndex(where: { $0.id == id }) else {
+            throw FamilyCollaborationStoreError.recordNotFound
+        }
+        guard adultMembershipLinks[index].state != .revoked else { return }
+        let previous = adultMembershipLinks[index]
+        adultMembershipLinks[index].state = .revoked
+        adultMembershipLinks[index].updatedAt = max(date, previous.updatedAt)
+        guard saveToDisk() else {
+            adultMembershipLinks[index] = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    func saveHealthAccessGrant(_ grant: FamilyHealthAccessGrant) throws {
+        guard let family else { throw FamilyCollaborationStoreError.familyUnavailable }
+        guard !healthAccessGrants.contains(where: { $0.id == grant.id }) else {
+            throw FamilyCollaborationStoreError.recordAlreadyExists
+        }
+        if let error = FamilyHealthAccessPolicy.validate(
+            grant, familyID: family.id, members: members
+        ) {
+            throw FamilyCollaborationStoreError.invalidHealthGrant(error)
+        }
+        let previous = healthAccessGrants
+        healthAccessGrants.append(grant)
+        guard saveToDisk() else {
+            healthAccessGrants = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    func revokeHealthAccessGrant(id: UUID, at date: Date = .now) throws {
+        guard let index = healthAccessGrants.firstIndex(where: { $0.id == id }) else {
+            throw FamilyCollaborationStoreError.recordNotFound
+        }
+        let previous = healthAccessGrants[index]
+        healthAccessGrants[index].revoke(at: max(date, previous.createdAt))
+        guard healthAccessGrants[index] != previous else { return }
+        guard saveToDisk() else {
+            healthAccessGrants[index] = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
     func renameFamily(name: String) {
         guard let family else { return }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -21,6 +21,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     @Published private(set) var healthProfileInformation: [HealthProfileInformation] = []
     @Published private(set) var healthReminders: [HealthReminder] = []
     @Published private(set) var messages: [FamilyMessage] = []
+    @Published private(set) var invitations: [FamilyInvitation] = []
+    @Published private(set) var adultMembershipLinks: [AdultMembershipLink] = []
+    @Published private(set) var healthAccessGrants: [FamilyHealthAccessGrant] = []
     @Published private(set) var persistenceError: String?
 
     private let persistenceFailureMessage = "Ändringen kunde inte sparas. Den kan försvinna om appen stängs."
@@ -1119,6 +1122,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         medicationPickups = snapshot.medicationPickups ?? []
         healthProfileInformation = snapshot.healthProfileInformation ?? []
         healthReminders = snapshot.healthReminders ?? []
+        invitations = snapshot.invitations ?? []
+        adultMembershipLinks = snapshot.adultMembershipLinks ?? []
+        healthAccessGrants = snapshot.healthAccessGrants ?? []
     }
 
     private struct Snapshot: Codable {
@@ -1138,6 +1144,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         var medicationPickups: [MedicationPickup]? = nil
         var healthProfileInformation: [HealthProfileInformation]? = nil
         var healthReminders: [HealthReminder]? = nil
+        var invitations: [FamilyInvitation]? = nil
+        var adultMembershipLinks: [AdultMembershipLink]? = nil
+        var healthAccessGrants: [FamilyHealthAccessGrant]? = nil
     }
 
     private func loadFromDisk() {
@@ -1157,6 +1166,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             medicationPickups = snapshot.medicationPickups ?? []
             healthProfileInformation = snapshot.healthProfileInformation ?? []
             healthReminders = snapshot.healthReminders ?? []
+            invitations = snapshot.invitations ?? []
+            adultMembershipLinks = snapshot.adultMembershipLinks ?? []
+            healthAccessGrants = snapshot.healthAccessGrants ?? []
             shoppingItems = snapshot.shoppingItems
             favoriteShoppingItemTitles = snapshot.favoriteShoppingItemTitles ?? []
             notifications = snapshot.notifications
@@ -1195,7 +1207,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                 healthRecords: healthRecords, healthPrescriptions: healthPrescriptions,
                                 medicationPickups: medicationPickups,
                                 healthProfileInformation: healthProfileInformation,
-                                healthReminders: healthReminders)
+                                healthReminders: healthReminders,
+                                invitations: invitations,
+                                adultMembershipLinks: adultMembershipLinks,
+                                healthAccessGrants: healthAccessGrants)
         do {
             let data = try JSONEncoder().encode(snapshot)
             try data.write(to: fileURL, options: .atomic)

@@ -35,6 +35,70 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         )
     }
 
+    func testArchivePreservesAndValidatesCollaborationMetadata() throws {
+        let base = makeArchive()
+        let owner = try XCTUnwrap(base.members.first)
+        let adult = FamilyMember(
+            id: UUID(), familyID: base.familyID, displayName: "Vuxen",
+            role: .member, linkedUserID: nil
+        )
+        let createdAt = base.generatedAt.addingTimeInterval(-300)
+        let invitation = FamilyInvitation(
+            familyID: base.familyID, memberID: adult.id,
+            createdByMemberID: owner.id, createdAt: createdAt,
+            expiresAt: base.generatedAt.addingTimeInterval(86_400),
+            status: .accepted
+        )
+        let link = AdultMembershipLink(
+            familyID: base.familyID, memberID: adult.id,
+            participantIdentity: "cloudkit-participant-1",
+            state: .accepted, createdAt: createdAt, updatedAt: base.generatedAt
+        )
+        let grant = FamilyHealthAccessGrant(
+            familyID: base.familyID, subjectMemberID: adult.id,
+            grantedToMemberID: owner.id, grantedByMemberID: adult.id,
+            createdAt: createdAt
+        )
+        let invitations = [invitation]
+        let links = [link]
+        let grants = [grant]
+        var counts = base.audit.recordCounts
+        counts["members"] = 2
+        counts["invitations"] = invitations.count
+        counts["adultMembershipLinks"] = links.count
+        counts["healthAccessGrants"] = grants.count
+        let audit = FamilyCloudMigrationAudit(
+            schemaVersion: base.audit.schemaVersion,
+            generatedAt: base.generatedAt, familyID: base.familyID,
+            recordCounts: counts, issues: []
+        )
+        let archive = FamilyLocalMigrationArchive(
+            schemaVersion: base.schemaVersion, generatedAt: base.generatedAt,
+            familyID: base.familyID, audit: audit, family: base.family,
+            members: [owner, adult], items: base.items,
+            skippedOccurrences: base.skippedOccurrences,
+            occurrenceOverrides: base.occurrenceOverrides,
+            shoppingItems: base.shoppingItems,
+            favoriteShoppingItemTitles: base.favoriteShoppingItemTitles,
+            giftIdeas: base.giftIdeas, christmasGifts: base.christmasGifts,
+            notifications: base.notifications, messages: base.messages,
+            healthRecords: base.healthRecords,
+            healthPrescriptions: base.healthPrescriptions,
+            medicationPickups: base.medicationPickups,
+            healthProfileInformation: base.healthProfileInformation,
+            healthReminders: base.healthReminders,
+            invitations: invitations, adultMembershipLinks: links,
+            healthAccessGrants: grants
+        )
+
+        XCTAssertNoThrow(try archive.validate())
+        XCTAssertNoThrow(try archive.validateForCloudMigration())
+        let decoded = try FamilyLocalMigrationArchive.decodeAndValidate(archive.encodedData())
+        XCTAssertEqual(decoded.invitations, invitations)
+        XCTAssertEqual(decoded.adultMembershipLinks, links)
+        XCTAssertEqual(decoded.healthAccessGrants, grants)
+    }
+
     func testArchiveEncodesAndDecodesWithValidation() throws {
         let original = makeArchive()
         let data = try original.encodedData()

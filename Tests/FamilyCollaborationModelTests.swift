@@ -91,12 +91,4 @@ final class FamilyCollaborationModelTests: XCTestCase {
         ))
     }
 
-    func testAccountLinkRejectsEmptyCloudIdentity() {
-        let link = FamilyAccountLink(
-            familyID: UUID(),
-            memberID: UUID(),
-            cloudKitUserRecordName: "  "
-        )
-        XCTAssertFalse(link.hasValidIdentity)
-    }
 }

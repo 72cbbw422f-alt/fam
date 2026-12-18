@@ -29,6 +29,9 @@ protocol FamilyRepository: AnyObject {
     var healthProfileInformation: [HealthProfileInformation] { get }
     var healthReminders: [HealthReminder] { get }
     var messages: [FamilyMessage] { get }
+    var invitations: [FamilyInvitation] { get }
+    var adultMembershipLinks: [AdultMembershipLink] { get }
+    var healthAccessGrants: [FamilyHealthAccessGrant] { get }
     var persistenceError: String?
     var recoveryRequired: Bool { get }
     func restoreFromArchive(at archiveURL: URL) throws
@@ -80,6 +83,9 @@ protocol FamilyRepository: AnyObject {
 }
 
 extension FamilyRepository {
+    var invitations: [FamilyInvitation] { [] }
+    var adultMembershipLinks: [AdultMembershipLink] { [] }
+    var healthAccessGrants: [FamilyHealthAccessGrant] { [] }
     var recoveryRequired: Bool { false }
     func restoreFromArchive(at archiveURL: URL) throws { throw FamilyRepositoryRecoveryError.unsupportedRepository }
     var healthRecords: [HealthRecord] { [] }

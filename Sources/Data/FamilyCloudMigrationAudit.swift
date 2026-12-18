@@ -86,8 +86,16 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             }) {
                 issues.append("En eller flera julklappar hänvisar till en saknad ansvarig profil.")
             }
-            if repository.invitations.contains(where: {
-                FamilyInvitationPolicy.validate($0, familyID: family.id, members: members, now: now) != nil
+            if repository.invitations.contains(where: { invitation in
+                guard invitation.familyID == family.id,
+                      invitation.expiresAt > invitation.createdAt,
+                      invitation.createdAt <= now,
+                      let invitee = members.first(where: { $0.id == invitation.memberID }),
+                      invitee.familyID == family.id,
+                      let inviter = members.first(where: { $0.id == invitation.createdByMemberID }) else {
+                    return true
+                }
+                return inviter.familyID != family.id || inviter.role == .child
             }) {
                 issues.append("En eller flera familjeinbjudningar har ogiltig profil- eller livscykelkoppling.")
             }

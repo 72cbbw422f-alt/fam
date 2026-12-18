@@ -2079,4 +2079,115 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(store.family?.name, "Familjen")
     }
 
+    func testCollaborationRecordsPersistAndCanBeRevokedSafely() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        store.addMember(name: "Vuxen", role: .member)
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let adult = try XCTUnwrap(store.members.first(where: { $0.role == .member }))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let invitation = FamilyInvitation(
+            familyID: try XCTUnwrap(store.family).id,
+            memberID: adult.id, createdByMemberID: owner.id,
+            createdAt: now, expiresAt: now.addingTimeInterval(86_400)
+        )
+        let link = AdultMembershipLink(
+            familyID: try XCTUnwrap(store.family).id, memberID: adult.id,
+            participantIdentity: "verified-participant",
+            state: .accepted, createdAt: now, updatedAt: now
+        )
+        let grant = FamilyHealthAccessGrant(
+            familyID: try XCTUnwrap(store.family).id,
+            subjectMemberID: adult.id, grantedToMemberID: owner.id,
+            grantedByMemberID: adult.id, createdAt: now
+        )
+
+        try store.saveInvitation(invitation)
+        try store.saveAdultMembershipLink(link)
+        try store.saveHealthAccessGrant(grant)
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.invitations, [invitation])
+        XCTAssertEqual(reloaded.adultMembershipLinks, [link])
+        XCTAssertEqual(reloaded.healthAccessGrants, [grant])
+
+        try reloaded.acceptInvitation(id: invitation.id, at: now.addingTimeInterval(60))
+        try reloaded.revokeAdultMembershipLink(id: link.id, at: now.addingTimeInterval(120))
+        try reloaded.revokeHealthAccessGrant(id: grant.id, at: now.addingTimeInterval(180))
+
+        XCTAssertEqual(reloaded.invitations.first?.status, .accepted)
+        XCTAssertEqual(reloaded.adultMembershipLinks.first?.state, .revoked)
+        XCTAssertEqual(reloaded.healthAccessGrants.first?.revokedAt, now.addingTimeInterval(180))
+
+        let finalReload = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(finalReload.invitations.first?.status, .accepted)
+        XCTAssertEqual(finalReload.adultMembershipLinks.first?.state, .revoked)
+        XCTAssertEqual(finalReload.healthAccessGrants.first?.revokedAt, now.addingTimeInterval(180))
+    }
+
+    func testCollaborationStoreRejectsDuplicateAndInvalidRecords() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        let owner = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family).id
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let invalidInvitation = FamilyInvitation(
+            familyID: UUID(), memberID: owner.id,
+            createdByMemberID: owner.id, createdAt: now,
+            expiresAt: now.addingTimeInterval(3600)
+        )
+        XCTAssertThrowsError(try store.saveInvitation(invalidInvitation))
+
+        let invitation = FamilyInvitation(
+            familyID: familyID, memberID: owner.id,
+            createdByMemberID: owner.id, createdAt: now,
+            expiresAt: now.addingTimeInterval(3600)
+        )
+        try store.saveInvitation(invitation)
+        XCTAssertThrowsError(try store.saveInvitation(invitation)) { error in
+            XCTAssertEqual(error as? FamilyCollaborationStoreError, .recordAlreadyExists)
+        }
+        XCTAssertEqual(store.invitations, [invitation])
+    }
+
+    func testDeletingMemberRemovesCollaborationReferencesAndPersistsCleanup() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        store.addMember(name: "Vuxen", role: .member)
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let adult = try XCTUnwrap(store.members.first(where: { $0.role == .member }))
+        let familyID = try XCTUnwrap(store.family).id
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        try store.saveInvitation(FamilyInvitation(
+            familyID: familyID, memberID: adult.id,
+            createdByMemberID: owner.id, createdAt: now,
+            expiresAt: now.addingTimeInterval(86_400)
+        ))
+        try store.saveAdultMembershipLink(AdultMembershipLink(
+            familyID: familyID, memberID: adult.id,
+            participantIdentity: "participant-to-remove", state: .accepted,
+            createdAt: now, updatedAt: now
+        ))
+        try store.saveHealthAccessGrant(FamilyHealthAccessGrant(
+            familyID: familyID, subjectMemberID: adult.id,
+            grantedToMemberID: owner.id, grantedByMemberID: adult.id,
+            createdAt: now
+        ))
+
+        store.deleteMember(id: adult.id)
+
+        XCTAssertTrue(store.invitations.isEmpty)
+        XCTAssertTrue(store.adultMembershipLinks.isEmpty)
+        XCTAssertTrue(store.healthAccessGrants.isEmpty)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.invitations.isEmpty)
+        XCTAssertTrue(reloaded.adultMembershipLinks.isEmpty)
+        XCTAssertTrue(reloaded.healthAccessGrants.isEmpty)
+    }
+
 }

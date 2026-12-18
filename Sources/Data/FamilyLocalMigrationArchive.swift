@@ -26,6 +26,9 @@ struct FamilyLocalMigrationArchive: Codable {
     let medicationPickups: [MedicationPickup]
     let healthProfileInformation: [HealthProfileInformation]
     let healthReminders: [HealthReminder]
+    let invitations: [FamilyInvitation]?
+    let adultMembershipLinks: [AdultMembershipLink]?
+    let healthAccessGrants: [FamilyHealthAccessGrant]?
 
     enum ArchiveError: Error {
         case unsafeSource([String])
@@ -61,7 +64,10 @@ struct FamilyLocalMigrationArchive: Codable {
             healthPrescriptions: repository.healthPrescriptions,
             medicationPickups: repository.medicationPickups,
             healthProfileInformation: repository.healthProfileInformation,
-            healthReminders: repository.healthReminders
+            healthReminders: repository.healthReminders,
+            invitations: repository.invitations,
+            adultMembershipLinks: repository.adultMembershipLinks,
+            healthAccessGrants: repository.healthAccessGrants
         )
         try archive.validate()
         return archive
@@ -103,7 +109,10 @@ struct FamilyLocalMigrationArchive: Codable {
             "healthPrescriptions": healthPrescriptions.count,
             "medicationPickups": medicationPickups.count,
             "healthProfileInformation": healthProfileInformation.count,
-            "healthReminders": healthReminders.count
+            "healthReminders": healthReminders.count,
+            "invitations": (invitations ?? []).count,
+            "adultMembershipLinks": (adultMembershipLinks ?? []).count,
+            "healthAccessGrants": (healthAccessGrants ?? []).count
         ]
         for (collection, actualCount) in actualCounts {
             guard audit.recordCounts[collection] == actualCount else {
@@ -155,6 +164,33 @@ struct FamilyLocalMigrationArchive: Codable {
         }
         if messages.contains(where: { !memberIDs.contains($0.senderID) }) {
             integrityIssues.append("Ett meddelande hänvisar till en avsändarprofil som saknas.")
+        }
+
+        let invitationRecords = invitations ?? []
+        let membershipRecords = adultMembershipLinks ?? []
+        let grantRecords = healthAccessGrants ?? []
+        if invitationRecords.contains(where: {
+            FamilyInvitationPolicy.validate($0, familyID: familyID, members: members, now: generatedAt) != nil
+        }) {
+            integrityIssues.append("En familjeinbjudan har ogiltig familje-, profil- eller livscykelkoppling.")
+        }
+        for link in membershipRecords {
+            guard let member = members.first(where: { $0.id == link.memberID }),
+                  member.familyID == familyID,
+                  link.familyID == familyID,
+                  link.createdAt <= link.updatedAt,
+                  AdultMembershipLinkPolicy.validate(
+                    link, member: member,
+                    existingLinks: membershipRecords.filter { $0.id != link.id }
+                  ) == nil else {
+                integrityIssues.append("En kontokoppling saknar giltig vuxenprofil eller har en ogiltig deltagaridentitet.")
+                break
+            }
+        }
+        if grantRecords.contains(where: {
+            FamilyHealthAccessPolicy.validate($0, familyID: familyID, members: members, now: generatedAt) != nil
+        }) {
+            integrityIssues.append("Ett hälsodelningstillstånd har ogiltig profil-, samtyckes- eller datumkoppling.")
         }
 
         let healthRecordIDs = Set(healthRecords.map(\.id))
@@ -226,7 +262,8 @@ struct FamilyLocalMigrationArchive: Codable {
             giftIdeas.map(\.id), christmasGifts.map(\.id), notifications.map(\.id),
             messages.map(\.id), healthRecords.map(\.id), healthPrescriptions.map(\.id),
             medicationPickups.map(\.id), healthProfileInformation.map(\.id),
-            healthReminders.map(\.id)
+            healthReminders.map(\.id), invitationRecords.map(\.id),
+            membershipRecords.map(\.id), grantRecords.map(\.id)
         ]
         if uniqueIDCollections.contains(where: { Set($0).count != $0.count }) {
             integrityIssues.append("Arkivet innehåller dubbla stabila post-ID:n.")

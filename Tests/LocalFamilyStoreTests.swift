@@ -2086,7 +2086,7 @@ final class LocalFamilyStoreTests: XCTestCase {
         store.addMember(name: "Vuxen", role: .member)
         let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
         let adult = try XCTUnwrap(store.members.first(where: { $0.role == .member }))
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let now = Date()
 
         let invitation = FamilyInvitation(
             familyID: try XCTUnwrap(store.family).id,
@@ -2161,7 +2161,7 @@ final class LocalFamilyStoreTests: XCTestCase {
         let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
         let adult = try XCTUnwrap(store.members.first(where: { $0.role == .member }))
         let familyID = try XCTUnwrap(store.family).id
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let now = Date()
 
         try store.saveInvitation(FamilyInvitation(
             familyID: familyID, memberID: adult.id,

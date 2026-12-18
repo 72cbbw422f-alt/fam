@@ -99,6 +99,53 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(decoded.healthAccessGrants, grants)
     }
 
+    func testExpiredPendingInvitationBlocksCloudMigrationArchive() throws {
+        let base = makeArchive()
+        let owner = try XCTUnwrap(base.members.first)
+        let adult = FamilyMember(
+            id: UUID(), familyID: base.familyID, displayName: "Vuxen",
+            role: .member, linkedUserID: nil
+        )
+        let createdAt = base.generatedAt.addingTimeInterval(-600)
+        let invitation = FamilyInvitation(
+            familyID: base.familyID, memberID: adult.id,
+            createdByMemberID: owner.id, createdAt: createdAt,
+            expiresAt: base.generatedAt.addingTimeInterval(-60),
+            status: .pending
+        )
+        var counts = base.audit.recordCounts
+        counts["members"] = 2
+        counts["invitations"] = 1
+        let audit = FamilyCloudMigrationAudit(
+            schemaVersion: base.audit.schemaVersion,
+            generatedAt: base.generatedAt, familyID: base.familyID,
+            recordCounts: counts, issues: []
+        )
+        let archive = FamilyLocalMigrationArchive(
+            schemaVersion: base.schemaVersion, generatedAt: base.generatedAt,
+            familyID: base.familyID, audit: audit, family: base.family,
+            members: [owner, adult], items: base.items,
+            skippedOccurrences: base.skippedOccurrences,
+            occurrenceOverrides: base.occurrenceOverrides,
+            shoppingItems: base.shoppingItems,
+            favoriteShoppingItemTitles: base.favoriteShoppingItemTitles,
+            giftIdeas: base.giftIdeas, christmasGifts: base.christmasGifts,
+            notifications: base.notifications, messages: base.messages,
+            healthRecords: base.healthRecords,
+            healthPrescriptions: base.healthPrescriptions,
+            medicationPickups: base.medicationPickups,
+            healthProfileInformation: base.healthProfileInformation,
+            healthReminders: base.healthReminders,
+            invitations: [invitation], adultMembershipLinks: [],
+            healthAccessGrants: []
+        )
+
+        XCTAssertNoThrow(try archive.validate())
+        XCTAssertThrowsError(try archive.validateForCloudMigration()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .unsafeAudit)
+        }
+    }
+
     func testLegacyArchiveWithoutCollaborationFieldsRemainsReadable() throws {
         let archive = makeArchive()
         let encoded = try archive.encodedData()

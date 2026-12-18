@@ -60,6 +60,23 @@ final class AdultMembershipLinkPolicyTests: XCTestCase {
         )
     }
 
+    func testLinkMustReferenceTheExactMemberProfile() {
+        let adult = member()
+        let otherAdult = member()
+        let proposed = AdultMembershipLink(
+            familyID: adult.familyID,
+            memberID: otherAdult.id,
+            participantIdentity: "cloudkit-participant-A",
+            state: .accepted
+        )
+        XCTAssertEqual(
+            AdultMembershipLinkPolicy.validate(
+                proposed, member: adult, existingLinks: []
+            ),
+            .memberMismatch
+        )
+    }
+
     func testParticipantIdentityCannotBeEmpty() {
         let adult = member()
         XCTAssertEqual(

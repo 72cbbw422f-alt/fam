@@ -173,6 +173,7 @@ struct FamilyLocalMigrationArchive: Codable {
             guard invitation.familyID == familyID,
                   invitation.expiresAt > invitation.createdAt,
                   invitation.createdAt <= generatedAt,
+                  (invitation.status != .pending || invitation.expiresAt > generatedAt),
                   let invitee = members.first(where: { $0.id == invitation.memberID }),
                   invitee.familyID == familyID,
                   let inviter = members.first(where: { $0.id == invitation.createdByMemberID }) else {

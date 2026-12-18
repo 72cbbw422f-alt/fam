@@ -7,6 +7,8 @@ enum FamilyCollaborationStoreError: Error, Equatable {
     case familyUnavailable
     case recordAlreadyExists
     case recordNotFound
+    case memberMissing
+    case invalidRecordDates
     case immutableIdentityChanged
     case invalidInvitation(FamilyInvitationValidationError)
     case invalidMembershipLink(AdultMembershipLinkValidationError)

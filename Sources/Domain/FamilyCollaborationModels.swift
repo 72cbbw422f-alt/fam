@@ -1,33 +1,5 @@
 import Foundation
 
-/// A link between a family profile and an authenticated CloudKit participant.
-/// The CloudKit record name is an opaque platform identifier, never an email address.
-struct FamilyAccountLink: Codable, Equatable, Identifiable {
-    let id: UUID
-    let familyID: UUID
-    let memberID: UUID
-    let cloudKitUserRecordName: String
-    let linkedAt: Date
-
-    init(
-        id: UUID = UUID(),
-        familyID: UUID,
-        memberID: UUID,
-        cloudKitUserRecordName: String,
-        linkedAt: Date = .now
-    ) {
-        self.id = id
-        self.familyID = familyID
-        self.memberID = memberID
-        self.cloudKitUserRecordName = cloudKitUserRecordName
-        self.linkedAt = linkedAt
-    }
-
-    var hasValidIdentity: Bool {
-        !cloudKitUserRecordName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-}
-
 /// Invitation metadata only. The actual invitation URL/token must be issued and
 /// validated by the sharing provider (CloudKit), not generated or trusted locally.
 struct FamilyInvitation: Codable, Equatable, Identifiable {

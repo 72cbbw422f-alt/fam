@@ -86,4 +86,42 @@ final class FamilyHealthAccessPolicyTests: XCTestCase {
             .adultSubjectMustGrantPersonally
         )
     }
+
+    func testGrantCreatedInFutureIsRejected() {
+        let subject = member(.member, name: "Vuxen A")
+        let recipient = member(.owner, name: "Vuxen B")
+        var proposed = grant(subject: subject, recipient: recipient, grantor: subject)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        proposed = FamilyHealthAccessGrant(
+            id: proposed.id, familyID: proposed.familyID,
+            subjectMemberID: proposed.subjectMemberID,
+            grantedToMemberID: proposed.grantedToMemberID,
+            grantedByMemberID: proposed.grantedByMemberID,
+            createdAt: now.addingTimeInterval(60)
+        )
+        XCTAssertEqual(
+            FamilyHealthAccessPolicy.validate(
+                proposed, familyID: familyID, members: [subject, recipient], now: now
+            ),
+            .invalidGrantDates
+        )
+    }
+
+    func testRevocationCannotPrecedeGrantCreation() {
+        let subject = member(.member, name: "Vuxen A")
+        let recipient = member(.owner, name: "Vuxen B")
+        let createdAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let proposed = FamilyHealthAccessGrant(
+            familyID: familyID, subjectMemberID: subject.id,
+            grantedToMemberID: recipient.id, grantedByMemberID: subject.id,
+            createdAt: createdAt, revokedAt: createdAt.addingTimeInterval(-1)
+        )
+        XCTAssertEqual(
+            FamilyHealthAccessPolicy.validate(
+                proposed, familyID: familyID, members: [subject, recipient],
+                now: createdAt.addingTimeInterval(60)
+            ),
+            .invalidGrantDates
+        )
+    }
 }

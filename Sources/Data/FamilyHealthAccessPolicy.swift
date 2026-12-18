@@ -9,6 +9,7 @@ enum FamilyHealthAccessValidationError: Error, Equatable {
     case adultSubjectMustGrantPersonally
     case childRequiresOwnerOrAdultGrantor
     case selfGrantNotRequired
+    case invalidGrantDates
 }
 
 /// Validates consent boundaries before a health access grant is persisted.
@@ -22,6 +23,10 @@ enum FamilyHealthAccessPolicy {
         guard grant.familyID == familyID,
               members.allSatisfy({ $0.familyID == familyID }) else {
             return .familyMismatch
+        }
+        guard grant.createdAt <= Date(),
+              grant.revokedAt.map({ $0 >= grant.createdAt }) ?? true else {
+            return .invalidGrantDates
         }
         guard let subject = members.first(where: { $0.id == grant.subjectMemberID }) else {
             return .subjectMissing

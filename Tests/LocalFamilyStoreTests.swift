@@ -2133,7 +2133,7 @@ final class LocalFamilyStoreTests: XCTestCase {
         store.createFamily(name: "Familjen", ownerName: "Ägare")
         let owner = try XCTUnwrap(store.members.first)
         let familyID = try XCTUnwrap(store.family).id
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let now = Date()
         let invalidInvitation = FamilyInvitation(
             familyID: UUID(), memberID: owner.id,
             createdByMemberID: owner.id, createdAt: now,

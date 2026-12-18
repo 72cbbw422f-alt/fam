@@ -181,14 +181,19 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard !adultMembershipLinks.contains(where: { $0.id == link.id }) else {
             throw FamilyCollaborationStoreError.recordAlreadyExists
         }
-        guard let member = members.first(where: { $0.id == link.memberID }),
-              member.familyID == family.id,
-              link.familyID == family.id,
-              link.createdAt <= link.updatedAt,
-              AdultMembershipLinkPolicy.validate(
-                link, member: member, existingLinks: adultMembershipLinks
-              ) == nil else {
-            throw FamilyCollaborationStoreError.invalidMembershipLink(.memberMismatch)
+        guard link.familyID == family.id else {
+            throw FamilyCollaborationStoreError.invalidMembershipLink(.familyMismatch)
+        }
+        guard let member = members.first(where: { $0.id == link.memberID }) else {
+            throw FamilyCollaborationStoreError.memberMissing
+        }
+        guard link.createdAt <= link.updatedAt else {
+            throw FamilyCollaborationStoreError.invalidRecordDates
+        }
+        if let error = AdultMembershipLinkPolicy.validate(
+            link, member: member, existingLinks: adultMembershipLinks
+        ) {
+            throw FamilyCollaborationStoreError.invalidMembershipLink(error)
         }
         let previous = adultMembershipLinks
         adultMembershipLinks.append(link)

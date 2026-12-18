@@ -48,4 +48,6 @@ A family is a shared workspace, not a device-local account. A person may use mor
 
 ## Current implementation boundary
 
-The collaboration domain types and unit tests are groundwork only. They are not yet persisted by `LocalFamilyStore`, included in recovery archives, or connected to CloudKit. Do not present multi-device synchronization or invitations as available until the release gates above pass.
+The collaboration domain types, validation policies, and local lifecycle operations are implemented behind `FamilyRepository`; `LocalFamilyStore` persists invitation metadata, adult membership links, and health access grants. Recovery archives and the migration audit include these collections, while older archives and local snapshots without the optional collaboration fields remain readable. Expired pending invitations are blocked from migration.
+
+This is still local groundwork, not a working CloudKit collaboration service. There is no CloudKit-backed repository, CKShare invitation flow, account authentication/linking UI, cloud sync queue, or two-device conflict handling yet. Do not present multi-device synchronization or invitations as available until the release gates above pass. Health grants are application policy scaffolding, not proof of legal guardian consent or complete health-data authorization.

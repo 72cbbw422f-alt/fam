@@ -77,6 +77,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousProfileInformation = healthProfileInformation
         let previousHealthReminders = healthReminders
         let previousMessages = messages
+        let previousInvitations = invitations
+        let previousMembershipLinks = adultMembershipLinks
+        let previousHealthAccessGrants = healthAccessGrants
 
         let family = Family(id: UUID(), name: cleanFamilyName)
         let owner = FamilyMember(id: UUID(), familyID: family.id,
@@ -98,6 +101,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         healthProfileInformation = []
         healthReminders = []
         messages = []
+        invitations = []
+        adultMembershipLinks = []
+        healthAccessGrants = []
         if !saveToDisk() {
             self.family = previousFamily
             members = previousMembers
@@ -115,6 +121,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             healthProfileInformation = previousProfileInformation
             healthReminders = previousHealthReminders
             messages = previousMessages
+            invitations = previousInvitations
+            adultMembershipLinks = previousMembershipLinks
+            healthAccessGrants = previousHealthAccessGrants
         }
     }
 
@@ -1075,7 +1084,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             healthRecords: healthRecords, healthPrescriptions: healthPrescriptions,
             medicationPickups: medicationPickups,
             healthProfileInformation: healthProfileInformation,
-            healthReminders: healthReminders
+            healthReminders: healthReminders,
+            invitations: invitations,
+            adultMembershipLinks: adultMembershipLinks,
+            healthAccessGrants: healthAccessGrants
         )
         apply(archive)
         persistenceBlockedByCorruption = false

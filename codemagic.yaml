@@ -1,0 +1,75 @@
+workflows:
+  familjen-tests:
+    name: Familjen - tester och simulatorbygge
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        BUNDLE_ID: se.familjen.app
+    scripts:
+      - name: Installera XcodeGen och ikonverktyg
+        script: |
+          brew install xcodegen librsvg
+      - name: Skapa appikon och generera Xcode-projekt
+        script: |
+          rsvg-convert -w 1024 -h 1024 Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.svg -o Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          xcodegen generate
+      - name: Lös Swift-paket
+        script: |
+          xcodebuild -resolvePackageDependencies -project Familjen.xcodeproj -scheme Familjen
+      - name: Kör enhetstester i iOS Simulator
+        script: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ { print $2; exit }')"
+          test -n "$DEVICE_ID"
+          xcodebuild test \
+            -project Familjen.xcodeproj \
+            -scheme Familjen \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Bygg för iOS Simulator
+        script: |
+          xcodebuild build \
+            -project Familjen.xcodeproj \
+            -scheme Familjen \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - build/ios/xcresult/**/*.xcresult
+      - ~/Library/Developer/Xcode/DerivedData/**/Build/Products/**/*.app
+
+  familjen-testflight:
+    name: Familjen - signerat TestFlight-bygge
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: familjen-app-store-connect
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: se.familjen.app
+    scripts:
+      - name: Installera XcodeGen och ikonverktyg
+        script: |
+          brew install xcodegen librsvg
+      - name: Generera Xcode-projekt
+        script: |
+          rsvg-convert -w 1024 -h 1024 Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.svg -o Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          xcodegen generate
+      - name: Applicera App Store-profiler
+        script: |
+          xcode-project use-profiles
+      - name: Bygg signerad IPA
+        script: |
+          xcode-project build-ipa --project Familjen.xcodeproj --scheme Familjen
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        beta_groups:
+          - Familjen-testare

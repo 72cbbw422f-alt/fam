@@ -49,7 +49,7 @@ Current implementation progress on `test/calendar-recurrence-projection`:
 - `FamilyStore` is the observable UI facade; SwiftUI views no longer call `LocalFamilyStore` directly.
 - `LocalFamilyStore` is the current default provider and supports an injected file URL for isolated persistence tests.
 - A read-only `FamilyCloudMigrationAudit` inventories persisted record counts and flags missing family/owner data, cross-family calendar records, dangling calendar-member references and duplicate stable IDs. It does not write to or alter local data.
-- CloudKit identity helpers and a schema contract are documented. Their unit tests are authored but have not been run in this environment.
+- CloudKit identity helpers and a versioned `CloudKitPayloadCodec` are implemented. The codec stores Codable payloads with an explicit family scope and schema version; tests cover round-trip encoding, cross-family rejection and unknown schema versions. These tests are authored but have not been run in this environment.
 - A successful Xcode build, simulator test run and physical-device validation have not been established here; do not treat CI or build verification as complete.
 - This is still a local provider, not a CloudKit implementation. CI results and physical-device validation remain outstanding.
 

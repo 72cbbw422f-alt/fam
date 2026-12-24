@@ -1,0 +1,75 @@
+import CloudKit
+import XCTest
+@testable import Familjen
+
+final class CloudKitPayloadCodecTests: XCTestCase {
+    private struct SamplePayload: Codable, Equatable {
+        let title: String
+        let isComplete: Bool
+    }
+
+    func testPayloadRoundTripsWithFamilyScope() throws {
+        let familyID = UUID()
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: familyID
+        )
+        let original = SamplePayload(title: "Handla mjölk", isComplete: false)
+        let record = try CloudKitPayloadCodec.makeRecord(value: original, identity: key)
+
+        let decoded = try CloudKitPayloadCodec.decode(
+            SamplePayload.self,
+            from: record,
+            expectedFamilyScope: CloudKitRecordIdentity.familyScope(familyID)
+        )
+
+        XCTAssertEqual(decoded, original)
+        XCTAssertEqual(record.recordID.recordName, key.recordName)
+    }
+
+    func testDecodeRejectsDifferentFamilyScope() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Privat", isComplete: false),
+            identity: key
+        )
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: UUID().uuidString.lowercased()
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .familyScopeMismatch)
+        }
+    }
+
+    func testDecodeRejectsUnknownSchemaVersion() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Version", isComplete: true),
+            identity: key
+        )
+        record[CloudKitPayloadCodec.schemaVersionField] = 99 as CKRecordValue
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: key.familyScope
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .unsupportedSchemaVersion(99))
+        }
+    }
+}

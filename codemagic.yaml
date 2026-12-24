@@ -22,10 +22,12 @@ workflows:
         script: |
           DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ { print $2; exit }')"
           test -n "$DEVICE_ID"
+          mkdir -p build/ios
           xcodebuild test \
             -project Familjen.xcodeproj \
             -scheme Familjen \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -resultBundlePath build/ios/Familjen-Tests.xcresult \
             CODE_SIGNING_ALLOWED=NO
       - name: Bygg för iOS Simulator
         script: |

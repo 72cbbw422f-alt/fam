@@ -32,6 +32,7 @@ Native iOS family planner built with SwiftUI.
 - [Local feature test plan](Documentation/LOCAL_FEATURE_TEST_PLAN.md)
 - [Apple platform readiness](Documentation/APPLE_PLATFORM_READINESS.md)
 - [FlareStore signing plan](Documentation/FLARESTORE_SIGNING_PLAN.md)
+- [Codemagic and TestFlight setup](Documentation/CODEMAGIC_SETUP.md)
 
 ## Build
 Generate the Xcode project with XcodeGen (`xcodegen generate`) and build the `Familjen` scheme for iOS 17 or later. No backend configuration is required for the current beta.

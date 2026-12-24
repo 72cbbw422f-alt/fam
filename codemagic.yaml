@@ -38,7 +38,7 @@ workflows:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO
     artifacts:
-      - build/ios/xcresult/**/*.xcresult
+      - build/ios/Familjen-Tests.xcresult
       - ~/Library/Developer/Xcode/DerivedData/**/Build/Products/**/*.app
 
   familjen-testflight:

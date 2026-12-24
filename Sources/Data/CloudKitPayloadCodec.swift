@@ -1,0 +1,78 @@
+import CloudKit
+import Foundation
+
+/// A versioned, family-scoped envelope for Codable domain records.
+///
+/// The envelope deliberately stores the domain payload as data instead of
+/// spreading every Swift property across CloudKit fields. This keeps the
+/// first schema migration explicit and prevents accidental partial writes.
+/// Record type and stable record name remain visible to CloudKit queries.
+enum CloudKitPayloadCodec {
+    static let recordType = "FamilyPayload"
+    static let payloadField = "payload"
+    static let familyScopeField = "familyScope"
+    static let schemaVersionField = "schemaVersion"
+    static let updatedAtField = "updatedAt"
+    static let currentSchemaVersion = 1
+
+    enum CodecError: Error, Equatable {
+        case invalidRecordIdentity
+        case familyScopeMismatch
+        case missingPayload
+        case unsupportedSchemaVersion(Int)
+        case malformedPayload
+    }
+
+    static func makeRecord<Value: Encodable>(
+        value: Value,
+        identity: CloudKitRecordKey,
+        updatedAt: Date = .now,
+        encoder: JSONEncoder = JSONEncoder()
+    ) throws -> CKRecord {
+        guard !identity.recordName.isEmpty, !identity.familyScope.isEmpty else {
+            throw CodecError.invalidRecordIdentity
+        }
+
+        let recordID = CKRecord.ID(recordName: identity.recordName)
+        let record = CKRecord(recordType: recordType, recordID: recordID)
+        record[familyScopeField] = identity.familyScope as CKRecordValue
+        record[schemaVersionField] = currentSchemaVersion as CKRecordValue
+        record[updatedAtField] = updatedAt as CKRecordValue
+        record[payloadField] = try encoder.encode(value) as CKRecordValue
+        return record
+    }
+
+    static func decode<Value: Decodable>(
+        _ type: Value.Type,
+        from record: CKRecord,
+        expectedFamilyScope: String,
+        decoder: JSONDecoder = JSONDecoder()
+    ) throws -> Value {
+        guard record.recordType == recordType,
+              !record.recordID.recordName.isEmpty else {
+            throw CodecError.invalidRecordIdentity
+        }
+
+        guard let familyScope = record[familyScopeField] as? String,
+              familyScope == expectedFamilyScope else {
+            throw CodecError.familyScopeMismatch
+        }
+
+        guard let version = record[schemaVersionField] as? Int else {
+            throw CodecError.unsupportedSchemaVersion(0)
+        }
+        guard version == currentSchemaVersion else {
+            throw CodecError.unsupportedSchemaVersion(version)
+        }
+
+        guard let payload = record[payloadField] as? Data else {
+            throw CodecError.missingPayload
+        }
+
+        do {
+            return try decoder.decode(type, from: payload)
+        } catch {
+            throw CodecError.malformedPayload
+        }
+    }
+}

@@ -545,12 +545,12 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
 
         let reopenedStore = LocalFamilyStore(fileURL: damagedStoreURL)
         XCTAssertEqual(reopenedStore.syncJournal.entries, expectedEntries)
-        XCTAssertEqual(reopenedStore.shoppingItems.map(\\.title), ["Mjölk"])
+        XCTAssertEqual(reopenedStore.shoppingItems.map(\.title), ["Mjölk"])
     }
 
     func testFailedArchiveRestoreRollsBackJournalAndKeepsRecoveryBlocked() throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("FamiljenRecoveryFailure-\\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FamiljenRecoveryFailure-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 

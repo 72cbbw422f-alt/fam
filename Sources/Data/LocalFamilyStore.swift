@@ -358,8 +358,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         // Gift ideas belong to a person; Christmas gifts remain useful without
         // a coordinator, so preserve them and clear only the deleted reference.
         giftIdeas.removeAll { $0.memberID == id }
+        var updatedChristmasGiftIDs: [UUID] = []
         for index in christmasGifts.indices where christmasGifts[index].responsibleMemberID == id {
             christmasGifts[index].responsibleMemberID = nil
+            updatedChristmasGiftIDs.append(christmasGifts[index].id)
         }
 
         var journalEntries: [FamilySyncJournalEntry] = []
@@ -371,6 +373,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             ))
             for item in items where affectedShareableCalendarIDs.contains(item.id) {
                 if let entry = try? FamilySyncRecordMapper.calendarItem(item, familyID: family.id) {
+                    journalEntries.append(entry)
+                }
+            }
+            for gift in christmasGifts where updatedChristmasGiftIDs.contains(gift.id) {
+                if let entry = try? FamilySyncRecordMapper.christmasGift(gift, familyID: family.id) {
                     journalEntries.append(entry)
                 }
             }
@@ -969,10 +976,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               !cleanTitle.isEmpty, cleanTitle.count <= 160 else { return }
         let validResponsibleID = members.first(where: { $0.id == responsibleMemberID })?.id
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let family else { return }
         let previous = christmasGifts
-        christmasGifts.append(ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
-            note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID))
-        if !saveToDisk() { christmasGifts = previous }
+        let gift = ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
+            note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID)
+        christmasGifts.append(gift)
+        guard let entry = try? FamilySyncRecordMapper.christmasGift(gift, familyID: family.id),
+              saveToDisk(enqueue: entry) else { christmasGifts = previous; return }
     }
 
     func updateChristmasGift(_ gift: ChristmasGift) {
@@ -988,13 +998,20 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.note = cleanNote?.isEmpty == true ? nil : cleanNote
         updated.responsibleMemberID = members.first(where: { $0.id == gift.responsibleMemberID })?.id
         christmasGifts[index] = updated
-        if !saveToDisk() { christmasGifts[index] = previous }
+        guard let family, let entry = try? FamilySyncRecordMapper.christmasGift(updated, familyID: family.id),
+              saveToDisk(enqueue: entry) else { christmasGifts[index] = previous; return }
     }
 
     func deleteChristmasGift(_ id: UUID) {
+        guard let family, christmasGifts.contains(where: { $0.id == id }) else { return }
         let previous = christmasGifts
         christmasGifts.removeAll { $0.id == id }
-        if !saveToDisk() { christmasGifts = previous }
+        let entry = FamilySyncRecordMapper.deletion(
+            recordType: CloudKitRecordIdentity.RecordType.christmasGift,
+            id: id,
+            familyID: family.id
+        )
+        if !saveToDisk(enqueue: entry) { christmasGifts = previous }
     }
 
     func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) {

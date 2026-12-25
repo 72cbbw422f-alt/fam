@@ -825,6 +825,40 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNil(tombstone.payload)
     }
 
+    func testFailedBirthdayEditRestoresGiftIdeasAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addChild(name: "Barn")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Barn" }))
+        store.saveCalendarItem(
+            id: nil, title: "Födelsedag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .birthday, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first)
+        store.addGiftIdea(memberID: child.id, birthdayItemID: birthday.id, title: "Bok", note: nil)
+        let previousGiftIdeas = store.giftIdeas
+        let previousJournal = store.syncJournal
+
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.saveCalendarItem(
+            id: birthday.id, title: "Evenemang", details: nil,
+            startsAt: birthday.startsAt, kind: .event, memberIDs: [],
+            isForEveryone: false, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: []
+        )
+
+        XCTAssertEqual(store.giftIdeas, previousGiftIdeas)
+        XCTAssertEqual(store.items.first?.kind, .birthday)
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testFailedGiftIdeaWriteRestoresIdeaAndJournal() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

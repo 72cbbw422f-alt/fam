@@ -825,6 +825,37 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNil(tombstone.payload)
     }
 
+    func testRemovingBirthdayMemberAssignmentTombstonesGiftIdeas() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addChild(name: "Barn")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Barn" }))
+        store.saveCalendarItem(
+            id: nil, title: "Födelsedag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .birthday, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first)
+        store.addGiftIdea(memberID: child.id, birthdayItemID: birthday.id, title: "Bok", note: nil)
+        let idea = try XCTUnwrap(store.giftIdeas.first)
+
+        store.saveCalendarItem(
+            id: birthday.id, title: "Födelsedag", details: nil,
+            startsAt: birthday.startsAt, kind: .birthday, memberIDs: [],
+            isForEveryone: false, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: []
+        )
+
+        XCTAssertTrue(store.giftIdeas.isEmpty)
+        let tombstone = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordName == "GiftIdea-\\(idea.id.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(tombstone.operation, .delete)
+        XCTAssertNil(tombstone.payload)
+    }
+
     func testFailedBirthdayEditRestoresGiftIdeasAndJournal() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

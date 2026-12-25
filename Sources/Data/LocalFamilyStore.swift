@@ -593,6 +593,27 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 if let entry = try? FamilySyncRecordMapper.calendarItem(savedItem, familyID: family.id) {
                     journalEntries.append(entry)
                 }
+                if let previous = previousStoredItem,
+                   previous.recurrenceFrequency != .none || previous.isRecurringYearly,
+                   let timeZone = previous.recurrenceTimeZoneIdentifier,
+                   TimeZone(identifier: timeZone) != nil {
+                    for value in previousSkippedOccurrences where value.seriesID == previous.id {
+                        if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
+                            seriesID: previous.id, occurrenceDate: value.occurrenceDate,
+                            timeZoneIdentifier: timeZone,
+                            recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+                            familyID: family.id
+                        ) { journalEntries.append(tombstone) }
+                    }
+                    for value in previousOccurrenceOverrides where value.seriesID == previous.id {
+                        if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
+                            seriesID: previous.id, occurrenceDate: value.occurrenceDate,
+                            timeZoneIdentifier: timeZone,
+                            recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
+                            familyID: family.id
+                        ) { journalEntries.append(tombstone) }
+                    }
+                }
             } else if previousItemWasShareable {
                 journalEntries.append(FamilySyncRecordMapper.deletion(
                     recordType: CloudKitRecordIdentity.RecordType.calendarItem,

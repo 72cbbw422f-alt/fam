@@ -1695,7 +1695,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         adultMembershipLinks = archive.adultMembershipLinks ?? []
         healthAccessGrants = archive.healthAccessGrants ?? []
         // Recovery archives predate cloud operations; never replay stale outbox work.
-        syncJournal = FamilySyncMutationJournal()
+        syncJournal = archive.syncJournal ?? FamilySyncMutationJournal()
     }
 
     private func apply(_ snapshot: Snapshot) {

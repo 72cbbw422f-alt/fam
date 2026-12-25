@@ -64,6 +64,11 @@ enum FamilySyncRecordMapper {
                       id: value.id, familyID: familyID)
     }
 
+    static func christmasGift(_ value: ChristmasGift, familyID: UUID) throws -> FamilySyncJournalEntry {
+        try makeEntry(value, recordType: CloudKitRecordIdentity.RecordType.christmasGift,
+                      id: value.id, familyID: familyID)
+    }
+
     static func message(_ value: FamilyMessage, familyID: UUID) throws -> FamilySyncJournalEntry {
         guard value.kind == .family else { throw MappingError.privateMessageNotShareable }
         guard !value.conversationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

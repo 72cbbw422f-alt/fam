@@ -238,4 +238,28 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNil(store.syncJournal.entries.first?.payload)
     }
 
+    func testFailedCalendarDeletionRestoresItemAndPriorJournalEntry() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.saveCalendarItem(
+            id: nil, title: "Familjemiddag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let item = try XCTUnwrap(store.items.first)
+        let previousJournal = store.syncJournal
+
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.deleteItem(item)
+
+        XCTAssertEqual(store.items, [item])
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

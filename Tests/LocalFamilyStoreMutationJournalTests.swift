@@ -15,7 +15,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         store.createFamily(name: "Familjen", ownerName: "Vuxen")
         let family = try XCTUnwrap(store.family)
-        let recordName = "Family-\\(family.id.uuidString.lowercased())"
+        let recordName = "Family-\(family.id.uuidString.lowercased())"
         var entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == recordName }))
         XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.family)
         XCTAssertEqual(entry.operation, .upsert)
@@ -325,7 +325,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNil(updatedSeries.responsibleMemberID)
         let seriesEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
             $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
-                && $0.recordName == "CalendarItem-\\(series.id.uuidString.lowercased())"
+                && $0.recordName == "CalendarItem-\(series.id.uuidString.lowercased())"
         }))
         XCTAssertEqual(seriesEntry.operation, .upsert)
         let seriesPayload = try XCTUnwrap(seriesEntry.payload)
@@ -399,7 +399,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         let deletedCalendarEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem }))
         XCTAssertEqual(deletedCalendarEntry.operation, .delete)
         XCTAssertNil(deletedCalendarEntry.payload)
-        XCTAssertEqual(store.syncJournal.entries.first?.recordName,
+        XCTAssertEqual(deletedCalendarEntry.recordName,
                        "CalendarItem-\(item.id.uuidString.lowercased())")
     }
 

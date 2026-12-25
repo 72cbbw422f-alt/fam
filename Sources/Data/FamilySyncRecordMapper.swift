@@ -7,6 +7,7 @@ enum FamilySyncRecordMapper {
     enum MappingError: Error, Equatable {
         case familyScopeMismatch
         case emptyMessageConversation
+        case privateMessageNotShareable
     }
 
     private static func makeEntry<T: Encodable>(
@@ -56,6 +57,7 @@ enum FamilySyncRecordMapper {
     }
 
     static func message(_ value: FamilyMessage, familyID: UUID) throws -> FamilySyncJournalEntry {
+        guard value.kind == .family else { throw MappingError.privateMessageNotShareable }
         guard !value.conversationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw MappingError.emptyMessageConversation
         }

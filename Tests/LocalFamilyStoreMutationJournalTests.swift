@@ -133,6 +133,37 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(reopened.syncJournal.entries.filter { $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem }, [originalEntry])
         XCTAssertTrue(reopened.syncJournal.entries.contains { $0.recordType == CloudKitRecordIdentity.RecordType.family })
     }
+    func testInvalidPersistedJournalIsQuarantinedBeforeFamilyDataLoads() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let fileURL = directory.appendingPathComponent("family.json")
+        let snapshotData = try Data(contentsOf: fileURL)
+        var snapshot = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: snapshotData) as? [String: Any]
+        )
+        var journal = try XCTUnwrap(snapshot["syncJournal"] as? [String: Any])
+        var entries = try XCTUnwrap(journal["entries"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(entries.count, 2)
+        let duplicateID = try XCTUnwrap(entries.first?["mutationID"] as? String)
+        entries[1]["mutationID"] = duplicateID
+        journal["entries"] = entries
+        snapshot["syncJournal"] = journal
+        let tamperedData = try JSONSerialization.data(withJSONObject: snapshot)
+        try tamperedData.write(to: fileURL, options: .atomic)
+
+        let reopened = LocalFamilyStore(fileURL: fileURL)
+
+        XCTAssertTrue(reopened.recoveryRequired)
+        XCTAssertNil(reopened.family)
+        XCTAssertTrue(reopened.syncJournal.entries.isEmpty)
+        XCTAssertNotNil(reopened.persistenceError)
+        let recoveryCopies = try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        ).filter { $0.lastPathComponent.contains(".corrupt-") }
+        XCTAssertEqual(recoveryCopies.count, 1)
+    }
+
     func testFailedAtomicEnqueueRollsBackDomainAndJournalTogether() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -7,6 +7,7 @@ enum FamilySyncRecordMapper {
     enum MappingError: Error, Equatable {
         case familyScopeMismatch
         case healthRelatedCalendarItemNotShareable
+        case recurrenceRequiresExceptionMapping
         case emptyMessageConversation
         case privateMessageNotShareable
     }
@@ -44,6 +45,9 @@ enum FamilySyncRecordMapper {
         guard value.familyID == familyID else { throw MappingError.familyScopeMismatch }
         guard ![FamilyItemKind.healthVisit, .dentist, .medication].contains(value.kind) else {
             throw MappingError.healthRelatedCalendarItemNotShareable
+        }
+        guard value.recurrenceFrequency == .none, !value.isRecurringYearly else {
+            throw MappingError.recurrenceRequiresExceptionMapping
         }
         return try makeEntry(value, recordType: CloudKitRecordIdentity.RecordType.calendarItem,
                              id: value.id, familyID: familyID)

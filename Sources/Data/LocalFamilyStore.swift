@@ -107,7 +107,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         invitations = []
         adultMembershipLinks = []
         healthAccessGrants = []
-        if !saveToDisk() {
+        let persisted = (try? FamilySyncRecordMapper.family(family)).map { saveToDisk(enqueue: $0) } ?? false
+        if !persisted {
             self.family = previousFamily
             members = previousMembers
             items = previousItems
@@ -255,8 +256,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let family else { return }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80 else { return }
-        self.family = Family(id: family.id, name: clean)
-        if !saveToDisk() { self.family = family }
+        let updated = Family(id: family.id, name: clean)
+        self.family = updated
+        guard let entry = try? FamilySyncRecordMapper.family(updated),
+              saveToDisk(enqueue: entry) else {
+            self.family = family
+            return
+        }
     }
 
     func addChild(name: String) {

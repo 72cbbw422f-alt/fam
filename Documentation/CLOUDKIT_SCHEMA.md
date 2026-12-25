@@ -73,9 +73,9 @@ Not implemented:
 - CloudKit schema deployment.
 - Family root record and `CKShare` lifecycle.
 - CloudKit repository, query/fetch/save/delete operations.
-- Automatic repository mutation capture and atomic enqueue as part of each domain mutation.
+- Extend atomic journal capture to remaining approved domain mutation paths, with explicit privacy handling for each.
 - Mapping for recurrence exceptions/overrides, Christmas gifts, notifications and full deletion cascades.
-- Repository mutation capture, CloudKit transport/replay and integration of conflict decisions. The journal is persisted and has explicit store APIs. An allow-listed mapper and boundary tests exist, but ordinary repository mutations do not yet populate the journal and no CloudKit worker consumes it. The comparison policy is not yet wired into synchronization.
+- Repository mutation capture, CloudKit transport/replay and integration of conflict decisions. The journal is persisted and has explicit store APIs. An allow-listed mapper and boundary tests exist, but selected repository mutations (member add/edit, standard shopping add/check/delete and family-chat send) now enqueue in the same atomic snapshot write. Direct messages are explicitly kept local-only and never enter the shared-family journal. Other repository mutation paths, including deletion cascades, recurrence exceptions/overrides, gifts and notifications, are not yet wired. No CloudKit worker consumes the journal. The comparison policy is not yet wired into synchronization.
 - Physical-device tests with two separate Apple IDs.
 
 This document is a proposal and implementation boundary, not a claim that the app currently synchronizes.

@@ -920,9 +920,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               !clean.isEmpty, clean.count <= 160 else { return }
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         let previous = giftIdeas
-        giftIdeas.append(GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
-                                  title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote))
-        if !saveToDisk() { giftIdeas = previous }
+        let idea = GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
+                            title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote)
+        giftIdeas.append(idea)
+        guard let family, let entry = try? FamilySyncRecordMapper.giftIdea(idea, familyID: family.id),
+              saveToDisk(enqueue: entry) else { giftIdeas = previous; return }
     }
 
     func updateGiftIdea(_ idea: GiftIdea) {
@@ -943,13 +945,20 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let cleanNote = idea.note?.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.note = cleanNote?.isEmpty == true ? nil : cleanNote
         giftIdeas[index] = updated
-        if !saveToDisk() { giftIdeas[index] = previous }
+        guard let family, let entry = try? FamilySyncRecordMapper.giftIdea(updated, familyID: family.id),
+              saveToDisk(enqueue: entry) else { giftIdeas[index] = previous; return }
     }
 
     func deleteGiftIdea(_ id: UUID) {
+        guard let family, giftIdeas.contains(where: { $0.id == id }) else { return }
         let previous = giftIdeas
         giftIdeas.removeAll { $0.id == id }
-        if !saveToDisk() { giftIdeas = previous }
+        let entry = FamilySyncRecordMapper.deletion(
+            recordType: CloudKitRecordIdentity.RecordType.giftIdea,
+            id: id,
+            familyID: family.id
+        )
+        if !saveToDisk(enqueue: entry) { giftIdeas = previous }
     }
 
 

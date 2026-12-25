@@ -670,6 +670,100 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
     }
 
+
+    /// Builds the complete shareable recurrence state for one series. The
+    /// caller persists this batch with the matching local mutation in one write.
+    private func recurrenceJournalEntries(
+        for series: FamilyItem,
+        previousSkipped: [FamilyOccurrenceException],
+        previousOverrides: [FamilyOccurrenceOverride],
+        familyID: UUID
+    ) throws -> [FamilySyncJournalEntry] {
+        let protectedKinds: Set<FamilyItemKind> = [.healthVisit, .dentist, .medication]
+        guard series.familyID == familyID,
+              !protectedKinds.contains(series.kind),
+              !healthRecords.contains(where: { $0.calendarItemID == series.id }) else {
+            throw FamilySyncRecordMapper.MappingError.healthRelatedCalendarItemNotShareable
+        }
+        var entries = [try FamilySyncRecordMapper.calendarItem(series, familyID: familyID)]
+        let currentSkipped = skippedOccurrences.filter { $0.seriesID == series.id }
+        let currentOverrides = occurrenceOverrides.filter { $0.seriesID == series.id }
+        let currentSkippedNames = Set(try currentSkipped.map {
+            try FamilySyncRecordMapper.occurrenceException($0, series: series, familyID: familyID).recordName
+        })
+        let currentOverrideNames = Set(try currentOverrides.map {
+            try FamilySyncRecordMapper.occurrenceOverride($0, series: series, familyID: familyID).recordName
+        })
+        for value in currentSkipped {
+            entries.append(try FamilySyncRecordMapper.occurrenceException(value, series: series, familyID: familyID))
+        }
+        for value in currentOverrides {
+            entries.append(try FamilySyncRecordMapper.occurrenceOverride(value, series: series, familyID: familyID))
+        }
+        if let timeZone = series.recurrenceTimeZoneIdentifier {
+            for value in previousSkipped where value.seriesID == series.id {
+                let name = CloudKitRecordIdentity.occurrenceRecordName(
+                    seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                    timeZoneIdentifier: timeZone,
+                    recordType: CloudKitRecordIdentity.RecordType.occurrenceException
+                )
+                if !currentSkippedNames.contains(name) {
+                    entries.append(try FamilySyncRecordMapper.occurrenceDeletion(
+                        seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                        timeZoneIdentifier: timeZone,
+                        recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+                        familyID: familyID
+                    ))
+                }
+            }
+            for value in previousOverrides where value.seriesID == series.id {
+                let name = CloudKitRecordIdentity.occurrenceOverrideRecordName(
+                    seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                    timeZoneIdentifier: timeZone
+                )
+                if !currentOverrideNames.contains(name) {
+                    entries.append(try FamilySyncRecordMapper.occurrenceDeletion(
+                        seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                        timeZoneIdentifier: timeZone,
+                        recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
+                        familyID: familyID
+                    ))
+                }
+            }
+        }
+        return entries
+    }
+
+    private func recurrenceDeletionEntries(
+        for series: FamilyItem,
+        familyID: UUID
+    ) -> [FamilySyncJournalEntry] {
+        var entries = [FamilySyncRecordMapper.deletion(
+            recordType: CloudKitRecordIdentity.RecordType.calendarItem,
+            id: series.id,
+            familyID: familyID
+        )]
+        guard let timeZone = series.recurrenceTimeZoneIdentifier,
+              TimeZone(identifier: timeZone) != nil else { return entries }
+        for value in skippedOccurrences where value.seriesID == series.id {
+            if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
+                seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                timeZoneIdentifier: timeZone,
+                recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+                familyID: familyID
+            ) { entries.append(tombstone) }
+        }
+        for value in occurrenceOverrides where value.seriesID == series.id {
+            if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
+                seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                timeZoneIdentifier: timeZone,
+                recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
+                familyID: familyID
+            ) { entries.append(tombstone) }
+        }
+        return entries
+    }
+
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
         guard let series = items.first(where: { $0.id == seriesID }),
               series.recurrenceFrequency != .none || series.isRecurringYearly,
@@ -780,7 +874,19 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             seriesID: seriesID, occurrenceDate: occurrenceDate, item: normalizedItem
         ))
 
-        if !saveToDisk() {
+        let journalEntries: [FamilySyncJournalEntry]
+        do {
+            journalEntries = try recurrenceJournalEntries(
+                for: series, previousSkipped: previousSkippedOccurrences,
+                previousOverrides: previousOverrides, familyID: series.familyID
+            )
+        } catch {
+            occurrenceOverrides = previousOverrides
+            skippedOccurrences = previousSkippedOccurrences
+            persistenceError = "Det återkommande tillfället kunde inte förberedas för familjesynk."
+            return
+        }
+        if !saveToDisk(enqueue: journalEntries) {
             occurrenceOverrides = previousOverrides
             skippedOccurrences = previousSkippedOccurrences
         }
@@ -845,7 +951,19 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         if let matchingOverrideIndex {
             occurrenceOverrides.remove(at: matchingOverrideIndex)
         }
-        if !saveToDisk() {
+        let journalEntries: [FamilySyncJournalEntry]
+        do {
+            journalEntries = try recurrenceJournalEntries(
+                for: series, previousSkipped: previousSkippedOccurrences,
+                previousOverrides: previousOccurrenceOverrides, familyID: series.familyID
+            )
+        } catch {
+            skippedOccurrences = previousSkippedOccurrences
+            occurrenceOverrides = previousOccurrenceOverrides
+            persistenceError = "Det återkommande tillfället kunde inte förberedas för familjesynk."
+            return
+        }
+        if !saveToDisk(enqueue: journalEntries) {
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
         }

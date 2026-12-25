@@ -108,6 +108,23 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.entries, [first])
     }
 
+    func testDuplicateMutationIDCannotIdentifyTwoRecords() throws {
+        var journal = FamilySyncMutationJournal()
+        let sharedID = UUID()
+        let first = entry(mutation: sharedID)
+        let second = entry(
+            mutation: sharedID,
+            record: "FamilyMessage-00000000-0000-0000-0000-000000000002"
+        )
+
+        try journal.enqueue(first)
+
+        XCTAssertThrowsError(try journal.enqueue(second)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .duplicateMutationID)
+        }
+        XCTAssertEqual(journal.entries, [first])
+    }
+
     func testRecreatedRecordSupersedesPendingTombstone() throws {
         var journal = FamilySyncMutationJournal()
         let deletion = entry(operation: .delete, payload: nil)

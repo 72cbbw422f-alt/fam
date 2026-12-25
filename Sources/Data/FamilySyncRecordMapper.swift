@@ -8,6 +8,7 @@ enum FamilySyncRecordMapper {
         case familyScopeMismatch
         case healthRelatedCalendarItemNotShareable
         case recurrenceRequiresExceptionMapping
+        case invalidOccurrenceException
         case emptyMessageConversation
         case privateMessageNotShareable
     }
@@ -51,6 +52,108 @@ enum FamilySyncRecordMapper {
         }
         return try makeEntry(value, recordType: CloudKitRecordIdentity.RecordType.calendarItem,
                              id: value.id, familyID: familyID)
+    }
+
+
+    private static func makeOccurrenceEntry<T: Encodable>(
+        _ value: T,
+        recordType: String,
+        seriesID: UUID,
+        occurrenceDate: Date,
+        timeZoneIdentifier: String,
+        familyID: UUID
+    ) throws -> FamilySyncJournalEntry {
+        guard occurrenceDate.timeIntervalSince1970.isFinite,
+              TimeZone(identifier: timeZoneIdentifier) != nil else {
+            throw MappingError.invalidOccurrenceException
+        }
+        let payload = try JSONEncoder().encode(value)
+        let recordName = CloudKitRecordIdentity.occurrenceRecordName(
+            seriesID: seriesID, occurrenceDate: occurrenceDate,
+            timeZoneIdentifier: timeZoneIdentifier, recordType: recordType
+        )
+        return FamilySyncJournalEntry(
+            recordType: recordType,
+            recordName: recordName,
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: payload
+        )
+    }
+
+    static func occurrenceException(
+        _ value: FamilyOccurrenceException,
+        series: FamilyItem,
+        familyID: UUID
+    ) throws -> FamilySyncJournalEntry {
+        guard series.familyID == familyID,
+              series.recurrenceFrequency != .none || series.isRecurringYearly,
+              let timeZone = series.recurrenceTimeZoneIdentifier,
+              TimeZone(identifier: timeZone) != nil,
+              value.occurrenceDate.timeIntervalSince1970.isFinite else {
+            throw MappingError.invalidOccurrenceException
+        }
+        return try makeOccurrenceEntry(
+            value,
+            recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+            seriesID: value.seriesID,
+            occurrenceDate: value.occurrenceDate,
+            timeZoneIdentifier: timeZone,
+            familyID: familyID
+        )
+    }
+
+    static func occurrenceOverride(
+        _ value: FamilyOccurrenceOverride,
+        series: FamilyItem,
+        familyID: UUID
+    ) throws -> FamilySyncJournalEntry {
+        guard series.familyID == familyID,
+              series.recurrenceFrequency != .none || series.isRecurringYearly,
+              value.item.id == series.id,
+              value.item.familyID == familyID,
+              value.item.recurrenceFrequency == .none,
+              !value.item.isRecurringYearly,
+              ![FamilyItemKind.healthVisit, .dentist, .medication].contains(value.item.kind),
+              let timeZone = series.recurrenceTimeZoneIdentifier,
+              TimeZone(identifier: timeZone) != nil,
+              value.occurrenceDate.timeIntervalSince1970.isFinite,
+              value.item.startsAt.timeIntervalSince1970.isFinite else {
+            throw MappingError.invalidOccurrenceException
+        }
+        return try makeOccurrenceEntry(
+            value,
+            recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
+            seriesID: value.seriesID,
+            occurrenceDate: value.occurrenceDate,
+            timeZoneIdentifier: timeZone,
+            familyID: familyID
+        )
+    }
+
+    static func occurrenceDeletion(
+        seriesID: UUID,
+        occurrenceDate: Date,
+        timeZoneIdentifier: String,
+        recordType: String,
+        familyID: UUID
+    ) throws -> FamilySyncJournalEntry {
+        guard [CloudKitRecordIdentity.RecordType.occurrenceException,
+               CloudKitRecordIdentity.RecordType.occurrenceOverride].contains(recordType),
+              occurrenceDate.timeIntervalSince1970.isFinite,
+              TimeZone(identifier: timeZoneIdentifier) != nil else {
+            throw MappingError.invalidOccurrenceException
+        }
+        let recordName = CloudKitRecordIdentity.occurrenceRecordName(
+            seriesID: seriesID, occurrenceDate: occurrenceDate,
+            timeZoneIdentifier: timeZoneIdentifier, recordType: recordType
+        )
+        return FamilySyncJournalEntry(
+            recordType: recordType,
+            recordName: recordName,
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .delete
+        )
     }
 
     static func shoppingItem(_ value: ShoppingItem, familyID: UUID) throws -> FamilySyncJournalEntry {

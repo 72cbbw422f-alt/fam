@@ -363,13 +363,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
 
         var journalEntries: [FamilySyncJournalEntry] = []
-        if let family,
-           let memberTombstone = Optional(FamilySyncRecordMapper.deletion(
-               recordType: CloudKitRecordIdentity.RecordType.member,
-               id: id,
-               familyID: family.id
-           )) {
-            journalEntries.append(memberTombstone)
+        if let family {
+            journalEntries.append(FamilySyncRecordMapper.deletion(
+                recordType: CloudKitRecordIdentity.RecordType.member,
+                id: id,
+                familyID: family.id
+            ))
             for item in items where affectedShareableCalendarIDs.contains(item.id) {
                 if let entry = try? FamilySyncRecordMapper.calendarItem(item, familyID: family.id) {
                     journalEntries.append(entry)

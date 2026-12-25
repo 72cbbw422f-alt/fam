@@ -200,4 +200,44 @@ final class FamilySyncRecordMapperTests: XCTestCase {
         }
     }
 
+    func testOccurrenceExceptionRejectsDateOutsideSeries() {
+        let familyID = UUID()
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Veckomöte", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        let exception = FamilyOccurrenceException(
+            seriesID: series.id, occurrenceDate: anchor.addingTimeInterval(86_400)
+        )
+
+        XCTAssertThrowsError(try FamilySyncRecordMapper.occurrenceException(
+            exception, series: series, familyID: familyID
+        )) {
+            XCTAssertEqual($0 as? FamilySyncRecordMapper.MappingError, .invalidOccurrenceException)
+        }
+    }
+
+    func testOccurrenceExceptionRejectsMismatchedSeriesIdentity() {
+        let familyID = UUID()
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Veckomöte", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        let exception = FamilyOccurrenceException(
+            seriesID: UUID(), occurrenceDate: anchor
+        )
+
+        XCTAssertThrowsError(try FamilySyncRecordMapper.occurrenceException(
+            exception, series: series, familyID: familyID
+        )) {
+            XCTAssertEqual($0 as? FamilySyncRecordMapper.MappingError, .invalidOccurrenceException)
+        }
+    }
+
 }

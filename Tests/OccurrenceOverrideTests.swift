@@ -531,4 +531,45 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+    func testOccurrenceMutationsRejectLegacySeriesWithoutStoredTimeZone() throws {
+        let (initialStore, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        initialStore.createFamily(name: "Familjen", ownerName: "Test")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        initialStore.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        let data = try Data(contentsOf: snapshotURL)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var items = try XCTUnwrap(snapshot["items"] as? [[String: Any]])
+        items[0]["recurrenceTimeZoneIdentifier"] = NSNull()
+        snapshot["items"] = items
+        let legacyData = try JSONSerialization.data(withJSONObject: snapshot)
+        try legacyData.write(to: snapshotURL, options: .atomic)
+
+        let store = LocalFamilyStore(fileURL: snapshotURL)
+        let series = try XCTUnwrap(store.items.first)
+        let occurrence = FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: series.startsAt, endsAt: nil, kind: series.kind,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        )
+
+        store.skipOccurrence(of: occurrence)
+        XCTAssertTrue(store.skippedOccurrences.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: series.startsAt, item: occurrence
+        )
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

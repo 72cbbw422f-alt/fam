@@ -110,4 +110,94 @@ final class FamilySyncRecordMapperTests: XCTestCase {
         }
     }
 
+    func testOccurrenceExceptionUsesOriginalDateAndFamilyScope() throws {
+        let familyID = UUID()
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Veckomöte", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000), endsAt: nil,
+            kind: .event, memberID: nil, isRecurringYearly: false,
+            reminderOffsets: [], recurrenceFrequency: .weekly,
+            recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        let exception = FamilyOccurrenceException(
+            seriesID: series.id,
+            occurrenceDate: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        let entry = try FamilySyncRecordMapper.occurrenceException(
+            exception, series: series, familyID: familyID
+        )
+
+        XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.occurrenceException)
+        XCTAssertTrue(entry.recordName.hasPrefix("OccurrenceException-\\(series.id.uuidString.lowercased())-"))
+        XCTAssertEqual(entry.familyScope, familyID.uuidString.lowercased())
+        XCTAssertEqual(entry.operation, .upsert)
+        XCTAssertNotNil(entry.payload)
+    }
+
+    func testOccurrenceOverrideRejectsCrossFamilyReplacement() {
+        let familyID = UUID()
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Veckomöte", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000), endsAt: nil,
+            kind: .event, memberID: nil, isRecurringYearly: false,
+            reminderOffsets: [], recurrenceFrequency: .weekly,
+            recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        let replacement = FamilyItem(
+            id: series.id, familyID: UUID(), title: "Privat ersättning",
+            details: nil, startsAt: series.startsAt, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        )
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: series.startsAt, item: replacement
+        )
+
+        XCTAssertThrowsError(try FamilySyncRecordMapper.occurrenceOverride(
+            override, series: series, familyID: familyID
+        )) {
+            XCTAssertEqual($0 as? FamilySyncRecordMapper.MappingError, .invalidOccurrenceException)
+        }
+    }
+
+    func testOccurrenceTombstoneUsesSameStableIdentityAsUpsert() throws {
+        let familyID = UUID()
+        let seriesID = UUID()
+        let occurrenceDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let tombstone = try FamilySyncRecordMapper.occurrenceDeletion(
+            seriesID: seriesID, occurrenceDate: occurrenceDate,
+            timeZoneIdentifier: "Europe/Stockholm",
+            recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+            familyID: familyID
+        )
+
+        XCTAssertEqual(tombstone.operation, .delete)
+        XCTAssertNil(tombstone.payload)
+        XCTAssertEqual(tombstone.recordName, CloudKitRecordIdentity.occurrenceRecordName(
+            seriesID: seriesID, occurrenceDate: occurrenceDate,
+            timeZoneIdentifier: "Europe/Stockholm",
+            recordType: CloudKitRecordIdentity.RecordType.occurrenceException
+        ))
+    }
+
+    func testOccurrenceMapperRejectsMissingSeriesTimeZone() {
+        let familyID = UUID()
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Veckomöte", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000), endsAt: nil,
+            kind: .event, memberID: nil, isRecurringYearly: false,
+            reminderOffsets: [], recurrenceFrequency: .weekly
+        )
+        let exception = FamilyOccurrenceException(
+            seriesID: series.id, occurrenceDate: series.startsAt
+        )
+
+        XCTAssertThrowsError(try FamilySyncRecordMapper.occurrenceException(
+            exception, series: series, familyID: familyID
+        )) {
+            XCTAssertEqual($0 as? FamilySyncRecordMapper.MappingError, .invalidOccurrenceException)
+        }
+    }
+
 }

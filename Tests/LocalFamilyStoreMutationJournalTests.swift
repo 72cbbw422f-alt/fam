@@ -376,6 +376,39 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         })
     }
 
+    func testFailedHealthAppointmentConversionRestoresCalendarAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveHealthRecord(record)
+        let previousRecords = store.healthRecords
+        let previousItems = store.items
+        let previousSkipped = store.skippedOccurrences
+        let previousOverrides = store.occurrenceOverrides
+        let previousJournal = store.syncJournal
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+        var privateNote = try XCTUnwrap(store.healthRecords.first)
+        privateNote.type = .note
+        privateNote.title = "Privat anteckning"
+
+        store.saveHealthRecord(privateNote)
+
+        XCTAssertEqual(store.healthRecords, previousRecords)
+        XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.skippedOccurrences, previousSkipped)
+        XCTAssertEqual(store.occurrenceOverrides, previousOverrides)
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testFailedHealthRecordDeletionRestoresCalendarAndJournal() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

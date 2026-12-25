@@ -638,6 +638,15 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
             kind: .event, memberIDs: [child.id], isForEveryone: false,
             responsibleMemberID: nil, recurring: false, reminderOffsets: []
         )
+        store.saveCalendarItem(
+            id: nil, title: "Födelsedag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .birthday, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first(where: { $0.kind == .birthday }))
+        store.addGiftIdea(memberID: child.id, birthdayItemID: birthday.id, title: "Bok", note: nil)
+        let previousGiftIdeas = store.giftIdeas
         let previousMembers = store.members
         let previousItems = store.items
         let previousJournal = store.syncJournal
@@ -650,6 +659,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         XCTAssertEqual(store.members, previousMembers)
         XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.giftIdeas, previousGiftIdeas)
         XCTAssertEqual(store.syncJournal, previousJournal)
         XCTAssertNotNil(store.persistenceError)
     }

@@ -30,8 +30,9 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
             if members.contains(where: { $0.familyID != family.id }) {
                 issues.append("En eller flera medlemsprofiler tillhör ett annat familje-ID.")
             }
-            if !members.contains(where: { $0.role == .owner }) {
-                issues.append("Familjen saknar ägarprofil.")
+            let ownerCount = members.filter { $0.familyID == family.id && $0.role == .owner }.count
+            if ownerCount != 1 {
+                issues.append("Familjen måste ha exakt en ägarprofil.")
             }
             let memberIDs = Set(members.map(\.id))
             let calendarItemIDs = Set(items.map(\.id))

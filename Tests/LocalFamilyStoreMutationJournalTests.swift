@@ -120,7 +120,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertTrue(store.syncJournal.entries.isEmpty)
     }
 
-    func testRecurringCalendarSeriesAndExceptionsRemainLocalUntilCompleteMappingExists() throws {
+    func testRecurringSeriesAndSkippedOccurrenceAreJournaledAtomically() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }
         store.createFamily(name: "Familjen", ownerName: "Vuxen")
@@ -140,8 +140,16 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
             recurrenceFrequency: .none
         ))
 
-        XCTAssertTrue(store.syncJournal.entries.isEmpty)
         XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertTrue(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
+                && $0.recordName == "CalendarItem-\\(series.id.uuidString.lowercased())"
+                && $0.operation == .upsert
+        })
+        XCTAssertTrue(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
+                && $0.operation == .upsert
+        })
     }
 
     func testDeletingSharedCalendarItemCreatesTombstone() throws {

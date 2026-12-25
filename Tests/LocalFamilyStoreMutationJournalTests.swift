@@ -1295,4 +1295,52 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+
+    func testHealthPrescriptionsPickupsAndRemindersStayOutOfSyncJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let family = try XCTUnwrap(store.family)
+        let member = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let initialJournal = store.syncJournal
+
+        let prescription = HealthPrescription(
+            familyID: family.id,
+            memberID: member.id,
+            medicationName: "Privat läkemedel",
+            renewalDueAt: .now.addingTimeInterval(86_400),
+            renewalStatus: .due,
+            notes: "Privat receptinformation"
+        )
+        store.saveHealthPrescription(prescription)
+
+        let pickup = MedicationPickup(
+            familyID: family.id,
+            memberID: member.id,
+            prescriptionID: prescription.id,
+            medicationName: "Privat läkemedel",
+            dueAt: .now.addingTimeInterval(172_800),
+            status: .planned
+        )
+        store.saveMedicationPickup(pickup)
+
+        XCTAssertEqual(store.healthPrescriptions, [prescription].map { saved in
+            var expected = saved
+            expected.updatedAt = store.healthPrescriptions.first?.updatedAt ?? saved.updatedAt
+            return expected
+        })
+        XCTAssertEqual(store.medicationPickups.map(\.id), [pickup.id])
+        XCTAssertEqual(store.healthReminders.count, 2)
+        XCTAssertEqual(store.syncJournal, initialJournal)
+        XCTAssertTrue(store.syncJournal.entries.allSatisfy {
+            !["HealthRecord", "HealthPrescription", "MedicationPickup", "HealthReminder"].contains($0.recordType)
+        })
+
+        let reopened = LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json"))
+        XCTAssertEqual(reopened.healthPrescriptions.map(\.id), [prescription.id])
+        XCTAssertEqual(reopened.medicationPickups.map(\.id), [pickup.id])
+        XCTAssertEqual(reopened.healthReminders.count, 2)
+        XCTAssertEqual(reopened.syncJournal, initialJournal)
+    }
+
 }

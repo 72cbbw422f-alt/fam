@@ -725,10 +725,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         familyID: UUID
     ) throws -> [FamilySyncJournalEntry] {
         let protectedKinds: Set<FamilyItemKind> = [.healthVisit, .dentist, .medication]
-        guard series.familyID == familyID,
-              !protectedKinds.contains(series.kind),
+        guard series.familyID == familyID else {
+            throw FamilySyncRecordMapper.MappingError.familyScopeMismatch
+        }
+        // Health-related calendar entries remain local-only. A privacy
+        // exclusion must not prevent the user from saving a local recurrence.
+        guard !protectedKinds.contains(series.kind),
               !healthRecords.contains(where: { $0.calendarItemID == series.id }) else {
-            throw FamilySyncRecordMapper.MappingError.healthRelatedCalendarItemNotShareable
+            return []
         }
         var entries = [try FamilySyncRecordMapper.calendarItem(series, familyID: familyID)]
         let currentSkipped = skippedOccurrences.filter { $0.seriesID == series.id }

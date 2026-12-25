@@ -108,4 +108,27 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.entries, [first])
     }
 
+    func testRecreatedRecordSupersedesPendingTombstone() throws {
+        var journal = FamilySyncMutationJournal()
+        let deletion = entry(operation: .delete, payload: nil)
+        let recreation = entry(operation: .upsert, payload: Data("recreated".utf8))
+
+        try journal.enqueue(deletion)
+        try journal.enqueue(recreation)
+
+        XCTAssertEqual(journal.entries, [recreation])
+    }
+
+    func testAcknowledgingSupersededMutationDoesNotRemoveNewerEntry() throws {
+        var journal = FamilySyncMutationJournal()
+        let inFlight = entry()
+        let newer = entry(operation: .upsert, payload: Data("newer".utf8))
+
+        try journal.enqueue(inFlight)
+        try journal.enqueue(newer)
+        journal.acknowledge(mutationID: inFlight.mutationID)
+
+        XCTAssertEqual(journal.entries, [newer])
+    }
+
 }

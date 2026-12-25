@@ -572,7 +572,24 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                     && !previousHadLinkedHealthRecord
             } ?? false
 
-            if newItemIsShareable {
+            if savedItem.recurrenceFrequency != .none || savedItem.isRecurringYearly {
+                do {
+                    journalEntries.append(contentsOf: try recurrenceJournalEntries(
+                        for: savedItem,
+                        previousSkipped: previousSkippedOccurrences,
+                        previousOverrides: previousOccurrenceOverrides,
+                        familyID: family.id
+                    ))
+                } catch {
+                    items = previousItems
+                    skippedOccurrences = previousSkippedOccurrences
+                    occurrenceOverrides = previousOccurrenceOverrides
+                    healthRecords = previousHealthRecords
+                    giftIdeas = previousGiftIdeas
+                    persistenceError = "Den återkommande aktiviteten kunde inte förberedas för familjesynk."
+                    return
+                }
+            } else if newItemIsShareable {
                 if let entry = try? FamilySyncRecordMapper.calendarItem(savedItem, familyID: family.id) {
                     journalEntries.append(entry)
                 }
@@ -642,7 +659,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let persisted: Bool
         if let family {
             var journalEntries: [FamilySyncJournalEntry] = []
-            if shouldEnqueueCalendarDeletion {
+            if storedItem.recurrenceFrequency != .none || storedItem.isRecurringYearly {
+                journalEntries.append(contentsOf: recurrenceDeletionEntries(
+                    for: storedItem, familyID: family.id
+                ))
+            } else if shouldEnqueueCalendarDeletion {
                 journalEntries.append(FamilySyncRecordMapper.deletion(
                     recordType: CloudKitRecordIdentity.RecordType.calendarItem,
                     id: storedItem.id,

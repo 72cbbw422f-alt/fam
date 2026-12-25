@@ -33,6 +33,35 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         )
     }
 
+    func testDecodeRejectsNonCanonicalUUIDRecordName() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Ogiltigt ID", isComplete: false),
+            identity: key
+        )
+        record[CloudKitPayloadCodec.entityTypeField] =
+            CloudKitRecordIdentity.RecordType.message as CKRecordValue
+        let malformedID = CKRecord.ID(recordName: "FamilyMessage-not-a-uuid")
+        let malformedRecord = CKRecord(recordType: CloudKitPayloadCodec.recordType, recordID: malformedID)
+        for key in record.allKeys() {
+            malformedRecord[key] = record[key]
+        }
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: malformedRecord,
+                expectedFamilyScope: key.familyScope
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .invalidRecordIdentity)
+        }
+    }
+
     func testDecodeRejectsEntityTypeThatDoesNotMatchRecordName() throws {
         let key = CloudKitRecordIdentity.identity(
             type: CloudKitRecordIdentity.RecordType.message,

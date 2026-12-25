@@ -620,7 +620,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         let giftIdeaEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
             $0.recordType == CloudKitRecordIdentity.RecordType.giftIdea
-                && $0.recordName == "GiftIdea-\\(idea.id.uuidString.lowercased())"
+                && $0.recordName == "GiftIdea-\(idea.id.uuidString.lowercased())"
         }))
         XCTAssertEqual(giftIdeaEntry.operation, .delete)
         XCTAssertNil(giftIdeaEntry.payload)

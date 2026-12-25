@@ -49,6 +49,12 @@ Do not use a replacement date as the identity of a moved recurring occurrence. I
 - Keep a recoverable local archive before enabling first sync or changing the active provider.
 - The local provider remains the fallback until CloudKit fetch, save, delete, offline replay and two-device conflict handling are implemented and verified.
 
+## Local mutation journal boundary
+
+A CloudKit-neutral outbox value model now exists in `FamilySyncMutationJournal`. Each entry carries a mutation UUID, stable record identity, family scope, operation, opaque encoded payload and retry diagnostics. Pending changes for the same record are coalesced; acknowledged mutation IDs are removed; failed attempts retain the entry and increment retry metadata.
+
+This is only the queue's value model. It is not yet persisted with the family snapshot, populated by repository mutations, or consumed by a CloudKit worker. The journal must be stored in the same atomic persistence envelope as the local family state before it can be described as durable. Upserts require a payload; deletes are represented as payload-free tombstones. Health data and private-only data must not be enqueued by default.
+
 ## Data deliberately excluded from automatic sharing
 
 Health records, prescriptions, medication pickups and other sensitive health information must not be added to the family shared zone by default. Any future sharing requires an explicit product-level consent and authorization design. A technical access-grant model is not, by itself, proof of legal guardian consent.
@@ -67,7 +73,8 @@ Not implemented:
 - CloudKit schema deployment.
 - Family root record and `CKShare` lifecycle.
 - CloudKit repository, query/fetch/save/delete operations.
-- Durable offline mutation queue and repository integration of conflict decisions. The new comparison policy is not yet wired into synchronization.
+- Atomic persistence of the mutation journal alongside the local family snapshot.
+- Repository mutation capture, CloudKit transport/replay and integration of conflict decisions. The journal and comparison policy are not yet wired into synchronization.
 - Physical-device tests with two separate Apple IDs.
 
 This document is a proposal and implementation boundary, not a claim that the app currently synchronizes.

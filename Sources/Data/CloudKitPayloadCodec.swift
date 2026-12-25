@@ -62,6 +62,9 @@ enum CloudKitPayloadCodec {
               !entityType.isEmpty else {
             throw CodecError.invalidRecordIdentity
         }
+        guard record.recordID.recordName.hasPrefix("\(entityType)-") else {
+            throw CodecError.invalidRecordIdentity
+        }
         if let expectedEntityType, entityType != expectedEntityType {
             throw CodecError.entityTypeMismatch
         }

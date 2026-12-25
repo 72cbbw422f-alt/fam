@@ -360,7 +360,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertFalse(store.occurrenceOverrides.contains { $0.seriesID == calendarID })
         let entries = store.syncJournal.entries
         XCTAssertTrue(entries.contains {
-            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+            $0.recordName == "CalendarItem-\(calendarID.uuidString.lowercased())"
                 && $0.operation == .delete && $0.payload == nil
         })
         XCTAssertEqual(entries.filter {

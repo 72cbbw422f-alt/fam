@@ -316,6 +316,44 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         })
     }
 
+    func testFailedMemberDeletionRestoresRecurringCalendarAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addChild(name: "Barn")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Barn" }))
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Barnets aktivitet", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: child.id, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        store.skipOccurrence(of: FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: anchor, endsAt: nil, kind: .event,
+            memberID: child.id, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        ))
+        let originalMembers = store.members
+        let originalItems = store.items
+        let originalSkipped = store.skippedOccurrences
+        let originalJournal = store.syncJournal
+
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertEqual(store.members, originalMembers)
+        XCTAssertEqual(store.items, originalItems)
+        XCTAssertEqual(store.skippedOccurrences, originalSkipped)
+        XCTAssertEqual(store.syncJournal, originalJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testDeletingSharedCalendarItemCreatesTombstone() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -370,6 +370,25 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 familyID: family.id
             ))
             do {
+                // A health-linked calendar record is removed with its private
+                // source data. If an earlier version had shared it, clear that
+                // remote representation using tombstones only—never a payload.
+                for item in previousItems where linkedHealthCalendarIDs.contains(item.id) {
+                    if item.recurrenceFrequency != .none || item.isRecurringYearly {
+                        journalEntries.append(contentsOf: recurrenceDeletionEntries(
+                            for: item,
+                            previousSkipped: previousSkippedOccurrences,
+                            previousOverrides: previousOccurrenceOverrides,
+                            familyID: family.id
+                        ))
+                    } else {
+                        journalEntries.append(FamilySyncRecordMapper.deletion(
+                            recordType: CloudKitRecordIdentity.RecordType.calendarItem,
+                            id: item.id,
+                            familyID: family.id
+                        ))
+                    }
+                }
                 for item in items where affectedShareableCalendarIDs.contains(item.id) {
                     if item.recurrenceFrequency != .none || item.isRecurringYearly {
                         journalEntries.append(contentsOf: try recurrenceJournalEntries(

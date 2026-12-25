@@ -3,7 +3,7 @@ import Foundation
 /// A durable, CloudKit-neutral outbox entry. Payloads are opaque encoded
 /// domain records; health collections must never be added to this journal.
 struct FamilySyncJournalEntry: Codable, Equatable, Identifiable {
-    enum Operation: String, Codable {
+    enum Operation: String, Codable, Equatable {
         case upsert
         case delete
     }

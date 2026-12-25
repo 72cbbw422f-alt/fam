@@ -35,6 +35,41 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         )
     }
 
+    func testArchiveCapturePreservesPendingSyncJournal() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenArchiveJournal-\\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json"))
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addShoppingItem("Mjölk")
+
+        let archive = try FamilyLocalMigrationArchive.capture(from: store)
+
+        XCTAssertEqual(archive.syncJournal?.entries, store.syncJournal.entries)
+        XCTAssertTrue(archive.syncJournal?.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem
+        } == true)
+        try archive.validate()
+    }
+
+    func testArchiveRejectsJournalEntryFromAnotherFamily() throws {
+        let base = makeArchive()
+        let invalidEntry = FamilySyncJournalEntry(
+            recordType: "FamilyMessage",
+            recordName: "FamilyMessage-cross-family",
+            familyScope: "another-family",
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        var tampered = base
+        tampered.syncJournal = FamilySyncMutationJournal()
+        try tampered.syncJournal?.enqueue(invalidEntry)
+
+        XCTAssertThrowsError(try tampered.validate()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .invalidSyncJournal)
+        }
+    }
+
     func testArchivePreservesAndValidatesCollaborationMetadata() throws {
         let base = makeArchive()
         let owner = try XCTUnwrap(base.members.first)

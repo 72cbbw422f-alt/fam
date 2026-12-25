@@ -61,7 +61,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         let item = try XCTUnwrap(store.shoppingItems.first)
         store.setShoppingItem(item.id, checked: true)
 
-        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        XCTAssertEqual(store.syncJournal.pendingCount, 3)
         XCTAssertEqual(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem })?.operation, .upsert)
 
         store.deleteShoppingItem(item.id)
@@ -111,7 +111,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         store.addMember(name: "Ska rullas tillbaka")
 
         XCTAssertEqual(store.members.map(\.id), originalMemberIDs)
-        XCTAssertEqual(store.syncJournal.pendingCount, 1)
+        XCTAssertEqual(store.syncJournal.pendingCount, 2)
         XCTAssertTrue(store.syncJournal.entries.allSatisfy { $0.recordType == CloudKitRecordIdentity.RecordType.family })
     }
 

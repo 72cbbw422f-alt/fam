@@ -136,8 +136,9 @@ struct FamilyLocalMigrationArchive: Codable {
         let calendarItemIDs = Set(items.filter { $0.familyID == familyID }.map(\.id))
         var integrityIssues: [String] = []
 
-        if members.isEmpty || !members.contains(where: { $0.role == .owner }) {
-            integrityIssues.append("Familjen saknar medlemsprofil eller ägarprofil.")
+        let ownerCount = members.filter { $0.familyID == familyID && $0.role == .owner }.count
+        if members.isEmpty || ownerCount != 1 {
+            integrityIssues.append("Familjen måste ha medlemsprofiler och exakt en ägarprofil.")
         }
         if members.contains(where: { $0.familyID != familyID }) {
             integrityIssues.append("En medlemsprofil tillhör ett annat familje-ID.")

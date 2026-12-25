@@ -568,6 +568,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let linkedHealthRecordIDs = Set(healthRecords
             .filter { $0.calendarItemID == item.id }
             .map(\.id))
+        let itemHasLinkedHealthRecord = !linkedHealthRecordIDs.isEmpty
+        let protectedKinds: Set<FamilyItemKind> = [.healthVisit, .dentist, .medication]
+        let shouldEnqueueCalendarDeletion = storedItem.recurrenceFrequency == .none
+            && !storedItem.isRecurringYearly
+            && !protectedKinds.contains(storedItem.kind)
+            && !itemHasLinkedHealthRecord
         items.removeAll { $0.id == storedItem.id }
         skippedOccurrences.removeAll { $0.seriesID == storedItem.id }
         occurrenceOverrides.removeAll { $0.seriesID == storedItem.id }
@@ -585,7 +591,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         healthReminders.removeAll {
             $0.targetType == .record && $0.targetID.map { linkedHealthRecordIDs.contains($0) } == true
         }
-        if !saveToDisk() {
+        let persisted: Bool
+        if shouldEnqueueCalendarDeletion, let family {
+            let tombstone = FamilySyncRecordMapper.deletion(
+                recordType: CloudKitRecordIdentity.RecordType.calendarItem,
+                id: storedItem.id,
+                familyID: family.id
+            )
+            persisted = saveToDisk(enqueue: tombstone)
+        } else {
+            persisted = saveToDisk()
+        }
+        if !persisted {
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides

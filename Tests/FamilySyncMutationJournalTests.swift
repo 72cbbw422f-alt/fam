@@ -79,6 +79,18 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.entries.first?.lastError?.count, 500)
     }
 
+    func testEnqueueRejectsInvalidRetryMetadata() {
+        var journal = FamilySyncMutationJournal()
+        var negativeAttempts = entry()
+        negativeAttempts.attemptCount = -1
+        XCTAssertThrowsError(try journal.enqueue(negativeAttempts))
+
+        var oversizedError = entry()
+        oversizedError.lastError = String(repeating: "x", count: 501)
+        XCTAssertThrowsError(try journal.enqueue(oversizedError))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
     func testJournalRoundTripsThroughCodable() throws {
         var journal = FamilySyncMutationJournal()
         try journal.enqueue(entry())

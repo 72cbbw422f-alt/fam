@@ -491,7 +491,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         store.addChristmasGift(recipient: "Barn", title: "Bok", note: "Fantasy",
                                responsibleMemberID: child.id)
         let gift = try XCTUnwrap(store.christmasGifts.first)
-        let recordName = "ChristmasGift-\\(gift.id.uuidString.lowercased())"
+        let recordName = "ChristmasGift-\(gift.id.uuidString.lowercased())"
         var entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == recordName }))
         XCTAssertEqual(entry.operation, .upsert)
         var payload = try XCTUnwrap(entry.payload)
@@ -527,14 +527,14 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         XCTAssertNil(store.christmasGifts.first?.responsibleMemberID)
         let giftEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
-            $0.recordName == "ChristmasGift-\\(gift.id.uuidString.lowercased())"
+            $0.recordName == "ChristmasGift-\(gift.id.uuidString.lowercased())"
         }))
         XCTAssertEqual(giftEntry.operation, .upsert)
         let payload = try XCTUnwrap(giftEntry.payload)
         let updatedGift = try JSONDecoder().decode(ChristmasGift.self, from: payload)
         XCTAssertNil(updatedGift.responsibleMemberID)
         let memberEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
-            $0.recordName == "FamilyMember-\\(child.id.uuidString.lowercased())"
+            $0.recordName == "FamilyMember-\(child.id.uuidString.lowercased())"
         }))
         XCTAssertEqual(memberEntry.operation, .delete)
     }

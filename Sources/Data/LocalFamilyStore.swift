@@ -846,17 +846,35 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func clearCompletedShoppingItems() {
-        guard let family, shoppingItems.contains(where: { $0.listID == family.id && $0.isChecked }) else { return }
+        guard let family else { return }
+        let removedItems = shoppingItems.filter { $0.listID == family.id && $0.isChecked }
+        guard !removedItems.isEmpty else { return }
         let previous = shoppingItems
         shoppingItems.removeAll { $0.listID == family.id && $0.isChecked }
-        if !saveToDisk() { shoppingItems = previous }
+        let tombstones = removedItems.map {
+            FamilySyncRecordMapper.deletion(
+                recordType: CloudKitRecordIdentity.RecordType.shoppingItem,
+                id: $0.id,
+                familyID: family.id
+            )
+        }
+        if !saveToDisk(enqueue: tombstones) { shoppingItems = previous }
     }
 
     func clearAllShoppingItems() {
-        guard let family, shoppingItems.contains(where: { $0.listID == family.id }) else { return }
+        guard let family else { return }
+        let removedItems = shoppingItems.filter { $0.listID == family.id }
+        guard !removedItems.isEmpty else { return }
         let previous = shoppingItems
         shoppingItems.removeAll { $0.listID == family.id }
-        if !saveToDisk() { shoppingItems = previous }
+        let tombstones = removedItems.map {
+            FamilySyncRecordMapper.deletion(
+                recordType: CloudKitRecordIdentity.RecordType.shoppingItem,
+                id: $0.id,
+                familyID: family.id
+            )
+        }
+        if !saveToDisk(enqueue: tombstones) { shoppingItems = previous }
     }
 
     func setShoppingItemFavorite(_ title: String, isFavorite: Bool) {

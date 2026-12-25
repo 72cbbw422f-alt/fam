@@ -1672,6 +1672,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             persistenceBlockedByCorruption = true
             throw FamilyRepositoryRecoveryError.writeFailed
         }
+        persistenceError = nil
     }
 
     private func apply(_ archive: FamilyLocalMigrationArchive) {

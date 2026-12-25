@@ -663,29 +663,41 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                     return
                 }
             } else if newItemIsShareable {
-                if let entry = try? FamilySyncRecordMapper.calendarItem(savedItem, familyID: family.id) {
-                    journalEntries.append(entry)
-                }
-                if let previous = previousStoredItem,
-                   previous.recurrenceFrequency != .none || previous.isRecurringYearly,
-                   let timeZone = previous.recurrenceTimeZoneIdentifier,
-                   TimeZone(identifier: timeZone) != nil {
-                    for value in previousSkippedOccurrences where value.seriesID == previous.id {
-                        if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
-                            seriesID: previous.id, occurrenceDate: value.occurrenceDate,
-                            timeZoneIdentifier: timeZone,
-                            recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
-                            familyID: family.id
-                        ) { journalEntries.append(tombstone) }
+                do {
+                    journalEntries.append(try FamilySyncRecordMapper.calendarItem(
+                        savedItem, familyID: family.id
+                    ))
+                    if let previous = previousStoredItem,
+                       previous.recurrenceFrequency != .none || previous.isRecurringYearly {
+                        guard let timeZone = previous.recurrenceTimeZoneIdentifier,
+                              TimeZone(identifier: timeZone) != nil else {
+                            throw FamilySyncRecordMapper.MappingError.invalidOccurrenceException
+                        }
+                        for value in previousSkippedOccurrences where value.seriesID == previous.id {
+                            journalEntries.append(try FamilySyncRecordMapper.occurrenceDeletion(
+                                seriesID: previous.id, occurrenceDate: value.occurrenceDate,
+                                timeZoneIdentifier: timeZone,
+                                recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+                                familyID: family.id
+                            ))
+                        }
+                        for value in previousOccurrenceOverrides where value.seriesID == previous.id {
+                            journalEntries.append(try FamilySyncRecordMapper.occurrenceDeletion(
+                                seriesID: previous.id, occurrenceDate: value.occurrenceDate,
+                                timeZoneIdentifier: timeZone,
+                                recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
+                                familyID: family.id
+                            ))
+                        }
                     }
-                    for value in previousOccurrenceOverrides where value.seriesID == previous.id {
-                        if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
-                            seriesID: previous.id, occurrenceDate: value.occurrenceDate,
-                            timeZoneIdentifier: timeZone,
-                            recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
-                            familyID: family.id
-                        ) { journalEntries.append(tombstone) }
-                    }
+                } catch {
+                    items = previousItems
+                    skippedOccurrences = previousSkippedOccurrences
+                    occurrenceOverrides = previousOccurrenceOverrides
+                    healthRecords = previousHealthRecords
+                    giftIdeas = previousGiftIdeas
+                    persistenceError = "Aktiviteten kunde inte förberedas för säker familjesynk. Ändringen sparades inte."
+                    return
                 }
             } else if let previous = previousStoredItem,
                       previous.recurrenceFrequency != .none || previous.isRecurringYearly {

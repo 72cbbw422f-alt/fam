@@ -53,7 +53,7 @@ Do not use a replacement date as the identity of a moved recurring occurrence. I
 
 A CloudKit-neutral outbox value model now exists in `FamilySyncMutationJournal`. Each entry carries a mutation UUID, stable record identity, family scope, operation, opaque encoded payload and retry diagnostics. Pending changes for the same record are coalesced; acknowledged mutation IDs are removed; failed attempts retain the entry and increment retry metadata.
 
-This is only the queue's value model. It is not yet persisted with the family snapshot, populated by repository mutations, or consumed by a CloudKit worker. The journal is now stored as an optional field in the same local JSON snapshot as family state and is written using the existing atomic file replacement. Existing snapshots without this field decode as an empty journal. Enqueue, acknowledgement and retry metadata updates use the same save/rollback path. Upserts require a payload; deletes are represented as payload-free tombstones. Health data and private-only data must not be enqueued by default. This is durable storage infrastructure only: repository mutations do not yet create entries automatically.
+This is only the queue's value model. It is not yet persisted with the family snapshot, populated by repository mutations, or consumed by a CloudKit worker. The journal is now stored as an optional field in the same local JSON snapshot as family state and is written using the existing atomic file replacement. Existing snapshots without this field decode as an empty journal. Enqueue, acknowledgement and retry metadata updates use the same save/rollback path. Upserts require a payload; deletes are represented as payload-free tombstones. Health data and private-only data must not be enqueued by default. An allow-listed `FamilySyncRecordMapper` now encodes family, member, calendar item, shopping item, gift idea and message upserts, plus payload-free tombstones. It validates family ownership for members, calendar items and standard-list shopping items. It deliberately exposes no mapper for health records, health reminders, private favorites, invitations, membership links or health grants. Mapping and queue persistence are available as separate primitives; ordinary repository mutations are not yet wired to them.
 
 ## Data deliberately excluded from automatic sharing
 
@@ -73,8 +73,9 @@ Not implemented:
 - CloudKit schema deployment.
 - Family root record and `CKShare` lifecycle.
 - CloudKit repository, query/fetch/save/delete operations.
-- Automatic repository mutation capture and domain record mapping into the journal.
-- Repository mutation capture, CloudKit transport/replay and integration of conflict decisions. The journal is persisted and has explicit store APIs, but is not yet populated by ordinary repository mutations or consumed by a CloudKit worker. The comparison policy is not yet wired into synchronization.
+- Automatic repository mutation capture and atomic enqueue as part of each domain mutation.
+- Mapping for recurrence exceptions/overrides, Christmas gifts, notifications and full deletion cascades.
+- Repository mutation capture, CloudKit transport/replay and integration of conflict decisions. The journal is persisted and has explicit store APIs. An allow-listed mapper and boundary tests exist, but ordinary repository mutations do not yet populate the journal and no CloudKit worker consumes it. The comparison policy is not yet wired into synchronization.
 - Physical-device tests with two separate Apple IDs.
 
 This document is a proposal and implementation boundary, not a claim that the app currently synchronizes.

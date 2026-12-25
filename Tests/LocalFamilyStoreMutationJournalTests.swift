@@ -430,7 +430,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.items.first(where: { $0.id == calendarID })?.title,
                        "Uppdaterat privat vårdbesök")
         let entries = store.syncJournal.entries.filter {
-            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+            $0.recordName == "CalendarItem-\(calendarID.uuidString.lowercased())"
         }
         XCTAssertEqual(entries.count, 1)
         XCTAssertEqual(entries.first?.operation, .delete)

@@ -48,6 +48,11 @@ struct FamilySyncJournalEntry: Codable, Equatable, Identifiable {
             && !familyScope.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && (operation == .delete ? payload == nil : payload != nil)
     }
+
+    var hasValidMetadata: Bool {
+        attemptCount >= 0
+            && (lastError.map { !$0.isEmpty && $0.count <= 500 } ?? true)
+    }
 }
 
 /// Ordered local outbox value. It is intentionally not connected to network
@@ -67,7 +72,8 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         var recordIdentities = Set<String>()
         for entry in entries {
             let identity = "\(entry.recordType)|\(entry.recordName)"
-            guard entry.hasValidIdentity, entry.familyScope == expectedScope else {
+            guard entry.hasValidIdentity, entry.hasValidMetadata,
+                  entry.familyScope == expectedScope else {
                 throw JournalError.invalidEntry
             }
             guard mutationIDs.insert(entry.mutationID).inserted else {
@@ -80,7 +86,7 @@ struct FamilySyncMutationJournal: Codable, Equatable {
     }
 
     mutating func enqueue(_ entry: FamilySyncJournalEntry) throws {
-        guard entry.hasValidIdentity else {
+        guard entry.hasValidIdentity, entry.hasValidMetadata else {
             throw JournalError.invalidEntry
         }
 

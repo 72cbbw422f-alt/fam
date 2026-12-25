@@ -33,6 +33,30 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         )
     }
 
+    func testDecodeRejectsEntityTypeThatDoesNotMatchRecordName() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Manipulerad identitet", isComplete: false),
+            identity: key
+        )
+        record[CloudKitPayloadCodec.entityTypeField] =
+            CloudKitRecordIdentity.RecordType.calendarItem as CKRecordValue
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: key.familyScope
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .invalidRecordIdentity)
+        }
+    }
+
     func testDecodeRejectsDifferentEntityType() throws {
         let key = CloudKitRecordIdentity.identity(
             type: CloudKitRecordIdentity.RecordType.message,

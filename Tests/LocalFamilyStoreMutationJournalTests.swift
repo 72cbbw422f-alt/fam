@@ -276,7 +276,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         )
         let series = try XCTUnwrap(store.items.first(where: { $0.id == calendarID }))
         store.skipOccurrence(of: series)
-        let skipped = try XCTUnwrap(store.skippedOccurrences.first)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
         let nextDate = try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: start))
         var overrideItem = series
         overrideItem.title = "Flyttat privat vårdbesök"

@@ -1429,6 +1429,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousReminders = healthReminders
         let linkedCalendarID = healthRecords.first(where: { $0.id == id })?.calendarItemID
+        let linkedCalendarItem = linkedCalendarID.flatMap { calendarID in
+            items.first(where: { $0.id == calendarID })
+        }
         healthRecords.removeAll { $0.id == id }
         if let linkedCalendarID {
             items.removeAll { $0.id == linkedCalendarID }
@@ -1437,7 +1440,24 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         // Record-specific reminders must not outlive the health record they describe.
         healthReminders.removeAll { $0.targetType == .record && $0.targetID == id }
-        if !saveToDisk() {
+
+        // Health data stays private. A calendar tombstone only cleans up a possible
+        // legacy shared calendar representation; never enqueue the health record.
+        let journalEntries: [FamilySyncJournalEntry]
+        if let family, let linkedCalendarItem {
+            journalEntries = recurrenceDeletionEntries(
+                for: linkedCalendarItem,
+                previousSkipped: previousSkippedOccurrences,
+                previousOverrides: previousOccurrenceOverrides,
+                familyID: family.id
+            )
+        } else {
+            journalEntries = []
+        }
+        let persisted = journalEntries.isEmpty
+            ? saveToDisk()
+            : saveToDisk(enqueue: journalEntries)
+        if !persisted {
             healthRecords = previousRecords
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences

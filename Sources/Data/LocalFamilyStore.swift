@@ -1748,6 +1748,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     /// Only explicitly allow-listed, consent-reviewed repository mutations enqueue
     /// entries; sensitive and private-only records remain outside the shared journal.
     func enqueueSyncMutation(_ entry: FamilySyncJournalEntry) throws {
+        guard let family else {
+            throw FamilySyncMutationJournal.JournalError.familyUnavailable
+        }
+        guard entry.familyScope == CloudKitRecordIdentity.familyScope(family.id) else {
+            throw FamilySyncMutationJournal.JournalError.familyScopeMismatch
+        }
         var updated = syncJournal
         try updated.enqueue(entry)
         let previous = syncJournal

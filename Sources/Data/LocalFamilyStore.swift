@@ -519,6 +519,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             let newItemIsShareable = savedItem.recurrenceFrequency == .none
                 && !savedItem.isRecurringYearly
                 && !protectedKinds.contains(savedItem.kind)
+                && !previousHadLinkedHealthRecord
                 && !healthRecords.contains(where: { $0.calendarItemID == savedItem.id })
             let previousItemWasShareable = previousStoredItem.map { previous in
                 previous.recurrenceFrequency == .none

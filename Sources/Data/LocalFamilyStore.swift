@@ -883,8 +883,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                     kind: kind, senderID: senderID, text: clean,
                                     sentAt: .now, readAt: nil)
         messages.append(message)
-        guard let family, let entry = try? FamilySyncRecordMapper.message(message, familyID: family.id),
-              saveToDisk(enqueue: entry) else { messages = previous; return }
+        if kind == .family {
+            guard let family, let entry = try? FamilySyncRecordMapper.message(message, familyID: family.id),
+                  saveToDisk(enqueue: entry) else { messages = previous; return }
+        } else if !saveToDisk() {
+            // Direct conversations remain local-only until a separate private
+            // account-to-account sharing design is explicitly implemented.
+            messages = previous
+        }
     }
 
     func markConversationRead(_ conversationID: String) {

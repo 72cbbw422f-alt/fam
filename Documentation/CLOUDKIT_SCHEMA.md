@@ -53,7 +53,7 @@ Do not use a replacement date as the identity of a moved recurring occurrence. I
 
 A CloudKit-neutral outbox value model now exists in `FamilySyncMutationJournal`. Each entry carries a mutation UUID, stable record identity, family scope, operation, opaque encoded payload and retry diagnostics. Pending changes for the same record are coalesced; acknowledged mutation IDs are removed; failed attempts retain the entry and increment retry metadata.
 
-This is only the queue's value model. It is not yet persisted with the family snapshot, populated by repository mutations, or consumed by a CloudKit worker. The journal must be stored in the same atomic persistence envelope as the local family state before it can be described as durable. Upserts require a payload; deletes are represented as payload-free tombstones. Health data and private-only data must not be enqueued by default.
+This is only the queue's value model. It is not yet persisted with the family snapshot, populated by repository mutations, or consumed by a CloudKit worker. The journal is now stored as an optional field in the same local JSON snapshot as family state and is written using the existing atomic file replacement. Existing snapshots without this field decode as an empty journal. Enqueue, acknowledgement and retry metadata updates use the same save/rollback path. Upserts require a payload; deletes are represented as payload-free tombstones. Health data and private-only data must not be enqueued by default. This is durable storage infrastructure only: repository mutations do not yet create entries automatically.
 
 ## Data deliberately excluded from automatic sharing
 
@@ -73,8 +73,8 @@ Not implemented:
 - CloudKit schema deployment.
 - Family root record and `CKShare` lifecycle.
 - CloudKit repository, query/fetch/save/delete operations.
-- Atomic persistence of the mutation journal alongside the local family snapshot.
-- Repository mutation capture, CloudKit transport/replay and integration of conflict decisions. The journal and comparison policy are not yet wired into synchronization.
+- Automatic repository mutation capture and domain record mapping into the journal.
+- Repository mutation capture, CloudKit transport/replay and integration of conflict decisions. The journal is persisted and has explicit store APIs, but is not yet populated by ordinary repository mutations or consumed by a CloudKit worker. The comparison policy is not yet wired into synchronization.
 - Physical-device tests with two separate Apple IDs.
 
 This document is a proposal and implementation boundary, not a claim that the app currently synchronizes.

@@ -32,14 +32,15 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         let item = try XCTUnwrap(store.shoppingItems.first)
         store.setShoppingItem(item.id, checked: true)
 
-        XCTAssertEqual(store.syncJournal.pendingCount, 1)
-        XCTAssertEqual(store.syncJournal.entries.first?.operation, .upsert)
+        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        XCTAssertEqual(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem })?.operation, .upsert)
 
         store.deleteShoppingItem(item.id)
 
-        XCTAssertEqual(store.syncJournal.pendingCount, 1)
-        XCTAssertEqual(store.syncJournal.entries.first?.operation, .delete)
-        XCTAssertNil(store.syncJournal.entries.first?.payload)
+        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        let deletedShoppingEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem }))
+        XCTAssertEqual(deletedShoppingEntry.operation, .delete)
+        XCTAssertNil(deletedShoppingEntry.payload)
     }
 
     func testSendingMessageCreatesFamilyScopedEntry() throws {
@@ -60,7 +61,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         store.createFamily(name: "Familjen", ownerName: "Vuxen")
         store.addShoppingItem("Bröd")
-        let originalEntry = try XCTUnwrap(store.syncJournal.entries.first)
+        let originalEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem }))
 
         let reopened = LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json"))
 
@@ -80,7 +81,8 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         store.addMember(name: "Ska rullas tillbaka")
 
         XCTAssertEqual(store.members.map(\.id), originalMemberIDs)
-        XCTAssertEqual(store.syncJournal.pendingCount, 0)
+        XCTAssertEqual(store.syncJournal.pendingCount, 1)
+        XCTAssertTrue(store.syncJournal.entries.allSatisfy { $0.recordType == CloudKitRecordIdentity.RecordType.family })
     }
 
     func testOrdinaryNonRecurringCalendarItemIsJournaledAtomically() throws {
@@ -96,7 +98,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         )
 
         let item = try XCTUnwrap(store.items.first)
-        let entry = try XCTUnwrap(store.syncJournal.entries.first)
+        let entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem }))
         XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.calendarItem)
         XCTAssertEqual(entry.recordName, "CalendarItem-\(item.id.uuidString.lowercased())")
         XCTAssertEqual(entry.operation, .upsert)
@@ -117,7 +119,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         }
 
         XCTAssertEqual(store.items.count, 3)
-        XCTAssertTrue(store.syncJournal.entries.isEmpty)
+        XCTAssertTrue(store.syncJournal.entries.allSatisfy { $0.recordType == CloudKitRecordIdentity.RecordType.family })
     }
 
     func testRecurringSeriesAndSkippedOccurrenceAreJournaledAtomically() throws {
@@ -369,9 +371,10 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         store.deleteItem(item)
 
         XCTAssertTrue(store.items.isEmpty)
-        XCTAssertEqual(store.syncJournal.pendingCount, 1)
-        XCTAssertEqual(store.syncJournal.entries.first?.operation, .delete)
-        XCTAssertNil(store.syncJournal.entries.first?.payload)
+        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        let deletedCalendarEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem }))
+        XCTAssertEqual(deletedCalendarEntry.operation, .delete)
+        XCTAssertNil(deletedCalendarEntry.payload)
         XCTAssertEqual(store.syncJournal.entries.first?.recordName,
                        "CalendarItem-\(item.id.uuidString.lowercased())")
     }
@@ -416,9 +419,9 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
             responsibleMemberID: nil, recurring: false, reminderOffsets: []
         )
 
-        XCTAssertEqual(store.syncJournal.pendingCount, 1)
-        XCTAssertEqual(store.syncJournal.entries.first?.operation, .upsert)
-        let payload = try XCTUnwrap(store.syncJournal.entries.first?.payload)
+        let calendarEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem }))
+        XCTAssertEqual(calendarEntry.operation, .upsert)
+        let payload = try XCTUnwrap(calendarEntry.payload)
         let mapped = try JSONDecoder().decode(FamilyItem.self, from: payload)
         XCTAssertEqual(mapped.title, "Middag – uppdaterad")
         XCTAssertEqual(mapped.details, "Hos oss")
@@ -435,7 +438,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
             responsibleMemberID: nil, recurring: false, reminderOffsets: []
         )
         let item = try XCTUnwrap(store.items.first)
-        XCTAssertEqual(store.syncJournal.entries.first?.operation, .upsert)
+        XCTAssertEqual(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem })?.operation, .upsert)
 
         store.saveCalendarItem(
             id: item.id, title: "Läkarbesök", details: "Privat",
@@ -443,9 +446,10 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
             responsibleMemberID: nil, recurring: false, reminderOffsets: []
         )
 
-        XCTAssertEqual(store.syncJournal.pendingCount, 1)
-        XCTAssertEqual(store.syncJournal.entries.first?.operation, .delete)
-        XCTAssertNil(store.syncJournal.entries.first?.payload)
+        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        let protectedCalendarEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem }))
+        XCTAssertEqual(protectedCalendarEntry.operation, .delete)
+        XCTAssertNil(protectedCalendarEntry.payload)
     }
 
     func testFailedCalendarDeletionRestoresItemAndPriorJournalEntry() throws {

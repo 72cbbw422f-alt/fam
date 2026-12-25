@@ -1,0 +1,89 @@
+import XCTest
+@testable import Familjen
+
+final class FamilySyncMutationJournalTests: XCTestCase {
+    private func entry(
+        mutation: UUID = UUID(),
+        record: String = "FamilyMessage-00000000-0000-0000-0000-000000000001",
+        operation: FamilySyncJournalEntry.Operation = .upsert,
+        payload: Data? = Data("{}".utf8)
+    ) -> FamilySyncJournalEntry {
+        FamilySyncJournalEntry(
+            mutationID: mutation,
+            recordType: "FamilyMessage",
+            recordName: record,
+            familyScope: "family-a",
+            operation: operation,
+            payload: payload,
+            enqueuedAt: Date(timeIntervalSince1970: 100)
+        )
+    }
+
+    func testEnqueuePreservesDistinctRecordsInOrder() throws {
+        var journal = FamilySyncMutationJournal()
+        let first = entry()
+        let second = entry(record: "FamilyMessage-00000000-0000-0000-0000-000000000002")
+
+        try journal.enqueue(first)
+        try journal.enqueue(second)
+
+        XCTAssertEqual(journal.entries, [first, second])
+    }
+
+    func testNewPendingMutationCoalescesSameRecord() throws {
+        var journal = FamilySyncMutationJournal()
+        let old = entry()
+        let newest = entry(operation: .upsert, payload: Data("new".utf8))
+
+        try journal.enqueue(old)
+        try journal.enqueue(newest)
+
+        XCTAssertEqual(journal.entries, [newest])
+    }
+
+    func testDeleteCanBeQueuedWithoutPayload() throws {
+        var journal = FamilySyncMutationJournal()
+        let deletion = entry(operation: .delete, payload: nil)
+
+        XCTAssertNoThrow(try journal.enqueue(deletion))
+        XCTAssertEqual(journal.entries.first?.operation, .delete)
+    }
+
+    func testUpsertWithoutPayloadIsRejected() {
+        var journal = FamilySyncMutationJournal()
+        XCTAssertThrowsError(try journal.enqueue(entry(payload: nil)))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
+    func testAcknowledgementRemovesOnlyMatchingMutation() throws {
+        var journal = FamilySyncMutationJournal()
+        let first = entry()
+        let second = entry(record: "FamilyMessage-00000000-0000-0000-0000-000000000002")
+        try journal.enqueue(first)
+        try journal.enqueue(second)
+
+        journal.acknowledge(mutationID: first.mutationID)
+
+        XCTAssertEqual(journal.entries, [second])
+    }
+
+    func testFailureIncrementsAttemptAndBoundsErrorText() throws {
+        var journal = FamilySyncMutationJournal()
+        let pending = entry()
+        try journal.enqueue(pending)
+
+        journal.recordFailure(mutationID: pending.mutationID, message: String(repeating: "x", count: 600))
+
+        XCTAssertEqual(journal.entries.first?.attemptCount, 1)
+        XCTAssertEqual(journal.entries.first?.lastError?.count, 500)
+    }
+
+    func testJournalRoundTripsThroughCodable() throws {
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(entry())
+        let data = try JSONEncoder().encode(journal)
+        let decoded = try JSONDecoder().decode(FamilySyncMutationJournal.self, from: data)
+
+        XCTAssertEqual(decoded, journal)
+    }
+}

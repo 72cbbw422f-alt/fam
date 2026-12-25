@@ -13,7 +13,7 @@ final class FamilySyncMutationJournalTests: XCTestCase {
             mutationID: mutation,
             recordType: "FamilyMessage",
             recordName: record,
-            familyScope: "family-a",
+            familyScope: scope,
             operation: operation,
             payload: payload,
             enqueuedAt: Date(timeIntervalSince1970: 100)

@@ -737,10 +737,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             .map(\.id))
         let itemHasLinkedHealthRecord = !linkedHealthRecordIDs.isEmpty
         let protectedKinds: Set<FamilyItemKind> = [.healthVisit, .dentist, .medication]
+        // A linked health appointment is still private, but a payload-free
+        // tombstone is required to remove any legacy shared calendar copy.
         let shouldEnqueueCalendarDeletion = storedItem.recurrenceFrequency == .none
             && !storedItem.isRecurringYearly
-            && !protectedKinds.contains(storedItem.kind)
-            && !itemHasLinkedHealthRecord
+            && (!protectedKinds.contains(storedItem.kind) || itemHasLinkedHealthRecord)
         items.removeAll { $0.id == storedItem.id }
         skippedOccurrences.removeAll { $0.seriesID == storedItem.id }
         occurrenceOverrides.removeAll { $0.seriesID == storedItem.id }

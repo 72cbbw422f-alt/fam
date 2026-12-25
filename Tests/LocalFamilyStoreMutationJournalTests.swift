@@ -72,14 +72,14 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         store.createFamily(name: "Familjen", ownerName: "Vuxen")
         let fileURL = directory.appendingPathComponent("family.json")
-        let originalMemberIDs = store.members.map(\\.id)
+        let originalMemberIDs = store.members.map(\.id)
 
         try FileManager.default.removeItem(at: fileURL)
         try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
 
         store.addMember(name: "Ska rullas tillbaka")
 
-        XCTAssertEqual(store.members.map(\\.id), originalMemberIDs)
+        XCTAssertEqual(store.members.map(\.id), originalMemberIDs)
         XCTAssertEqual(store.syncJournal.pendingCount, 0)
     }
 

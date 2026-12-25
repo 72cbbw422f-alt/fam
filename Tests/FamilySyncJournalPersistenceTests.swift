@@ -67,14 +67,14 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
             recordName: recordName,
             familyScope: CloudKitRecordIdentity.familyScope(familyID),
             operation: .upsert,
-            payload: Data("{\\"text\\":\\"old\\"}".utf8)
+            payload: Data("old".utf8)
         )
         let newerMutation = FamilySyncJournalEntry(
             recordType: "FamilyMessage",
             recordName: recordName,
             familyScope: CloudKitRecordIdentity.familyScope(familyID),
             operation: .upsert,
-            payload: Data("{\\"text\\":\\"new\\"}".utf8)
+            payload: Data("new".utf8)
         )
 
         try store.enqueueSyncMutation(oldMutation)

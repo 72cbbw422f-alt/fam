@@ -70,6 +70,41 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         }
     }
 
+    func testArchiveRejectsDuplicateMutationIDsAcrossDistinctRecords() throws {
+        let base = makeArchive()
+        let sharedMutationID = UUID()
+        let first = FamilySyncJournalEntry(
+            mutationID: sharedMutationID,
+            recordType: "FamilyMessage",
+            recordName: "FamilyMessage-first",
+            familyScope: CloudKitRecordIdentity.familyScope(base.familyID),
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        let second = FamilySyncJournalEntry(
+            mutationID: sharedMutationID,
+            recordType: "FamilyMessage",
+            recordName: "FamilyMessage-second",
+            familyScope: CloudKitRecordIdentity.familyScope(base.familyID),
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        let encodedEntries = try [first, second].map {
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode($0))
+        }
+        let journalJSON: [String: Any] = ["entries": encodedEntries]
+        let journalData = try JSONSerialization.data(withJSONObject: journalJSON)
+        let duplicateJournal = try JSONDecoder().decode(
+            FamilySyncMutationJournal.self, from: journalData
+        )
+        var tampered = base
+        tampered.syncJournal = duplicateJournal
+
+        XCTAssertThrowsError(try tampered.validate()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .invalidSyncJournal)
+        }
+    }
+
     func testArchivePreservesAndValidatesCollaborationMetadata() throws {
         let base = makeArchive()
         let owner = try XCTUnwrap(base.members.first)

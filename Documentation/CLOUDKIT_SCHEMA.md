@@ -85,3 +85,7 @@ This document is a proposal and implementation boundary, not a claim that the ap
 ### Local outbox scope enforcement
 
 Manual outbox insertion is accepted only while an active family exists and the entry's `familyScope` exactly matches that family's canonical CloudKit scope. Entries without an active family or with a different family scope are rejected before persistence. This prevents a caller from attaching orphaned or cross-family mutations to the current local snapshot.
+
+### Recovery archive and pending outbox
+
+Recovery archives preserve the local sync journal alongside the domain snapshot. Restore rehydrates those pending entries rather than silently dropping them. Archive validation requires every journal entry to have a valid operation/payload shape, a family scope matching the archive family, and a unique record type/name pair. The journal remains an unacknowledged local outbox only; restoring it does not claim that any CloudKit operation was delivered.

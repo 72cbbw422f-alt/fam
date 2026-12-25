@@ -64,6 +64,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard family == nil,
               !cleanFamilyName.isEmpty, cleanFamilyName.count <= 80,
               !cleanOwnerName.isEmpty, cleanOwnerName.count <= 80 else { return }
+        guard syncJournal.entries.isEmpty else {
+            persistenceError = "En väntande synkroniseringsjournal finns utan en aktiv familj. Återställ eller granska journalen innan en ny familj skapas."
+            return
+        }
         let previousFamily = self.family
         let previousMembers = members
         let previousItems = items
@@ -1741,8 +1745,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     /// Persist a prepared outbox entry atomically with the current local snapshot.
-    /// This API is intentionally not called by ordinary mutations until record
-    /// mapping and consent-aware sync eligibility are implemented.
+    /// Only explicitly allow-listed, consent-reviewed repository mutations enqueue
+    /// entries; sensitive and private-only records remain outside the shared journal.
     func enqueueSyncMutation(_ entry: FamilySyncJournalEntry) throws {
         var updated = syncJournal
         try updated.enqueue(entry)

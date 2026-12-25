@@ -342,6 +342,42 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         }
     }
 
+    func testCloudMigrationRejectsMultipleOwnerProfiles() throws {
+        let archive = makeArchive()
+        let owner = try XCTUnwrap(archive.members.first)
+        let secondOwner = FamilyMember(
+            id: UUID(), familyID: archive.familyID, displayName: "Extra ägare",
+            role: .owner, linkedUserID: nil
+        )
+        var counts = archive.audit.recordCounts
+        counts["members"] = 2
+        let audit = FamilyCloudMigrationAudit(
+            schemaVersion: archive.audit.schemaVersion,
+            generatedAt: archive.generatedAt, familyID: archive.familyID,
+            recordCounts: counts, issues: []
+        )
+        let tampered = FamilyLocalMigrationArchive(
+            schemaVersion: archive.schemaVersion, generatedAt: archive.generatedAt,
+            familyID: archive.familyID, audit: audit, family: archive.family,
+            members: [owner, secondOwner], items: archive.items,
+            skippedOccurrences: archive.skippedOccurrences,
+            occurrenceOverrides: archive.occurrenceOverrides,
+            shoppingItems: archive.shoppingItems,
+            favoriteShoppingItemTitles: archive.favoriteShoppingItemTitles,
+            giftIdeas: archive.giftIdeas, christmasGifts: archive.christmasGifts,
+            notifications: archive.notifications, messages: archive.messages,
+            healthRecords: archive.healthRecords,
+            healthPrescriptions: archive.healthPrescriptions,
+            medicationPickups: archive.medicationPickups,
+            healthProfileInformation: archive.healthProfileInformation,
+            healthReminders: archive.healthReminders
+        )
+
+        XCTAssertThrowsError(try tampered.validateForCloudMigration()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .unsafeAudit)
+        }
+    }
+
     func testValidationRejectsDuplicateStableIDsEvenWhenCountsMatch() throws {
         let archive = makeArchive()
         let owner = try XCTUnwrap(archive.members.first)

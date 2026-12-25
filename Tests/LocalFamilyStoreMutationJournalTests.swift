@@ -38,28 +38,39 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.syncJournal.entries.filter { $0.recordType == CloudKitRecordIdentity.RecordType.family }.count, 1)
     }
 
-    func testCreatingFamilyIsBlockedWhenOrphanedJournalExists() throws {
+    func testJournalEnqueueRequiresAnActiveFamilyAndMatchingScope() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        let orphanedEntry = FamilySyncJournalEntry(
+        let entryWithoutFamily = FamilySyncJournalEntry(
             recordType: "FamilyMessage",
             recordName: "FamilyMessage-00000000-0000-0000-0000-000000000001",
             familyScope: "orphaned-family",
             operation: .upsert,
             payload: Data("{}".utf8)
         )
-        try store.enqueueSyncMutation(orphanedEntry)
+        XCTAssertThrowsError(try store.enqueueSyncMutation(entryWithoutFamily))
+        XCTAssertTrue(store.syncJournal.entries.isEmpty)
 
         store.createFamily(name: "Ny familj", ownerName: "Ägare")
-
-        XCTAssertNil(store.family)
-        XCTAssertEqual(store.syncJournal.entries, [orphanedEntry])
-        XCTAssertTrue(store.persistenceError?.contains("väntande synkroniseringsjournal") == true)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let wrongScopeEntry = FamilySyncJournalEntry(
+            recordType: "FamilyMessage",
+            recordName: "FamilyMessage-00000000-0000-0000-0000-000000000002",
+            familyScope: "another-family",
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        XCTAssertThrowsError(try store.enqueueSyncMutation(wrongScopeEntry))
+        XCTAssertTrue(store.syncJournal.entries.allSatisfy {
+            $0.familyScope == CloudKitRecordIdentity.familyScope(familyID)
+        })
 
         let reopened = LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json"))
-        XCTAssertNil(reopened.family)
-        XCTAssertEqual(reopened.syncJournal.entries, [orphanedEntry])
+        XCTAssertEqual(reopened.family?.id, familyID)
+        XCTAssertTrue(reopened.syncJournal.entries.allSatisfy {
+            $0.familyScope == CloudKitRecordIdentity.familyScope(familyID)
+        })
     }
 
     func testAddingMemberAtomicallyCreatesJournalEntry() throws {

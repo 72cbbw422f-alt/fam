@@ -850,7 +850,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         XCTAssertTrue(store.giftIdeas.isEmpty)
         let tombstone = try XCTUnwrap(store.syncJournal.entries.first(where: {
-            $0.recordName == "GiftIdea-\\(idea.id.uuidString.lowercased())"
+            $0.recordName == "GiftIdea-\(idea.id.uuidString.lowercased())"
         }))
         XCTAssertEqual(tombstone.operation, .delete)
         XCTAssertNil(tombstone.payload)

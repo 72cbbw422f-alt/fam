@@ -1376,8 +1376,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.updatedAt = .now
         let existingRecord = healthRecords.first(where: { $0.id == record.id })
         let previousLinkedCalendarID = existingRecord?.calendarItemID
+        let previousLinkedCalendarItem = previousLinkedCalendarID.flatMap { calendarID in
+            items.first(where: { $0.id == calendarID })
+        }
         let previousRecords = healthRecords
         let previousItems = items
+        let previousSkippedOccurrences = skippedOccurrences
+        let previousOccurrenceOverrides = occurrenceOverrides
         if updated.type == .appointment || updated.type == .followUp {
             // Once a record has a linked appointment, its stored link is authoritative.
             // A stale editor copy must not silently detach it or create an orphan event.
@@ -1408,6 +1413,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         } else {
             if let previousLinkedCalendarID {
                 items.removeAll { $0.id == previousLinkedCalendarID }
+                skippedOccurrences.removeAll { $0.seriesID == previousLinkedCalendarID }
+                occurrenceOverrides.removeAll { $0.seriesID == previousLinkedCalendarID }
             }
             updated.calendarItemID = nil
         }
@@ -1416,9 +1423,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         } else {
             healthRecords.append(updated)
         }
-        if !saveToDisk() {
+
+        // Converting an appointment into a private health note must also clear
+        // any legacy shared calendar copy, without ever sharing health data.
+        let journalEntries: [FamilySyncJournalEntry]
+        if let family, let previousLinkedCalendarItem,
+           updated.type != .appointment && updated.type != .followUp {
+            journalEntries = recurrenceDeletionEntries(
+                for: previousLinkedCalendarItem,
+                previousSkipped: previousSkippedOccurrences,
+                previousOverrides: previousOccurrenceOverrides,
+                familyID: family.id
+            )
+        } else {
+            journalEntries = []
+        }
+        let persisted = journalEntries.isEmpty
+            ? saveToDisk()
+            : saveToDisk(enqueue: journalEntries)
+        if !persisted {
             healthRecords = previousRecords
             items = previousItems
+            skippedOccurrences = previousSkippedOccurrences
+            occurrenceOverrides = previousOccurrenceOverrides
         }
     }
 

@@ -81,3 +81,7 @@ Not implemented:
 - Physical-device tests with two separate Apple IDs.
 
 This document is a proposal and implementation boundary, not a claim that the app currently synchronizes.
+
+### Local outbox scope enforcement
+
+Manual outbox insertion is accepted only while an active family exists and the entry's `familyScope` exactly matches that family's canonical CloudKit scope. Entries without an active family or with a different family scope are rejected before persistence. This prevents a caller from attaching orphaned or cross-family mutations to the current local snapshot.

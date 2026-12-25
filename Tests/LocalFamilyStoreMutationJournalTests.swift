@@ -220,6 +220,122 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertTrue(store.syncJournal.entries.allSatisfy { $0.recordType == CloudKitRecordIdentity.RecordType.family })
     }
 
+    func testDeletingHealthRecordTombstonesOnlyLegacyCalendarRepresentation() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Privat vårdbesök", startsAt: start
+        )
+        store.saveHealthRecord(record)
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        let journalBeforeDelete = store.syncJournal
+
+        store.deleteHealthRecord(record.id)
+
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertFalse(store.items.contains { $0.id == calendarID })
+        XCTAssertNotEqual(store.syncJournal, journalBeforeDelete)
+        let tombstone = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(tombstone.operation, .delete)
+        XCTAssertNil(tombstone.payload)
+        XCTAssertFalse(store.syncJournal.entries.contains {
+            $0.recordType == "HealthRecord"
+                || $0.recordName.contains(record.id.uuidString.lowercased())
+        })
+    }
+
+    func testDeletingHealthRecordTombstonesLegacyRecurringCalendarExceptions() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 1, day: 4, hour: 10, minute: 0
+        )))
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Privat återkommande vårdbesök", startsAt: start
+        )
+        store.saveHealthRecord(record)
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        store.saveCalendarItem(
+            id: calendarID, title: "Privat återkommande vårdbesök", details: nil,
+            startsAt: start, kind: .healthVisit, memberIDs: [member.id],
+            isForEveryone: false, responsibleMemberID: nil, recurring: false,
+            reminderOffsets: [], recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first(where: { $0.id == calendarID }))
+        store.skipOccurrence(of: series)
+        let skipped = try XCTUnwrap(store.skippedOccurrences.first)
+        let nextDate = try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: start))
+        var overrideItem = series
+        overrideItem.title = "Flyttat privat vårdbesök"
+        overrideItem.startsAt = nextDate.addingTimeInterval(3_600)
+        overrideItem.recurrenceFrequency = .none
+        overrideItem.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: calendarID, occurrenceDate: nextDate, item: overrideItem
+        )
+        let override = try XCTUnwrap(store.occurrenceOverrides.first)
+
+        store.deleteHealthRecord(record.id)
+
+        let entries = store.syncJournal.entries
+        XCTAssertTrue(entries.contains {
+            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+                && $0.operation == .delete && $0.payload == nil
+        })
+        XCTAssertTrue(entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
+                && $0.operation == .delete && $0.payload == nil
+                && $0.recordName.contains(skipped.occurrenceDate.formatted(.iso8601))
+        })
+        XCTAssertTrue(entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride
+                && $0.operation == .delete && $0.payload == nil
+                && $0.recordName.contains(override.occurrenceDate.formatted(.iso8601))
+        })
+        XCTAssertFalse(entries.contains {
+            $0.recordName.contains(record.id.uuidString.lowercased())
+        })
+    }
+
+    func testFailedHealthRecordDeletionRestoresCalendarAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveHealthRecord(record)
+        let previousRecords = store.healthRecords
+        let previousItems = store.items
+        let previousJournal = store.syncJournal
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.deleteHealthRecord(record.id)
+
+        XCTAssertEqual(store.healthRecords, previousRecords)
+        XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testRecurringSeriesAndSkippedOccurrenceAreJournaledAtomically() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

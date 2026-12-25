@@ -14,7 +14,7 @@ final class FamilySyncConflictPolicyTests: XCTestCase {
             recordType: type,
             recordName: record,
             familyScope: family,
-            modifiedAt: Date(timeIntervalSince1970: seconds),
+            serverModifiedAt: Date(timeIntervalSince1970: seconds),
             mutationID: UUID(uuidString: mutation)!,
             operation: operation
         )

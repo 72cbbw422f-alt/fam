@@ -187,4 +187,55 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertTrue(store.syncJournal.entries.isEmpty)
     }
 
+    func testEditingCalendarItemCoalescesPendingUpsert() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Middag", details: nil, startsAt: start,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let item = try XCTUnwrap(store.items.first)
+
+        store.saveCalendarItem(
+            id: item.id, title: "Middag – uppdaterad", details: "Hos oss",
+            startsAt: start.addingTimeInterval(3600),
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        XCTAssertEqual(store.syncJournal.pendingCount, 1)
+        XCTAssertEqual(store.syncJournal.entries.first?.operation, .upsert)
+        let payload = try XCTUnwrap(store.syncJournal.entries.first?.payload)
+        let mapped = try JSONDecoder().decode(FamilyItem.self, from: payload)
+        XCTAssertEqual(mapped.title, "Middag – uppdaterad")
+        XCTAssertEqual(mapped.details, "Hos oss")
+    }
+
+    func testChangingSharedCalendarItemToHealthKindReplacesUpsertWithTombstone() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Bokning", details: nil, startsAt: start,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let item = try XCTUnwrap(store.items.first)
+        XCTAssertEqual(store.syncJournal.entries.first?.operation, .upsert)
+
+        store.saveCalendarItem(
+            id: item.id, title: "Läkarbesök", details: "Privat",
+            startsAt: start, kind: .healthVisit, memberIDs: [], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        XCTAssertEqual(store.syncJournal.pendingCount, 1)
+        XCTAssertEqual(store.syncJournal.entries.first?.operation, .delete)
+        XCTAssertNil(store.syncJournal.entries.first?.payload)
+    }
+
 }

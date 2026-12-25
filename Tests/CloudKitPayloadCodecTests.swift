@@ -8,7 +8,7 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         let isComplete: Bool
     }
 
-    func testPayloadRoundTripsWithFamilyScope() throws {
+    func testPayloadRoundTripsWithFamilyScopeAndEntityType() throws {
         let familyID = UUID()
         let key = CloudKitRecordIdentity.identity(
             type: CloudKitRecordIdentity.RecordType.message,
@@ -21,11 +21,39 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         let decoded = try CloudKitPayloadCodec.decode(
             SamplePayload.self,
             from: record,
-            expectedFamilyScope: CloudKitRecordIdentity.familyScope(familyID)
+            expectedFamilyScope: CloudKitRecordIdentity.familyScope(familyID),
+            expectedEntityType: CloudKitRecordIdentity.RecordType.message
         )
 
         XCTAssertEqual(decoded, original)
         XCTAssertEqual(record.recordID.recordName, key.recordName)
+        XCTAssertEqual(
+            record[CloudKitPayloadCodec.entityTypeField] as? String,
+            CloudKitRecordIdentity.RecordType.message
+        )
+    }
+
+    func testDecodeRejectsDifferentEntityType() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Fel typ", isComplete: false),
+            identity: key
+        )
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: key.familyScope,
+                expectedEntityType: CloudKitRecordIdentity.RecordType.calendarItem
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .entityTypeMismatch)
+        }
     }
 
     func testDecodeRejectsDifferentFamilyScope() throws {

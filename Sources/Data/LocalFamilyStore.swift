@@ -26,6 +26,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     @Published private(set) var healthAccessGrants: [FamilyHealthAccessGrant] = []
     @Published private(set) var persistenceError: String?
 
+    /// Outbox is stored in the same atomic JSON snapshot as family data.
+    private(set) var syncJournal = FamilySyncMutationJournal()
+
     private let persistenceFailureMessage = "Ändringen kunde inte sparas. Den kan försvinna om appen stängs."
 
     var changePublisher: AnyPublisher<Void, Never> {
@@ -1219,7 +1222,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             healthReminders: healthReminders,
             invitations: invitations,
             adultMembershipLinks: adultMembershipLinks,
-            healthAccessGrants: healthAccessGrants
+            healthAccessGrants: healthAccessGrants,
+            syncJournal: syncJournal
         )
         apply(archive)
         persistenceBlockedByCorruption = false
@@ -1250,6 +1254,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         invitations = archive.invitations ?? []
         adultMembershipLinks = archive.adultMembershipLinks ?? []
         healthAccessGrants = archive.healthAccessGrants ?? []
+        // Recovery archives predate cloud operations; never replay stale outbox work.
+        syncJournal = FamilySyncMutationJournal()
     }
 
     private func apply(_ snapshot: Snapshot) {
@@ -1272,6 +1278,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         invitations = snapshot.invitations ?? []
         adultMembershipLinks = snapshot.adultMembershipLinks ?? []
         healthAccessGrants = snapshot.healthAccessGrants ?? []
+        syncJournal = snapshot.syncJournal ?? FamilySyncMutationJournal()
     }
 
     private struct Snapshot: Codable {
@@ -1294,6 +1301,46 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         var invitations: [FamilyInvitation]? = nil
         var adultMembershipLinks: [AdultMembershipLink]? = nil
         var healthAccessGrants: [FamilyHealthAccessGrant]? = nil
+        var syncJournal: FamilySyncMutationJournal? = nil
+    }
+
+    /// Persist a prepared outbox entry atomically with the current local snapshot.
+    /// This API is intentionally not called by ordinary mutations until record
+    /// mapping and consent-aware sync eligibility are implemented.
+    func enqueueSyncMutation(_ entry: FamilySyncJournalEntry) throws {
+        var updated = syncJournal
+        try updated.enqueue(entry)
+        let previous = syncJournal
+        syncJournal = updated
+        guard saveToDisk() else {
+            syncJournal = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    /// Remove an outbox entry only after the remote operation is acknowledged.
+    func acknowledgeSyncMutation(_ mutationID: UUID) throws {
+        var updated = syncJournal
+        updated.acknowledge(mutationID: mutationID)
+        guard updated != syncJournal else { return }
+        let previous = syncJournal
+        syncJournal = updated
+        guard saveToDisk() else {
+            syncJournal = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
+    }
+
+    func recordSyncMutationFailure(_ mutationID: UUID, message: String) throws {
+        var updated = syncJournal
+        updated.recordFailure(mutationID: mutationID, message: message)
+        guard updated != syncJournal else { return }
+        let previous = syncJournal
+        syncJournal = updated
+        guard saveToDisk() else {
+            syncJournal = previous
+            throw FamilyRepositoryRecoveryError.writeFailed
+        }
     }
 
     private func loadFromDisk() {
@@ -1316,6 +1363,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             invitations = snapshot.invitations ?? []
             adultMembershipLinks = snapshot.adultMembershipLinks ?? []
             healthAccessGrants = snapshot.healthAccessGrants ?? []
+            syncJournal = snapshot.syncJournal ?? FamilySyncMutationJournal()
             shoppingItems = snapshot.shoppingItems
             favoriteShoppingItemTitles = snapshot.favoriteShoppingItemTitles ?? []
             notifications = snapshot.notifications
@@ -1357,7 +1405,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                 healthReminders: healthReminders,
                                 invitations: invitations,
                                 adultMembershipLinks: adultMembershipLinks,
-                                healthAccessGrants: healthAccessGrants)
+                                healthAccessGrants: healthAccessGrants,
+                                syncJournal: syncJournal)
         do {
             let data = try JSONEncoder().encode(snapshot)
             try data.write(to: fileURL, options: .atomic)

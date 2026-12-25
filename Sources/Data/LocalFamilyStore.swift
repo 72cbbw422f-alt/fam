@@ -327,9 +327,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let affectedShareableCalendarIDs = Set(items.filter { item in
             item.memberIDs.contains(id) || item.responsibleMemberID == id
         }.filter { item in
-            item.recurrenceFrequency == .none
-                && !item.isRecurringYearly
-                && ![FamilyItemKind.healthVisit, .dentist, .medication].contains(item.kind)
+            ![FamilyItemKind.healthVisit, .dentist, .medication].contains(item.kind)
                 && !linkedHealthCalendarIDs.contains(item.id)
                 && !healthRecords.contains(where: { $0.calendarItemID == item.id })
         }.map(\.id))
@@ -371,15 +369,39 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 id: id,
                 familyID: family.id
             ))
-            for item in items where affectedShareableCalendarIDs.contains(item.id) {
-                if let entry = try? FamilySyncRecordMapper.calendarItem(item, familyID: family.id) {
-                    journalEntries.append(entry)
+            do {
+                for item in items where affectedShareableCalendarIDs.contains(item.id) {
+                    if item.recurrenceFrequency != .none || item.isRecurringYearly {
+                        journalEntries.append(contentsOf: try recurrenceJournalEntries(
+                            for: item,
+                            previousSkipped: previousSkippedOccurrences,
+                            previousOverrides: previousOccurrenceOverrides,
+                            familyID: family.id
+                        ))
+                    } else {
+                        journalEntries.append(try FamilySyncRecordMapper.calendarItem(item, familyID: family.id))
+                    }
                 }
-            }
-            for gift in christmasGifts where updatedChristmasGiftIDs.contains(gift.id) {
-                if let entry = try? FamilySyncRecordMapper.christmasGift(gift, familyID: family.id) {
-                    journalEntries.append(entry)
+                for gift in christmasGifts where updatedChristmasGiftIDs.contains(gift.id) {
+                    journalEntries.append(try FamilySyncRecordMapper.christmasGift(gift, familyID: family.id))
                 }
+            } catch {
+                members = previousMembers
+                items = previousItems
+                skippedOccurrences = previousSkippedOccurrences
+                occurrenceOverrides = previousOccurrenceOverrides
+                giftIdeas = previousGiftIdeas
+                christmasGifts = previousChristmasGifts
+                healthRecords = previousHealthRecords
+                healthPrescriptions = previousPrescriptions
+                medicationPickups = previousPickups
+                healthProfileInformation = previousProfileInformation
+                healthReminders = previousHealthReminders
+                invitations = previousInvitations
+                adultMembershipLinks = previousMembershipLinks
+                healthAccessGrants = previousHealthAccessGrants
+                persistenceError = "Medlemmens kalenderkopplingar kunde inte förberedas för säker synk. Ändringen sparades inte."
+                return
             }
         }
 

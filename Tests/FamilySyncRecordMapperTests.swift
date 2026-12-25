@@ -130,7 +130,7 @@ final class FamilySyncRecordMapperTests: XCTestCase {
         )
 
         XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.occurrenceException)
-        XCTAssertTrue(entry.recordName.hasPrefix("OccurrenceException-\\(series.id.uuidString.lowercased())-"))
+        XCTAssertTrue(entry.recordName.hasPrefix("OccurrenceException-\(series.id.uuidString.lowercased())-"))
         XCTAssertEqual(entry.familyScope, familyID.uuidString.lowercased())
         XCTAssertEqual(entry.operation, .upsert)
         XCTAssertNotNil(entry.payload)

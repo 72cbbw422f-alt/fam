@@ -47,8 +47,11 @@ enum FamilySyncRecordMapper {
         guard ![FamilyItemKind.healthVisit, .dentist, .medication].contains(value.kind) else {
             throw MappingError.healthRelatedCalendarItemNotShareable
         }
-        guard value.recurrenceFrequency == .none, !value.isRecurringYearly else {
-            throw MappingError.recurrenceRequiresExceptionMapping
+        if value.recurrenceFrequency != .none || value.isRecurringYearly {
+            guard let identifier = value.recurrenceTimeZoneIdentifier,
+                  TimeZone(identifier: identifier) != nil else {
+                throw MappingError.invalidOccurrenceException
+            }
         }
         return try makeEntry(value, recordType: CloudKitRecordIdentity.RecordType.calendarItem,
                              id: value.id, familyID: familyID)

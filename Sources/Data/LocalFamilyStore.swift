@@ -495,7 +495,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                     skippedOccurrences = previousSkippedOccurrences
                     occurrenceOverrides = previousOccurrenceOverrides
                     giftIdeas = previousGiftIdeas
-                    persistenceError = "Aktivitetens tidszon saknas eller är ogiltig. Ändra inte seriens datum eller upprepning förrän tidszonen har återställts."
+                    persistenceError = "Aktivitetens sparade tidszon saknas eller är ogiltig. Tidszonen måste återställas innan seriens datum eller upprepning kan ändras."
                     return
                 }
                 var occurrenceCalendar = Calendar(identifier: .gregorian)
@@ -685,7 +685,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
 
         guard let recurrenceTimeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") else {
-            persistenceError = "Aktivitetens tidszon saknas eller är ogiltig. Öppna och spara om serien innan du ändrar enskilda tillfällen."
+            persistenceError = "Aktivitetens sparade tidszon saknas eller är ogiltig. Tidszonen måste återställas innan enskilda tillfällen kan ändras."
             return
         }
         var occurrenceCalendar = Calendar(identifier: .gregorian)
@@ -802,7 +802,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
 
         guard let recurrenceTimeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") else {
-            persistenceError = "Aktivitetens tidszon saknas eller är ogiltig. Öppna och spara om serien innan du ändrar enskilda tillfällen."
+            persistenceError = "Aktivitetens sparade tidszon saknas eller är ogiltig. Tidszonen måste återställas innan enskilda tillfällen kan ändras."
             return
         }
         var occurrenceCalendar = Calendar(identifier: .gregorian)

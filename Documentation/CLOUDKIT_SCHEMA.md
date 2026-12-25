@@ -41,7 +41,10 @@ Do not use a replacement date as the identity of a moved recurring occurrence. I
 ## Conflict and migration rules
 
 - Do not overwrite a newer remote payload with a stale local copy.
-- Compare record type, record name and family scope before comparing versions. A mismatch is rejected rather than merged.\n- A strictly newer timestamp may be accepted; a strictly older incoming version is ignored.\n- Repeated mutation IDs are treated as already applied (idempotency).\n- Equal timestamps from distinct mutations are surfaced as a concurrent conflict. This includes delete-versus-update; neither side silently wins. The repository must present or apply a deliberate reconciliation policy.
+- Compare record type, record name and family scope before comparing versions. A mismatch is rejected rather than merged.
+- A strictly newer timestamp may be accepted; a strictly older incoming version is ignored.
+- Repeated mutation IDs are treated as already applied (idempotency).
+- Equal timestamps from distinct mutations are surfaced as a concurrent conflict. This includes delete-versus-update; neither side silently wins. The repository must present or apply a deliberate reconciliation policy.
 - Unknown schema versions must be rejected and surfaced for migration; never decode them as the current version.
 - Keep a recoverable local archive before enabling first sync or changing the active provider.
 - The local provider remains the fallback until CloudKit fetch, save, delete, offline replay and two-device conflict handling are implemented and verified.
@@ -56,7 +59,8 @@ Implemented:
 - Stable logical record identity helpers.
 - Version 1 Codable payload envelope.
 - Family-scope and optional logical-entity validation, including a check that the record-name prefix agrees with the stored entity type.
-- Unit tests authored for round-trip, family-scope rejection, entity-type rejection, record-name/entity-type inconsistency, missing update timestamp, non-canonical UUID identity and unknown-version rejection.\n- CloudKit-neutral conflict comparison policy and tests for timestamp ordering, idempotency, concurrent edits, delete-versus-update and identity/scope rejection.
+- Unit tests authored for round-trip, family-scope rejection, entity-type rejection, record-name/entity-type inconsistency, missing update timestamp, non-canonical UUID identity and unknown-version rejection.
+- CloudKit-neutral conflict comparison policy and tests for timestamp ordering, idempotency, concurrent edits, delete-versus-update and identity/scope rejection.
 
 Not implemented:
 - CloudKit container configuration and entitlements.

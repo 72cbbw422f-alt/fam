@@ -1340,4 +1340,46 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(reopened.syncJournal, initialJournal)
     }
 
+
+    func testFailedHealthOnlyWritesRestoreRecordsRemindersAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let family = try XCTUnwrap(store.family)
+        let member = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let fileURL = directory.appendingPathComponent("family.json")
+        let originalJournal = store.syncJournal
+
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        let prescription = HealthPrescription(
+            familyID: family.id,
+            memberID: member.id,
+            medicationName: "Privat recept",
+            renewalDueAt: .now.addingTimeInterval(86_400),
+            renewalStatus: .due
+        )
+        store.saveHealthPrescription(prescription)
+
+        XCTAssertTrue(store.healthPrescriptions.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertEqual(store.syncJournal, originalJournal)
+        XCTAssertNotNil(store.persistenceError)
+
+        let pickup = MedicationPickup(
+            familyID: family.id,
+            memberID: member.id,
+            medicationName: "Privat hämtning",
+            dueAt: .now.addingTimeInterval(172_800),
+            status: .planned
+        )
+        store.saveMedicationPickup(pickup)
+
+        XCTAssertTrue(store.medicationPickups.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertEqual(store.syncJournal, originalJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

@@ -13,60 +13,70 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
+        let firstStore = LocalFamilyStore(fileURL: url)
+        firstStore.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let familyID = try XCTUnwrap(firstStore.family?.id)
         let entry = FamilySyncJournalEntry(
             recordType: "FamilyMessage",
             recordName: "FamilyMessage-00000000-0000-0000-0000-000000000001",
-            familyScope: "family-a",
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
             operation: .upsert,
             payload: Data("{\"text\":\"hello\"}".utf8)
         )
 
-        let firstStore = LocalFamilyStore(fileURL: url)
         try firstStore.enqueueSyncMutation(entry)
-        XCTAssertEqual(firstStore.syncJournal.entries, [entry])
+        XCTAssertTrue(firstStore.syncJournal.entries.contains(entry))
 
         let reopenedStore = LocalFamilyStore(fileURL: url)
-        XCTAssertEqual(reopenedStore.syncJournal.entries, [entry])
+        XCTAssertEqual(reopenedStore.syncJournal.entries, firstStore.syncJournal.entries)
     }
 
     func testAcknowledgementIsPersisted() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
+        let store = LocalFamilyStore(fileURL: url)
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let familyID = try XCTUnwrap(store.family?.id)
         let entry = FamilySyncJournalEntry(
             recordType: "FamilyMessage",
             recordName: "FamilyMessage-00000000-0000-0000-0000-000000000002",
-            familyScope: "family-a",
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
             operation: .upsert,
             payload: Data("{}".utf8)
         )
 
-        let store = LocalFamilyStore(fileURL: url)
         try store.enqueueSyncMutation(entry)
         try store.acknowledgeSyncMutation(entry.mutationID)
 
         let reopenedStore = LocalFamilyStore(fileURL: url)
-        XCTAssertEqual(reopenedStore.syncJournal.pendingCount, 0)
+        XCTAssertFalse(reopenedStore.syncJournal.entries.contains { $0.recordName == entry.recordName })
+        XCTAssertEqual(reopenedStore.syncJournal.entries, store.syncJournal.entries)
     }
 
     func testFailureMetadataIsPersisted() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
+        let store = LocalFamilyStore(fileURL: url)
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let familyID = try XCTUnwrap(store.family?.id)
         let entry = FamilySyncJournalEntry(
             recordType: "FamilyMessage",
             recordName: "FamilyMessage-00000000-0000-0000-0000-000000000003",
-            familyScope: "family-a",
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
             operation: .upsert,
             payload: Data("{}".utf8)
         )
 
-        let store = LocalFamilyStore(fileURL: url)
         try store.enqueueSyncMutation(entry)
         try store.recordSyncMutationFailure(entry.mutationID, message: "Temporary network failure")
 
         let reopenedStore = LocalFamilyStore(fileURL: url)
-        XCTAssertEqual(reopenedStore.syncJournal.entries.first?.attemptCount, 1)
-        XCTAssertEqual(reopenedStore.syncJournal.entries.first?.lastError, "Temporary network failure")
+        let restoredEntry = try XCTUnwrap(reopenedStore.syncJournal.entries.first {
+            $0.recordName == entry.recordName
+        })
+        XCTAssertEqual(restoredEntry.attemptCount, 1)
+        XCTAssertEqual(restoredEntry.lastError, "Temporary network failure")
     }
 }

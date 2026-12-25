@@ -102,6 +102,29 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         }
     }
 
+    func testDecodeRejectsMissingUpdateTimestamp() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Saknar tid", isComplete: false),
+            identity: key
+        )
+        record[CloudKitPayloadCodec.updatedAtField] = nil
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: key.familyScope
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .missingUpdatedAt)
+        }
+    }
+
     func testDecodeRejectsUnknownSchemaVersion() throws {
         let key = CloudKitRecordIdentity.identity(
             type: CloudKitRecordIdentity.RecordType.message,

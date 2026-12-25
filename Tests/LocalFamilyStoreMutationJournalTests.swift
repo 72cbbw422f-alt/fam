@@ -98,7 +98,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         let item = try XCTUnwrap(store.items.first)
         let entry = try XCTUnwrap(store.syncJournal.entries.first)
         XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.calendarItem)
-        XCTAssertEqual(entry.recordName, "CalendarItem-\\(item.id.uuidString.lowercased())")
+        XCTAssertEqual(entry.recordName, "CalendarItem-\(item.id.uuidString.lowercased())")
         XCTAssertEqual(entry.operation, .upsert)
     }
 
@@ -163,7 +163,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.syncJournal.entries.first?.operation, .delete)
         XCTAssertNil(store.syncJournal.entries.first?.payload)
         XCTAssertEqual(store.syncJournal.entries.first?.recordName,
-                       "CalendarItem-\\(item.id.uuidString.lowercased())")
+                       "CalendarItem-\(item.id.uuidString.lowercased())")
     }
 
     func testFailedCalendarSnapshotWriteRestoresItemAndJournal() throws {

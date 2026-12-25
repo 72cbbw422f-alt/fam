@@ -1,0 +1,93 @@
+import Foundation
+
+/// A durable, CloudKit-neutral outbox entry. Payloads are opaque encoded
+/// domain records; health collections must never be added to this journal.
+struct FamilySyncJournalEntry: Codable, Equatable, Identifiable {
+    enum Operation: String, Codable {
+        case upsert
+        case delete
+    }
+
+    let mutationID: UUID
+    let recordType: String
+    let recordName: String
+    let familyScope: String
+    let operation: Operation
+    let payload: Data?
+    let enqueuedAt: Date
+    var attemptCount: Int
+    var lastError: String?
+
+    var id: UUID { mutationID }
+
+    init(
+        mutationID: UUID = UUID(),
+        recordType: String,
+        recordName: String,
+        familyScope: String,
+        operation: Operation,
+        payload: Data? = nil,
+        enqueuedAt: Date = .now,
+        attemptCount: Int = 0,
+        lastError: String? = nil
+    ) {
+        self.mutationID = mutationID
+        self.recordType = recordType
+        self.recordName = recordName
+        self.familyScope = familyScope
+        self.operation = operation
+        self.payload = payload
+        self.enqueuedAt = enqueuedAt
+        self.attemptCount = max(0, attemptCount)
+        self.lastError = lastError
+    }
+
+    var hasValidIdentity: Bool {
+        !recordType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !recordName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !familyScope.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (operation == .delete || payload != nil)
+    }
+}
+
+/// Ordered local outbox value. It is intentionally not connected to network
+/// transport yet: enqueue/acknowledgement must be persisted atomically with
+/// the local family snapshot before any CloudKit worker can consume it.
+struct FamilySyncMutationJournal: Codable, Equatable {
+    private(set) var entries: [FamilySyncJournalEntry] = []
+
+    var pendingCount: Int { entries.count }
+
+    mutating func enqueue(_ entry: FamilySyncJournalEntry) throws {
+        guard entry.hasValidIdentity else {
+            throw JournalError.invalidEntry
+        }
+
+        // Coalesce unsent changes for one record. A delete supersedes an
+        // upsert and a later upsert supersedes an unsent delete.
+        if let index = entries.firstIndex(where: {
+            $0.recordType == entry.recordType
+                && $0.recordName == entry.recordName
+                && $0.familyScope == entry.familyScope
+        }) {
+            entries[index] = entry
+        } else {
+            entries.append(entry)
+        }
+    }
+
+    mutating func acknowledge(mutationID: UUID) {
+        entries.removeAll { $0.mutationID == mutationID }
+    }
+
+    mutating func recordFailure(mutationID: UUID, message: String) {
+        guard let index = entries.firstIndex(where: { $0.mutationID == mutationID }) else { return }
+        entries[index].attemptCount += 1
+        let cleanMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        entries[index].lastError = cleanMessage.isEmpty ? nil : String(cleanMessage.prefix(500))
+    }
+
+    enum JournalError: Error, Equatable {
+        case invalidEntry
+    }
+}

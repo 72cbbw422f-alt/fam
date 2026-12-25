@@ -682,7 +682,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             var journalEntries: [FamilySyncJournalEntry] = []
             if storedItem.recurrenceFrequency != .none || storedItem.isRecurringYearly {
                 journalEntries.append(contentsOf: recurrenceDeletionEntries(
-                    for: storedItem, familyID: family.id
+                    for: storedItem,
+                    previousSkipped: previousSkippedOccurrences,
+                    previousOverrides: previousOccurrenceOverrides,
+                    familyID: family.id
                 ))
             } else if shouldEnqueueCalendarDeletion {
                 journalEntries.append(FamilySyncRecordMapper.deletion(
@@ -778,6 +781,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     private func recurrenceDeletionEntries(
         for series: FamilyItem,
+        previousSkipped: [FamilyOccurrenceException],
+        previousOverrides: [FamilyOccurrenceOverride],
         familyID: UUID
     ) -> [FamilySyncJournalEntry] {
         var entries = [FamilySyncRecordMapper.deletion(
@@ -787,7 +792,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         )]
         guard let timeZone = series.recurrenceTimeZoneIdentifier,
               TimeZone(identifier: timeZone) != nil else { return entries }
-        for value in skippedOccurrences where value.seriesID == series.id {
+        for value in previousSkipped where value.seriesID == series.id {
             if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
                 seriesID: series.id, occurrenceDate: value.occurrenceDate,
                 timeZoneIdentifier: timeZone,
@@ -795,7 +800,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 familyID: familyID
             ) { entries.append(tombstone) }
         }
-        for value in occurrenceOverrides where value.seriesID == series.id {
+        for value in previousOverrides where value.seriesID == series.id {
             if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
                 seriesID: series.id, occurrenceDate: value.occurrenceDate,
                 timeZoneIdentifier: timeZone,

@@ -541,6 +541,7 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         try recoveringStore.restoreFromArchive(at: archiveURL)
 
         XCTAssertFalse(recoveringStore.recoveryRequired)
+        XCTAssertNil(recoveringStore.persistenceError)
         XCTAssertEqual(recoveringStore.syncJournal.entries, expectedEntries)
 
         let reopenedStore = LocalFamilyStore(fileURL: damagedStoreURL)

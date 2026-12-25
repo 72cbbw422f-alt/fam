@@ -63,6 +63,12 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             throw JournalError.invalidEntry
         }
 
+        // Mutation IDs are acknowledgement keys and must identify exactly one
+        // journal entry. Reusing one could acknowledge unrelated pending records.
+        guard !entries.contains(where: { $0.mutationID == entry.mutationID }) else {
+            throw JournalError.duplicateMutationID
+        }
+
         // Coalesce unsent changes for one record. A delete supersedes an
         // upsert and a later upsert supersedes an unsent delete.
         if let index = entries.firstIndex(where: {
@@ -93,5 +99,6 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         case familyUnavailable
         case familyScopeMismatch
         case recordIdentityScopeConflict
+        case duplicateMutationID
     }
 }

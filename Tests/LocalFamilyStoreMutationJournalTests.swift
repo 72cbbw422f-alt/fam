@@ -67,4 +67,20 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(reopened.shoppingItems.map(\.title), ["Bröd"])
         XCTAssertEqual(reopened.syncJournal.entries, [originalEntry])
     }
+    func testFailedAtomicEnqueueRollsBackDomainAndJournalTogether() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let fileURL = directory.appendingPathComponent("family.json")
+        let originalMemberIDs = store.members.map(\\.id)
+
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.addMember(name: "Ska rullas tillbaka")
+
+        XCTAssertEqual(store.members.map(\\.id), originalMemberIDs)
+        XCTAssertEqual(store.syncJournal.pendingCount, 0)
+    }
+
 }

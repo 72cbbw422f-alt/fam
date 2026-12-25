@@ -6,7 +6,8 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         mutation: UUID = UUID(),
         record: String = "FamilyMessage-00000000-0000-0000-0000-000000000001",
         operation: FamilySyncJournalEntry.Operation = .upsert,
-        payload: Data? = Data("{}".utf8)
+        payload: Data? = Data("{}".utf8),
+        scope: String = "family-a"
     ) -> FamilySyncJournalEntry {
         FamilySyncJournalEntry(
             mutationID: mutation,
@@ -86,4 +87,25 @@ final class FamilySyncMutationJournalTests: XCTestCase {
 
         XCTAssertEqual(decoded, journal)
     }
+    func testDeleteWithPayloadIsRejected() {
+        var journal = FamilySyncMutationJournal()
+        let invalidDelete = entry(operation: .delete, payload: Data("unexpected".utf8))
+
+        XCTAssertThrowsError(try journal.enqueue(invalidDelete))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
+    func testSameRecordIdentityCannotCrossFamilyScopes() throws {
+        var journal = FamilySyncMutationJournal()
+        let first = entry()
+        let conflicting = entry(scope: "family-b")
+
+        try journal.enqueue(first)
+
+        XCTAssertThrowsError(try journal.enqueue(conflicting)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .recordIdentityScopeConflict)
+        }
+        XCTAssertEqual(journal.entries, [first])
+    }
+
 }

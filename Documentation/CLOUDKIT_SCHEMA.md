@@ -55,8 +55,8 @@ Health records, prescriptions, medication pickups and other sensitive health inf
 Implemented:
 - Stable logical record identity helpers.
 - Version 1 Codable payload envelope.
-- Family-scope and optional logical-entity validation.
-- Unit tests authored for round-trip, family-scope rejection, entity-type rejection and unknown-version rejection.
+- Family-scope and optional logical-entity validation, including a check that the record-name prefix agrees with the stored entity type.
+- Unit tests authored for round-trip, family-scope rejection, entity-type rejection, record-name/entity-type inconsistency and unknown-version rejection.
 
 Not implemented:
 - CloudKit container configuration and entitlements.

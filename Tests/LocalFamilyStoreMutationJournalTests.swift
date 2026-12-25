@@ -154,6 +154,26 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
 
 
+
+    func testHealthRelatedRecurringCalendarItemNeverEnqueuesPayload() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+
+        store.saveCalendarItem(
+            id: nil, title: "Vårdbesök", details: "Privat information",
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .healthVisit, memberIDs: [], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        XCTAssertEqual(store.items.count, 1)
+        XCTAssertFalse(store.syncJournal.entries.contains {
+            $0.operation == .upsert && $0.payload != nil
+        })
+    }
+
     func testFailedOccurrenceJournalWriteRollsBackSkipAndJournalTogether() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

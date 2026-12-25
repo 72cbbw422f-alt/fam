@@ -590,6 +590,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousHealthRecords = healthRecords
         let previousHealthReminders = healthReminders
         let previousGiftIdeas = giftIdeas
+        let removedGiftIdeas = storedItem.kind == .birthday
+            ? giftIdeas.filter { $0.birthdayItemID == storedItem.id }
+            : []
         let linkedHealthRecordIDs = Set(healthRecords
             .filter { $0.calendarItemID == item.id }
             .map(\.id))
@@ -617,13 +620,23 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             $0.targetType == .record && $0.targetID.map { linkedHealthRecordIDs.contains($0) } == true
         }
         let persisted: Bool
-        if shouldEnqueueCalendarDeletion, let family {
-            let tombstone = FamilySyncRecordMapper.deletion(
-                recordType: CloudKitRecordIdentity.RecordType.calendarItem,
-                id: storedItem.id,
-                familyID: family.id
-            )
-            persisted = saveToDisk(enqueue: tombstone)
+        if let family {
+            var journalEntries: [FamilySyncJournalEntry] = []
+            if shouldEnqueueCalendarDeletion {
+                journalEntries.append(FamilySyncRecordMapper.deletion(
+                    recordType: CloudKitRecordIdentity.RecordType.calendarItem,
+                    id: storedItem.id,
+                    familyID: family.id
+                ))
+            }
+            journalEntries.append(contentsOf: removedGiftIdeas.map {
+                FamilySyncRecordMapper.deletion(
+                    recordType: CloudKitRecordIdentity.RecordType.giftIdea,
+                    id: $0.id,
+                    familyID: family.id
+                )
+            })
+            persisted = journalEntries.isEmpty ? saveToDisk() : saveToDisk(enqueue: journalEntries)
         } else {
             persisted = saveToDisk()
         }

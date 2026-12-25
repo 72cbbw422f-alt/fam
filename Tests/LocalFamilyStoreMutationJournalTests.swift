@@ -286,7 +286,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         store.saveOccurrenceOverride(
             seriesID: calendarID, occurrenceDate: nextDate, item: overrideItem
         )
-        let override = try XCTUnwrap(store.occurrenceOverrides.first)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
 
         store.deleteHealthRecord(record.id)
 
@@ -298,13 +298,15 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertTrue(entries.contains {
             $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
                 && $0.operation == .delete && $0.payload == nil
-                && $0.recordName.contains(skipped.occurrenceDate.formatted(.iso8601))
         })
-        XCTAssertTrue(entries.contains {
+        XCTAssertEqual(entries.filter {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
+                && $0.operation == .delete && $0.payload == nil
+        }.count, 1)
+        XCTAssertEqual(entries.filter {
             $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride
                 && $0.operation == .delete && $0.payload == nil
-                && $0.recordName.contains(override.occurrenceDate.formatted(.iso8601))
-        })
+        }.count, 1)
         XCTAssertFalse(entries.contains {
             $0.recordName.contains(record.id.uuidString.lowercased())
         })

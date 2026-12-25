@@ -107,7 +107,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         invitations = []
         adultMembershipLinks = []
         healthAccessGrants = []
-        let persisted = (try? FamilySyncRecordMapper.family(family)).map { saveToDisk(enqueue: $0) } ?? false
+        let initialEntries = try? [
+            FamilySyncRecordMapper.family(family),
+            FamilySyncRecordMapper.member(owner, familyID: family.id)
+        ]
+        let persisted = initialEntries.map { saveToDisk(enqueue: $0) } ?? false
         if !persisted {
             self.family = previousFamily
             members = previousMembers

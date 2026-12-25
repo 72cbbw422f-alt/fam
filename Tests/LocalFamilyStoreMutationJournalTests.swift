@@ -9,6 +9,29 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         return (LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json")), directory)
     }
 
+    func testFamilyCreationAndRenameAreJournaledAsRootRecord() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let family = try XCTUnwrap(store.family)
+        let recordName = "Family-\\(family.id.uuidString.lowercased())"
+        var entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == recordName }))
+        XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.family)
+        XCTAssertEqual(entry.operation, .upsert)
+        var payload = try XCTUnwrap(entry.payload)
+        var mapped = try JSONDecoder().decode(Family.self, from: payload)
+        XCTAssertEqual(mapped.name, "Familjen")
+
+        store.renameFamily(name: "Vår familj")
+
+        entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == recordName }))
+        payload = try XCTUnwrap(entry.payload)
+        mapped = try JSONDecoder().decode(Family.self, from: payload)
+        XCTAssertEqual(mapped.name, "Vår familj")
+        XCTAssertEqual(store.syncJournal.entries.filter { $0.recordType == CloudKitRecordIdentity.RecordType.family }.count, 1)
+    }
+
     func testAddingMemberAtomicallyCreatesJournalEntry() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -66,7 +89,8 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         let reopened = LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json"))
 
         XCTAssertEqual(reopened.shoppingItems.map(\.title), ["Bröd"])
-        XCTAssertEqual(reopened.syncJournal.entries, [originalEntry])
+        XCTAssertEqual(reopened.syncJournal.entries.filter { $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem }, [originalEntry])
+        XCTAssertTrue(reopened.syncJournal.entries.contains { $0.recordType == CloudKitRecordIdentity.RecordType.family })
     }
     func testFailedAtomicEnqueueRollsBackDomainAndJournalTogether() throws {
         let (store, directory) = makeStore()
@@ -397,7 +421,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         )
 
         XCTAssertEqual(store.items, originalItems)
-        XCTAssertTrue(store.syncJournal.entries.isEmpty)
+        XCTAssertTrue(store.syncJournal.entries.allSatisfy { $0.recordType == CloudKitRecordIdentity.RecordType.family })
     }
 
     func testEditingCalendarItemCoalescesPendingUpsert() throws {

@@ -240,4 +240,38 @@ final class FamilySyncRecordMapperTests: XCTestCase {
         }
     }
 
+    func testOccurrenceOverrideUsesOriginalDateForStableIdentityAfterMove() throws {
+        let familyID = UUID()
+        let originalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Veckomöte", details: nil,
+            startsAt: originalDate, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        var replacement = series
+        replacement.title = "Veckomöte – flyttat"
+        replacement.startsAt = originalDate.addingTimeInterval(86_400)
+        replacement.recurrenceFrequency = .none
+        replacement.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate, item: replacement
+        )
+
+        let entry = try FamilySyncRecordMapper.occurrenceOverride(
+            override, series: series, familyID: familyID
+        )
+
+        XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.occurrenceOverride)
+        XCTAssertEqual(entry.recordName, CloudKitRecordIdentity.occurrenceOverrideRecordName(
+            seriesID: series.id, occurrenceDate: originalDate,
+            timeZoneIdentifier: "Europe/Stockholm"
+        ))
+        XCTAssertEqual(entry.operation, .upsert)
+        let payload = try XCTUnwrap(entry.payload)
+        let decoded = try JSONDecoder().decode(FamilyOccurrenceOverride.self, from: payload)
+        XCTAssertEqual(decoded.item.startsAt, replacement.startsAt)
+        XCTAssertEqual(decoded.occurrenceDate, originalDate)
+    }
+
 }

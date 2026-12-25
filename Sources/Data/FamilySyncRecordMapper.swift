@@ -6,6 +6,7 @@ import Foundation
 enum FamilySyncRecordMapper {
     enum MappingError: Error, Equatable {
         case familyScopeMismatch
+        case healthRelatedCalendarItemNotShareable
         case emptyMessageConversation
         case privateMessageNotShareable
     }
@@ -41,6 +42,9 @@ enum FamilySyncRecordMapper {
 
     static func calendarItem(_ value: FamilyItem, familyID: UUID) throws -> FamilySyncJournalEntry {
         guard value.familyID == familyID else { throw MappingError.familyScopeMismatch }
+        guard ![FamilyItemKind.healthVisit, .dentist, .medication].contains(value.kind) else {
+            throw MappingError.healthRelatedCalendarItemNotShareable
+        }
         return try makeEntry(value, recordType: CloudKitRecordIdentity.RecordType.calendarItem,
                              id: value.id, familyID: familyID)
     }

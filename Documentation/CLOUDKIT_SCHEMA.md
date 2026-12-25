@@ -22,7 +22,7 @@ The current codec uses one CloudKit record type, `FamilyPayload`, with these fie
 | `updatedAt` | Date | Last-write timestamp supplied by the mapper |
 | `payload` | Data | JSON-encoded Codable domain value |
 
-The CloudKit record name is deterministic and type-prefixed. The codec validates the envelope type, logical entity type when requested, agreement between entity type and record-name prefix, family scope, finite update timestamp and schema version before decoding.
+The CloudKit record name is deterministic and type-prefixed. The codec validates the envelope type, logical entity type when requested, agreement between entity type and record-name prefix, canonical UUID record-name format, family scope, finite update timestamp and schema version before decoding.
 
 ## Record identity
 
@@ -56,7 +56,7 @@ Implemented:
 - Stable logical record identity helpers.
 - Version 1 Codable payload envelope.
 - Family-scope and optional logical-entity validation, including a check that the record-name prefix agrees with the stored entity type.
-- Unit tests authored for round-trip, family-scope rejection, entity-type rejection, record-name/entity-type inconsistency, missing update timestamp and unknown-version rejection.
+- Unit tests authored for round-trip, family-scope rejection, entity-type rejection, record-name/entity-type inconsistency, missing update timestamp, non-canonical UUID identity and unknown-version rejection.
 
 Not implemented:
 - CloudKit container configuration and entitlements.

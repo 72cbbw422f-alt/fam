@@ -312,6 +312,70 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         })
     }
 
+    func testConvertingHealthAppointmentToPrivateNoteTombstonesLegacyCalendarState() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 1, day: 4, hour: 10, minute: 0
+        )))
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Privat vårdbesök", startsAt: start
+        )
+        store.saveHealthRecord(record)
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        store.saveCalendarItem(
+            id: calendarID, title: "Privat återkommande vårdbesök", details: nil,
+            startsAt: start, kind: .healthVisit, memberIDs: [member.id],
+            isForEveryone: false, responsibleMemberID: nil, recurring: false,
+            reminderOffsets: [], recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first(where: { $0.id == calendarID }))
+        store.skipOccurrence(of: series)
+        let nextDate = try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: start))
+        var overrideItem = series
+        overrideItem.title = "Flyttat privat vårdbesök"
+        overrideItem.startsAt = nextDate.addingTimeInterval(3_600)
+        overrideItem.recurrenceFrequency = .none
+        overrideItem.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: calendarID, occurrenceDate: nextDate, item: overrideItem
+        )
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+        var privateNote = try XCTUnwrap(store.healthRecords.first)
+        privateNote.type = .note
+        privateNote.title = "Privat anteckning"
+
+        store.saveHealthRecord(privateNote)
+
+        XCTAssertNil(store.healthRecords.first?.calendarItemID)
+        XCTAssertFalse(store.items.contains { $0.id == calendarID })
+        XCTAssertFalse(store.skippedOccurrences.contains { $0.seriesID == calendarID })
+        XCTAssertFalse(store.occurrenceOverrides.contains { $0.seriesID == calendarID })
+        let entries = store.syncJournal.entries
+        XCTAssertTrue(entries.contains {
+            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+                && $0.operation == .delete && $0.payload == nil
+        })
+        XCTAssertEqual(entries.filter {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
+                && $0.operation == .delete && $0.payload == nil
+        }.count, 1)
+        XCTAssertEqual(entries.filter {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride
+                && $0.operation == .delete && $0.payload == nil
+        }.count, 1)
+        XCTAssertFalse(entries.contains {
+            $0.recordName.contains(record.id.uuidString.lowercased())
+        })
+    }
+
     func testFailedHealthRecordDeletionRestoresCalendarAndJournal() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

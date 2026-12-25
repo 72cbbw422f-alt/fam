@@ -324,6 +324,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let linkedHealthCalendarIDs = Set(healthRecords
             .filter { $0.memberID == id }
             .compactMap(\.calendarItemID))
+        let affectedShareableCalendarIDs = Set(items.filter { item in
+            item.memberIDs.contains(id) || item.responsibleMemberID == id
+        }.filter { item in
+            item.recurrenceFrequency == .none
+                && !item.isRecurringYearly
+                && ![FamilyItemKind.healthVisit, .dentist, .medication].contains(item.kind)
+                && !linkedHealthCalendarIDs.contains(item.id)
+                && !healthRecords.contains(where: { $0.calendarItemID == item.id })
+        }.map(\.id))
         members.removeAll { $0.id == id }
         healthRecords.removeAll { $0.memberID == id }
         healthPrescriptions.removeAll { $0.memberID == id }
@@ -353,7 +362,23 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             christmasGifts[index].responsibleMemberID = nil
         }
 
-        if !saveToDisk() {
+        var journalEntries: [FamilySyncJournalEntry] = []
+        if let family,
+           let memberTombstone = Optional(FamilySyncRecordMapper.deletion(
+               recordType: CloudKitRecordIdentity.RecordType.member,
+               id: id,
+               familyID: family.id
+           )) {
+            journalEntries.append(memberTombstone)
+            for item in items where affectedShareableCalendarIDs.contains(item.id) {
+                if let entry = try? FamilySyncRecordMapper.calendarItem(item, familyID: family.id) {
+                    journalEntries.append(entry)
+                }
+            }
+        }
+
+        let persisted = journalEntries.isEmpty ? saveToDisk() : saveToDisk(enqueue: journalEntries)
+        if !persisted {
             members = previousMembers
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences

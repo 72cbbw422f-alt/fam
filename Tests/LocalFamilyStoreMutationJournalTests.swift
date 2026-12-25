@@ -22,6 +22,12 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         var payload = try XCTUnwrap(entry.payload)
         var mapped = try JSONDecoder().decode(Family.self, from: payload)
         XCTAssertEqual(mapped.name, "Familjen")
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        XCTAssertTrue(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.member
+                && $0.recordName == "FamilyMember-\(owner.id.uuidString.lowercased())"
+                && $0.operation == .upsert
+        })
 
         store.renameFamily(name: "Vår familj")
 

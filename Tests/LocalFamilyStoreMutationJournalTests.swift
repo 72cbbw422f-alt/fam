@@ -429,7 +429,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.healthRecords.first?.status, .cancelled)
         XCTAssertEqual(store.healthRecords.first?.calendarItemID, nil)
         let tombstone = try XCTUnwrap(store.syncJournal.entries.first(where: {
-            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+            $0.recordName == "CalendarItem-\(calendarID.uuidString.lowercased())"
         }))
         XCTAssertEqual(tombstone.operation, .delete)
         XCTAssertNil(tombstone.payload)

@@ -671,8 +671,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             return
         }
 
+        guard let recurrenceTimeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") else {
+            persistenceError = "Aktivitetens tidszon saknas eller är ogiltig. Öppna och spara om serien innan du ändrar enskilda tillfällen."
+            return
+        }
         var occurrenceCalendar = Calendar(identifier: .gregorian)
-        occurrenceCalendar.timeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") ?? .current
+        occurrenceCalendar.timeZone = recurrenceTimeZone
         let occurrenceDay = occurrenceCalendar.startOfDay(for: occurrenceDate)
         let expectedOccurrence = DashboardViewModel.project([series], from: occurrenceDay).first
         guard let expectedOccurrence,
@@ -784,8 +788,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             return
         }
 
+        guard let recurrenceTimeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") else {
+            persistenceError = "Aktivitetens tidszon saknas eller är ogiltig. Öppna och spara om serien innan du ändrar enskilda tillfällen."
+            return
+        }
         var occurrenceCalendar = Calendar(identifier: .gregorian)
-        occurrenceCalendar.timeZone = TimeZone(identifier: series.recurrenceTimeZoneIdentifier ?? "") ?? .current
+        occurrenceCalendar.timeZone = recurrenceTimeZone
 
         // A moved occurrence is displayed at its replacement date, but its
         // exception must continue to reference the original series date.

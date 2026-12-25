@@ -732,7 +732,35 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         // exclusion must not prevent the user from saving a local recurrence.
         guard !protectedKinds.contains(series.kind),
               !healthRecords.contains(where: { $0.calendarItemID == series.id }) else {
-            return []
+            // If a previously shareable series is converted into a protected
+            // health item, remove its shared representation and all old
+            // exception records in the same journal batch. No health payload
+            // is ever emitted.
+            var tombstones = [FamilySyncRecordMapper.deletion(
+                recordType: CloudKitRecordIdentity.RecordType.calendarItem,
+                id: series.id,
+                familyID: familyID
+            )]
+            if let timeZone = series.recurrenceTimeZoneIdentifier,
+               TimeZone(identifier: timeZone) != nil {
+                for value in previousSkipped where value.seriesID == series.id {
+                    if let entry = try? FamilySyncRecordMapper.occurrenceDeletion(
+                        seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                        timeZoneIdentifier: timeZone,
+                        recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+                        familyID: familyID
+                    ) { tombstones.append(entry) }
+                }
+                for value in previousOverrides where value.seriesID == series.id {
+                    if let entry = try? FamilySyncRecordMapper.occurrenceDeletion(
+                        seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                        timeZoneIdentifier: timeZone,
+                        recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
+                        familyID: familyID
+                    ) { tombstones.append(entry) }
+                }
+            }
+            return tombstones
         }
         var entries = [try FamilySyncRecordMapper.calendarItem(series, familyID: familyID)]
         let currentSkipped = skippedOccurrences.filter { $0.seriesID == series.id }

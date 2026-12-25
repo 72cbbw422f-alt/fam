@@ -83,4 +83,108 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.syncJournal.pendingCount, 0)
     }
 
+    func testOrdinaryNonRecurringCalendarItemIsJournaledAtomically() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+
+        store.saveCalendarItem(
+            id: nil, title: "Familjemiddag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        let item = try XCTUnwrap(store.items.first)
+        let entry = try XCTUnwrap(store.syncJournal.entries.first)
+        XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.calendarItem)
+        XCTAssertEqual(entry.recordName, "CalendarItem-\\(item.id.uuidString.lowercased())")
+        XCTAssertEqual(entry.operation, .upsert)
+    }
+
+    func testHealthRelatedCalendarItemsRemainLocalOnly() {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+
+        for kind in [FamilyItemKind.healthVisit, .dentist, .medication] {
+            store.saveCalendarItem(
+                id: nil, title: "Privat vårduppgift", details: "Känslig information",
+                startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+                kind: kind, memberIDs: [], isForEveryone: false,
+                responsibleMemberID: nil, recurring: false, reminderOffsets: []
+            )
+        }
+
+        XCTAssertEqual(store.items.count, 3)
+        XCTAssertTrue(store.syncJournal.entries.isEmpty)
+    }
+
+    func testRecurringCalendarSeriesAndExceptionsRemainLocalUntilCompleteMappingExists() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        store.skipOccurrence(of: FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: anchor, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        ))
+
+        XCTAssertTrue(store.syncJournal.entries.isEmpty)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+    }
+
+    func testDeletingSharedCalendarItemCreatesTombstone() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.saveCalendarItem(
+            id: nil, title: "Familjemiddag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let item = try XCTUnwrap(store.items.first)
+
+        store.deleteItem(item)
+
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertEqual(store.syncJournal.pendingCount, 1)
+        XCTAssertEqual(store.syncJournal.entries.first?.operation, .delete)
+        XCTAssertNil(store.syncJournal.entries.first?.payload)
+        XCTAssertEqual(store.syncJournal.entries.first?.recordName,
+                       "CalendarItem-\\(item.id.uuidString.lowercased())")
+    }
+
+    func testFailedCalendarSnapshotWriteRestoresItemAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let fileURL = directory.appendingPathComponent("family.json")
+        let originalItems = store.items
+
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.saveCalendarItem(
+            id: nil, title: "Ska rullas tillbaka", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        XCTAssertEqual(store.items, originalItems)
+        XCTAssertTrue(store.syncJournal.entries.isEmpty)
+    }
+
 }

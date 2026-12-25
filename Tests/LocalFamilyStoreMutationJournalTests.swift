@@ -241,7 +241,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertFalse(store.items.contains { $0.id == calendarID })
         XCTAssertNotEqual(store.syncJournal, journalBeforeDelete)
         let tombstone = try XCTUnwrap(store.syncJournal.entries.first(where: {
-            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+            $0.recordName == "CalendarItem-\(calendarID.uuidString.lowercased())"
         }))
         XCTAssertEqual(tombstone.operation, .delete)
         XCTAssertNil(tombstone.payload)
@@ -292,7 +292,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         let entries = store.syncJournal.entries
         XCTAssertTrue(entries.contains {
-            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+            $0.recordName == "CalendarItem-\(calendarID.uuidString.lowercased())"
                 && $0.operation == .delete && $0.payload == nil
         })
         XCTAssertTrue(entries.contains {

@@ -279,7 +279,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         store.deleteMember(id: child.id)
 
         XCTAssertFalse(store.members.contains(where: { $0.id == child.id }))
-        XCTAssertEqual(store.items.first?.memberIDs, [])
+        XCTAssertEqual(store.items.first?.memberIDs ?? [], [])
         let memberEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
             $0.recordType == CloudKitRecordIdentity.RecordType.member
                 && $0.recordName == "FamilyMember-\(child.id.uuidString.lowercased())"

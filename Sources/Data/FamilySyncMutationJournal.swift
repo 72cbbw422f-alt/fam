@@ -90,6 +90,8 @@ struct FamilySyncMutationJournal: Codable, Equatable {
 
     enum JournalError: Error, Equatable {
         case invalidEntry
+        case familyUnavailable
+        case familyScopeMismatch
         case recordIdentityScopeConflict
     }
 }

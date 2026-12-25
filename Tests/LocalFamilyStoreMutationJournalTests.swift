@@ -143,7 +143,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.skippedOccurrences.count, 1)
         XCTAssertTrue(store.syncJournal.entries.contains {
             $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
-                && $0.recordName == "CalendarItem-\\(series.id.uuidString.lowercased())"
+                && $0.recordName == "CalendarItem-\(series.id.uuidString.lowercased())"
                 && $0.operation == .upsert
         })
         XCTAssertTrue(store.syncJournal.entries.contains {

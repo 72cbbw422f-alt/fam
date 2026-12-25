@@ -485,8 +485,21 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 // recurrence pattern. A time/title edit must not erase valid
                 // per-occurrence choices; only newly invalid dates are discarded.
                 let updatedSeries = items[index]
+                guard let recurrenceTimeZone = TimeZone(
+                    identifier: updatedSeries.recurrenceTimeZoneIdentifier ?? ""
+                ) else {
+                    // A legacy series without its original time zone cannot be
+                    // safely re-evaluated. Roll back this edit rather than
+                    // silently pruning exceptions against the device time zone.
+                    items = previousItems
+                    skippedOccurrences = previousSkippedOccurrences
+                    occurrenceOverrides = previousOccurrenceOverrides
+                    giftIdeas = previousGiftIdeas
+                    persistenceError = "Aktivitetens tidszon saknas eller är ogiltig. Ändra inte seriens datum eller upprepning förrän tidszonen har återställts."
+                    return
+                }
                 var occurrenceCalendar = Calendar(identifier: .gregorian)
-                occurrenceCalendar.timeZone = TimeZone(identifier: updatedSeries.recurrenceTimeZoneIdentifier ?? "") ?? .current
+                occurrenceCalendar.timeZone = recurrenceTimeZone
 
                 func remainsInSeries(_ date: Date) -> Bool {
                     guard updatedSeries.recurrenceFrequency != .none || updatedSeries.isRecurringYearly,

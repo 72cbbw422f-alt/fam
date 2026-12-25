@@ -439,6 +439,34 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         })
     }
 
+    func testFailedLinkedHealthAppointmentDeletionRestoresRecordAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Privat vårdbesök", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveHealthRecord(record)
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        let calendarItem = try XCTUnwrap(store.items.first(where: { $0.id == calendarID }))
+        let previousRecords = store.healthRecords
+        let previousItems = store.items
+        let previousJournal = store.syncJournal
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.deleteItem(calendarItem)
+
+        XCTAssertEqual(store.healthRecords, previousRecords)
+        XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testFailedHealthRecordDeletionRestoresCalendarAndJournal() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

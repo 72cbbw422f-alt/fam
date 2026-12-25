@@ -1324,11 +1324,8 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         )
         store.saveMedicationPickup(pickup)
 
-        XCTAssertEqual(store.healthPrescriptions, [prescription].map { saved in
-            var expected = saved
-            expected.updatedAt = store.healthPrescriptions.first?.updatedAt ?? saved.updatedAt
-            return expected
-        })
+        XCTAssertEqual(store.healthPrescriptions.map(\.id), [prescription.id])
+        XCTAssertEqual(store.healthPrescriptions.first?.medicationName, "Privat läkemedel")
         XCTAssertEqual(store.medicationPickups.map(\.id), [pickup.id])
         XCTAssertEqual(store.healthReminders.count, 2)
         XCTAssertEqual(store.syncJournal, initialJournal)

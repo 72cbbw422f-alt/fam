@@ -505,7 +505,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             previousHealthRecords.contains(where: { $0.calendarItemID == stored.id })
         } ?? false
         var savedItemID: UUID?
-        if let id, let index = items.firstIndex(where: { $0.id == id }) {
+        if let id, let index = items.firstIndex(where: { $0.id == id && $0.familyID == family.id }) {
             savedItemID = id
             let previousKind = items[index].kind
             let previousBirthdayMemberIDs = Set(items[index].memberIDs)

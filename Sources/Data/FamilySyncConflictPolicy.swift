@@ -11,7 +11,7 @@ struct FamilySyncVersion: Equatable {
     let recordType: String
     let recordName: String
     let familyScope: String
-    let modifiedAt: Date
+    let serverModifiedAt: Date
     let mutationID: UUID
     let operation: Operation
 }
@@ -25,9 +25,10 @@ enum FamilySyncConflictPolicy {
         case identityMismatch
     }
 
-    /// Rejects cross-family or cross-record comparisons. Strict timestamp
-    /// ordering is safe to apply automatically; equal timestamps from distinct
-    /// mutations require explicit reconciliation instead of last-write-wins.
+    /// Rejects cross-family or cross-record comparisons. Only a timestamp supplied
+    /// by CloudKit's server metadata may be passed here; device-authored dates
+    /// are not trustworthy ordering signals because device clocks can drift.
+    /// Equal server timestamps from distinct mutations require reconciliation.
     static func compare(existing: FamilySyncVersion, incoming: FamilySyncVersion) -> Decision {
         guard existing.recordType == incoming.recordType,
               existing.recordName == incoming.recordName,
@@ -40,10 +41,10 @@ enum FamilySyncConflictPolicy {
             return .alreadyApplied
         }
 
-        if incoming.modifiedAt > existing.modifiedAt {
+        if incoming.serverModifiedAt > existing.serverModifiedAt {
             return .acceptIncoming
         }
-        if incoming.modifiedAt < existing.modifiedAt {
+        if incoming.serverModifiedAt < existing.serverModifiedAt {
             return .keepExisting
         }
 

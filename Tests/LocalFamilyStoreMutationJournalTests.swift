@@ -38,6 +38,30 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.syncJournal.entries.filter { $0.recordType == CloudKitRecordIdentity.RecordType.family }.count, 1)
     }
 
+    func testCreatingFamilyIsBlockedWhenOrphanedJournalExists() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let orphanedEntry = FamilySyncJournalEntry(
+            recordType: "FamilyMessage",
+            recordName: "FamilyMessage-00000000-0000-0000-0000-000000000001",
+            familyScope: "orphaned-family",
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        try store.enqueueSyncMutation(orphanedEntry)
+
+        store.createFamily(name: "Ny familj", ownerName: "Ägare")
+
+        XCTAssertNil(store.family)
+        XCTAssertEqual(store.syncJournal.entries, [orphanedEntry])
+        XCTAssertTrue(store.persistenceError?.contains("väntande synkroniseringsjournal") == true)
+
+        let reopened = LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json"))
+        XCTAssertNil(reopened.family)
+        XCTAssertEqual(reopened.syncJournal.entries, [orphanedEntry])
+    }
+
     func testAddingMemberAtomicallyCreatesJournalEntry() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

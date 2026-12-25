@@ -81,16 +81,32 @@ enum FamilySyncRecordMapper {
         )
     }
 
+    private static func validateOccurrenceDate(
+        _ date: Date,
+        series: FamilyItem,
+        timeZoneIdentifier: String
+    ) -> Bool {
+        guard date.timeIntervalSince1970.isFinite,
+              let timeZone = TimeZone(identifier: timeZoneIdentifier) else { return false }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let day = calendar.startOfDay(for: date)
+        guard let projected = DashboardViewModel.project([series], from: day).first else {
+            return false
+        }
+        return calendar.isDate(projected.startsAt, inSameDayAs: date)
+    }
+
     static func occurrenceException(
         _ value: FamilyOccurrenceException,
         series: FamilyItem,
         familyID: UUID
     ) throws -> FamilySyncJournalEntry {
         guard series.familyID == familyID,
+              value.seriesID == series.id,
               series.recurrenceFrequency != .none || series.isRecurringYearly,
               let timeZone = series.recurrenceTimeZoneIdentifier,
-              TimeZone(identifier: timeZone) != nil,
-              value.occurrenceDate.timeIntervalSince1970.isFinite else {
+              validateOccurrenceDate(value.occurrenceDate, series: series, timeZoneIdentifier: timeZone) else {
             throw MappingError.invalidOccurrenceException
         }
         return try makeOccurrenceEntry(
@@ -110,15 +126,16 @@ enum FamilySyncRecordMapper {
     ) throws -> FamilySyncJournalEntry {
         guard series.familyID == familyID,
               series.recurrenceFrequency != .none || series.isRecurringYearly,
+              value.seriesID == series.id,
               value.item.id == series.id,
               value.item.familyID == familyID,
               value.item.recurrenceFrequency == .none,
               !value.item.isRecurringYearly,
               ![FamilyItemKind.healthVisit, .dentist, .medication].contains(value.item.kind),
               let timeZone = series.recurrenceTimeZoneIdentifier,
-              TimeZone(identifier: timeZone) != nil,
-              value.occurrenceDate.timeIntervalSince1970.isFinite,
-              value.item.startsAt.timeIntervalSince1970.isFinite else {
+              validateOccurrenceDate(value.occurrenceDate, series: series, timeZoneIdentifier: timeZone),
+              value.item.startsAt.timeIntervalSince1970.isFinite,
+              value.item.endsAt?.timeIntervalSince1970.isFinite ?? true else {
             throw MappingError.invalidOccurrenceException
         }
         return try makeOccurrenceEntry(

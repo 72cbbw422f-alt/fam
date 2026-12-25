@@ -8,6 +8,8 @@ enum CloudKitRecordIdentity {
         static let family = "Family"
         static let member = "FamilyMember"
         static let calendarItem = "CalendarItem"
+        static let occurrenceException = "OccurrenceException"
+        static let occurrenceOverride = "OccurrenceOverride"
         static let shoppingItem = "ShoppingItem"
         static let giftIdea = "GiftIdea"
         static let christmasGift = "ChristmasGift"

@@ -1694,7 +1694,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         invitations = archive.invitations ?? []
         adultMembershipLinks = archive.adultMembershipLinks ?? []
         healthAccessGrants = archive.healthAccessGrants ?? []
-        // Recovery archives predate cloud operations; never replay stale outbox work.
+        // Preserve validated pending work; archive recovery is not cloud acknowledgement.
         syncJournal = archive.syncJournal ?? FamilySyncMutationJournal()
     }
 

@@ -516,4 +516,65 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
             )
         }
     }
+
+    func testRestoreFromArchivePreservesPendingJournalAcrossReopen() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenRecovery-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let sourceStore = LocalFamilyStore(fileURL: directory.appendingPathComponent("source.json"))
+        sourceStore.createFamily(name: "Familjen", ownerName: "Vuxen")
+        sourceStore.addShoppingItem("Mjölk")
+        let expectedEntries = sourceStore.syncJournal.entries
+        XCTAssertFalse(expectedEntries.isEmpty)
+
+        let archive = try FamilyLocalMigrationArchive.capture(from: sourceStore)
+        let archiveURL = directory.appendingPathComponent("recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+
+        let damagedStoreURL = directory.appendingPathComponent("damaged.json")
+        try Data("not valid json".utf8).write(to: damagedStoreURL)
+        let recoveringStore = LocalFamilyStore(fileURL: damagedStoreURL)
+        XCTAssertTrue(recoveringStore.recoveryRequired)
+
+        try recoveringStore.restoreFromArchive(at: archiveURL)
+
+        XCTAssertFalse(recoveringStore.recoveryRequired)
+        XCTAssertEqual(recoveringStore.syncJournal.entries, expectedEntries)
+
+        let reopenedStore = LocalFamilyStore(fileURL: damagedStoreURL)
+        XCTAssertEqual(reopenedStore.syncJournal.entries, expectedEntries)
+        XCTAssertEqual(reopenedStore.shoppingItems.map(\\.title), ["Mjölk"])
+    }
+
+    func testFailedArchiveRestoreRollsBackJournalAndKeepsRecoveryBlocked() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenRecoveryFailure-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let sourceStore = LocalFamilyStore(fileURL: directory.appendingPathComponent("source.json"))
+        sourceStore.createFamily(name: "Familjen", ownerName: "Vuxen")
+        sourceStore.addShoppingItem("Bröd")
+        let archive = try FamilyLocalMigrationArchive.capture(from: sourceStore)
+        let archiveURL = directory.appendingPathComponent("recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+
+        let damagedStoreURL = directory.appendingPathComponent("damaged.json")
+        try Data("not valid json".utf8).write(to: damagedStoreURL)
+        let recoveringStore = LocalFamilyStore(fileURL: damagedStoreURL)
+        XCTAssertTrue(recoveringStore.recoveryRequired)
+
+        // A directory at the snapshot path forces the atomic file replacement to fail.
+        try FileManager.default.createDirectory(at: damagedStoreURL, withIntermediateDirectories: true)
+        XCTAssertThrowsError(try recoveringStore.restoreFromArchive(at: archiveURL)) { error in
+            XCTAssertTrue(error is FamilyRepositoryRecoveryError)
+        }
+
+        XCTAssertTrue(recoveringStore.recoveryRequired)
+        XCTAssertTrue(recoveringStore.syncJournal.entries.isEmpty)
+        XCTAssertNil(recoveringStore.family)
+    }
+
 }

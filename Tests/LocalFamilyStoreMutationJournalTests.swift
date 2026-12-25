@@ -587,10 +587,20 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
             responsibleMemberID: nil, recurring: false, reminderOffsets: []
         )
         let item = try XCTUnwrap(store.items.first)
+        store.saveCalendarItem(
+            id: nil, title: "Födelsedag", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .birthday, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first(where: { $0.kind == .birthday }))
+        store.addGiftIdea(memberID: child.id, birthdayItemID: birthday.id, title: "Bok", note: nil)
+        let idea = try XCTUnwrap(store.giftIdeas.first)
 
         store.deleteMember(id: child.id)
 
         XCTAssertFalse(store.members.contains(where: { $0.id == child.id }))
+        XCTAssertFalse(store.giftIdeas.contains(where: { $0.id == idea.id }))
         XCTAssertEqual(store.items.first?.memberIDs ?? [], [])
         let memberEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
             $0.recordType == CloudKitRecordIdentity.RecordType.member
@@ -607,6 +617,13 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         let payload = try XCTUnwrap(calendarEntry.payload)
         let updatedItem = try JSONDecoder().decode(FamilyItem.self, from: payload)
         XCTAssertEqual(updatedItem.memberIDs, [])
+
+        let giftIdeaEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordType == CloudKitRecordIdentity.RecordType.giftIdea
+                && $0.recordName == "GiftIdea-\\(idea.id.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(giftIdeaEntry.operation, .delete)
+        XCTAssertNil(giftIdeaEntry.payload)
     }
 
     func testFailedMemberDeletionRestoresDomainStateAndJournal() throws {

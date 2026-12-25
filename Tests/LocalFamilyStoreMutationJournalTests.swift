@@ -262,4 +262,67 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+    func testDeletingMemberAtomicallyTombstonesMemberAndUpdatesShareableCalendarReferences() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addChild(name: "Barn")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Barn" }))
+        store.saveCalendarItem(
+            id: nil, title: "Skolavslutning", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .event, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let item = try XCTUnwrap(store.items.first)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertFalse(store.members.contains(where: { $0.id == child.id }))
+        XCTAssertEqual(store.items.first?.memberIDs, [])
+        let memberEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordType == CloudKitRecordIdentity.RecordType.member
+                && $0.recordName == "FamilyMember-\(child.id.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(memberEntry.operation, .delete)
+        XCTAssertNil(memberEntry.payload)
+
+        let calendarEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
+                && $0.recordName == "CalendarItem-\(item.id.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(calendarEntry.operation, .upsert)
+        let payload = try XCTUnwrap(calendarEntry.payload)
+        let updatedItem = try JSONDecoder().decode(FamilyItem.self, from: payload)
+        XCTAssertEqual(updatedItem.memberIDs, [])
+    }
+
+    func testFailedMemberDeletionRestoresDomainStateAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addChild(name: "Barn")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Barn" }))
+        store.saveCalendarItem(
+            id: nil, title: "Skolavslutning", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .event, memberIDs: [child.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let previousMembers = store.members
+        let previousItems = store.items
+        let previousJournal = store.syncJournal
+
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertEqual(store.members, previousMembers)
+        XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

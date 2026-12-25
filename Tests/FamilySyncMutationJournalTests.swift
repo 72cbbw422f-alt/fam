@@ -91,6 +91,33 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.pendingCount, 0)
     }
 
+    func testPersistedJournalRejectsInvalidRetryMetadata() throws {
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(entry())
+        let validData = try JSONEncoder().encode(journal)
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: validData) as? [String: Any]
+        )
+        var storedEntries = try XCTUnwrap(object["entries"] as? [[String: Any]])
+
+        storedEntries[0]["attemptCount"] = -1
+        object["entries"] = storedEntries
+        let negativeAttemptsData = try JSONSerialization.data(withJSONObject: object)
+        let negativeAttemptsJournal = try JSONDecoder().decode(
+            FamilySyncMutationJournal.self, from: negativeAttemptsData
+        )
+        XCTAssertThrowsError(try negativeAttemptsJournal.validate(for: UUID()))
+
+        storedEntries[0]["attemptCount"] = 0
+        storedEntries[0]["lastError"] = String(repeating: "x", count: 501)
+        object["entries"] = storedEntries
+        let oversizedErrorData = try JSONSerialization.data(withJSONObject: object)
+        let oversizedErrorJournal = try JSONDecoder().decode(
+            FamilySyncMutationJournal.self, from: oversizedErrorData
+        )
+        XCTAssertThrowsError(try oversizedErrorJournal.validate(for: UUID()))
+    }
+
     func testJournalRoundTripsThroughCodable() throws {
         var journal = FamilySyncMutationJournal()
         try journal.enqueue(entry())

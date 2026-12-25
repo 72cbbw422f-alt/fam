@@ -44,6 +44,7 @@ protocol FamilyRepository: AnyObject {
     var invitations: [FamilyInvitation] { get }
     var adultMembershipLinks: [AdultMembershipLink] { get }
     var healthAccessGrants: [FamilyHealthAccessGrant] { get }
+    var syncJournal: FamilySyncMutationJournal { get }
     var persistenceError: String?
     var recoveryRequired: Bool { get }
     func restoreFromArchive(at archiveURL: URL) throws
@@ -105,6 +106,7 @@ extension FamilyRepository {
     var invitations: [FamilyInvitation] { [] }
     var adultMembershipLinks: [AdultMembershipLink] { [] }
     var healthAccessGrants: [FamilyHealthAccessGrant] { [] }
+    var syncJournal: FamilySyncMutationJournal { FamilySyncMutationJournal() }
     var recoveryRequired: Bool { false }
     func saveInvitation(_ invitation: FamilyInvitation) throws { throw FamilyCollaborationStoreError.familyUnavailable }
     func acceptInvitation(id: UUID, at date: Date = .now) throws { throw FamilyCollaborationStoreError.familyUnavailable }

@@ -234,7 +234,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         reopened.saveCalendarItem(
             id: item.id, title: "Ändrad aktivitet", details: nil,
-            startsAt: start.addingTimeInterval(86_400), kind: .event,
+            startsAt: start, kind: .event,
             memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
             recurring: false, reminderOffsets: [], recurrenceFrequency: .none
         )

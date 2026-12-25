@@ -481,4 +481,78 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+    func testChristmasGiftCreateUpdateAndDeleteAreJournaled() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addChild(name: "Barn")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Barn" }))
+
+        store.addChristmasGift(recipient: "Barn", title: "Bok", note: "Fantasy",
+                               responsibleMemberID: child.id)
+        let gift = try XCTUnwrap(store.christmasGifts.first)
+        let recordName = "ChristmasGift-\\(gift.id.uuidString.lowercased())"
+        var entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == recordName }))
+        XCTAssertEqual(entry.operation, .upsert)
+        var payload = try XCTUnwrap(entry.payload)
+        var mapped = try JSONDecoder().decode(ChristmasGift.self, from: payload)
+        XCTAssertEqual(mapped.title, "Bok")
+        XCTAssertEqual(mapped.responsibleMemberID, child.id)
+
+        var updated = gift
+        updated.title = "Cykel"
+        store.updateChristmasGift(updated)
+        entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == recordName }))
+        payload = try XCTUnwrap(entry.payload)
+        mapped = try JSONDecoder().decode(ChristmasGift.self, from: payload)
+        XCTAssertEqual(mapped.title, "Cykel")
+
+        store.deleteChristmasGift(gift.id)
+        entry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == recordName }))
+        XCTAssertEqual(entry.operation, .delete)
+        XCTAssertNil(entry.payload)
+    }
+
+    func testDeletingResponsibleMemberJournalsChristmasGiftReferenceUpdateAtomically() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addChild(name: "Barn")
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Barn" }))
+        store.addChristmasGift(recipient: "Barn", title: "Bok", note: nil,
+                               responsibleMemberID: child.id)
+        let gift = try XCTUnwrap(store.christmasGifts.first)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertNil(store.christmasGifts.first?.responsibleMemberID)
+        let giftEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordName == "ChristmasGift-\\(gift.id.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(giftEntry.operation, .upsert)
+        let payload = try XCTUnwrap(giftEntry.payload)
+        let updatedGift = try JSONDecoder().decode(ChristmasGift.self, from: payload)
+        XCTAssertNil(updatedGift.responsibleMemberID)
+        let memberEntry = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordName == "FamilyMember-\\(child.id.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(memberEntry.operation, .delete)
+    }
+
+    func testFailedChristmasGiftWriteRestoresGiftAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let previousJournal = store.syncJournal
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.addChristmasGift(recipient: "Barn", title: "Bok", note: nil, responsibleMemberID: nil)
+
+        XCTAssertTrue(store.christmasGifts.isEmpty)
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

@@ -404,7 +404,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
         let previousGiftIdeas = giftIdeas
+        let previousStoredItem = id.flatMap { requestedID in
+            items.first(where: { $0.id == requestedID && $0.familyID == family.id })
+        }
+        let previousHadLinkedHealthRecord = previousStoredItem.map { stored in
+            previousHealthRecords.contains(where: { $0.calendarItemID == stored.id })
+        } ?? false
+        var savedItemID: UUID?
         if let id, let index = items.firstIndex(where: { $0.id == id }) {
+            savedItemID = id
             let previousKind = items[index].kind
             let previousBirthdayMemberIDs = Set(items[index].memberIDs)
             let previousSeriesStart = items[index].startsAt
@@ -487,7 +495,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 }
             }
         } else {
-            items.append(FamilyItem(id: UUID(), familyID: family.id, title: clean,
+            let newItemID = UUID()
+            savedItemID = newItemID
+            items.append(FamilyItem(id: newItemID, familyID: family.id, title: clean,
                                     details: details, startsAt: startsAt, endsAt: nil,
                                     kind: kind, memberID: nil,
                                     isRecurringYearly: recurrenceFrequency == .yearly || (recurrenceFrequency == .none && recurring),
@@ -502,7 +512,38 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                     recurrenceFrequency: recurrenceFrequency == .none && recurring ? .yearly : recurrenceFrequency,
                                     recurrenceTimeZoneIdentifier: (recurrenceFrequency == .none && !recurring) ? nil : TimeZone.current.identifier))
         }
-        if !saveToDisk() {
+        var journalEntries: [FamilySyncJournalEntry] = []
+        if let savedItemID,
+           let savedItem = items.first(where: { $0.id == savedItemID && $0.familyID == family.id }) {
+            let protectedKinds: Set<FamilyItemKind> = [.healthVisit, .dentist, .medication]
+            let newItemIsShareable = savedItem.recurrenceFrequency == .none
+                && !savedItem.isRecurringYearly
+                && !protectedKinds.contains(savedItem.kind)
+                && !healthRecords.contains(where: { $0.calendarItemID == savedItem.id })
+            let previousItemWasShareable = previousStoredItem.map { previous in
+                previous.recurrenceFrequency == .none
+                    && !previous.isRecurringYearly
+                    && !protectedKinds.contains(previous.kind)
+                    && !previousHadLinkedHealthRecord
+            } ?? false
+
+            if newItemIsShareable {
+                if let entry = try? FamilySyncRecordMapper.calendarItem(savedItem, familyID: family.id) {
+                    journalEntries.append(entry)
+                }
+            } else if previousItemWasShareable {
+                journalEntries.append(FamilySyncRecordMapper.deletion(
+                    recordType: CloudKitRecordIdentity.RecordType.calendarItem,
+                    id: savedItem.id,
+                    familyID: family.id
+                ))
+            }
+        }
+
+        let persisted = journalEntries.isEmpty
+            ? saveToDisk()
+            : saveToDisk(enqueue: journalEntries)
+        if !persisted {
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
@@ -1410,13 +1451,27 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     /// The caller restores its changed domain collection if this returns false.
     @discardableResult
     private func saveToDisk(enqueue entry: FamilySyncJournalEntry) -> Bool {
-        let previousJournal = syncJournal
+        saveToDisk(enqueue: [entry])
+    }
+
+    /// Enqueue a related set of mutations and persist them with the domain snapshot
+    /// in one atomic write. The journal itself is rolled back if any entry is invalid
+    /// or the snapshot cannot be replaced.
+    @discardableResult
+    private func saveToDisk(enqueue entries: [FamilySyncJournalEntry]) -> Bool {
+        guard !entries.isEmpty else { return saveToDisk() }
+        var updatedJournal = syncJournal
         do {
-            try syncJournal.enqueue(entry)
+            for entry in entries {
+                try updatedJournal.enqueue(entry)
+            }
         } catch {
             persistenceError = "Ändringen kunde inte registreras för synkronisering."
             return false
         }
+
+        let previousJournal = syncJournal
+        syncJournal = updatedJournal
         guard saveToDisk() else {
             syncJournal = previousJournal
             return false

@@ -620,6 +620,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                     recurrenceTimeZoneIdentifier: (recurrenceFrequency == .none && !recurring) ? nil : TimeZone.current.identifier))
         }
         var journalEntries: [FamilySyncJournalEntry] = []
+        let removedGiftIdeas = previousGiftIdeas.filter { previousIdea in
+            !giftIdeas.contains(where: { $0.id == previousIdea.id })
+        }
+        journalEntries.append(contentsOf: removedGiftIdeas.map {
+            FamilySyncRecordMapper.deletion(
+                recordType: CloudKitRecordIdentity.RecordType.giftIdea,
+                id: $0.id,
+                familyID: family.id
+            )
+        })
         if let savedItemID,
            let savedItem = items.first(where: { $0.id == savedItemID && $0.familyID == family.id }) {
             let protectedKinds: Set<FamilyItemKind> = [.healthVisit, .dentist, .medication]

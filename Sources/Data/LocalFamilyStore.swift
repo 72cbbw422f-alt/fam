@@ -331,6 +331,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousInvitations = invitations
         let previousMembershipLinks = adultMembershipLinks
         let previousHealthAccessGrants = healthAccessGrants
+        let removedGiftIdeas = previousGiftIdeas.filter { $0.memberID == id }
 
         // Remove health-owned calendar entries together with their source records.
         // Unrelated family calendar history remains, with only the deleted profile
@@ -383,6 +384,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 id: id,
                 familyID: family.id
             ))
+            journalEntries.append(contentsOf: removedGiftIdeas.map {
+                FamilySyncRecordMapper.deletion(
+                    recordType: CloudKitRecordIdentity.RecordType.giftIdea,
+                    id: $0.id,
+                    familyID: family.id
+                )
+            })
             do {
                 // A health-linked calendar record is removed with its private
                 // source data. If an earlier version had shared it, clear that

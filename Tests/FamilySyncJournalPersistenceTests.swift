@@ -54,6 +54,47 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(reopenedStore.syncJournal.entries, store.syncJournal.entries)
     }
 
+    func testStaleAcknowledgementAndFailureCannotTouchSupersedingMutation() throws {
+        let url = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let store = LocalFamilyStore(fileURL: url)
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let familyID = try XCTUnwrap(store.family?.id)
+        let recordName = "FamilyMessage-00000000-0000-0000-0000-000000000004"
+        let oldMutation = FamilySyncJournalEntry(
+            recordType: "FamilyMessage",
+            recordName: recordName,
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: Data("{\\"text\\":\\"old\\"}".utf8)
+        )
+        let newerMutation = FamilySyncJournalEntry(
+            recordType: "FamilyMessage",
+            recordName: recordName,
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: Data("{\\"text\\":\\"new\\"}".utf8)
+        )
+
+        try store.enqueueSyncMutation(oldMutation)
+        try store.enqueueSyncMutation(newerMutation)
+        XCTAssertEqual(store.syncJournal.entries.filter { $0.recordName == recordName }, [newerMutation])
+
+        // A late response for the superseded request must not acknowledge or
+        // attach retry metadata to the newer pending payload.
+        try store.acknowledgeSyncMutation(oldMutation.mutationID)
+        try store.recordSyncMutationFailure(oldMutation.mutationID, message: "Late failure")
+
+        let reopenedStore = LocalFamilyStore(fileURL: url)
+        let pending = try XCTUnwrap(reopenedStore.syncJournal.entries.first {
+            $0.recordName == recordName
+        })
+        XCTAssertEqual(pending, newerMutation)
+        XCTAssertEqual(pending.attemptCount, 0)
+        XCTAssertNil(pending.lastError)
+    }
+
     func testFailureMetadataIsPersisted() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

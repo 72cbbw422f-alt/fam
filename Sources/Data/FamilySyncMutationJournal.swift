@@ -46,7 +46,7 @@ struct FamilySyncJournalEntry: Codable, Equatable, Identifiable {
         !recordType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !recordName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !familyScope.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && (operation == .delete || payload != nil)
+            && (operation == .delete ? payload == nil : payload != nil)
     }
 }
 
@@ -66,10 +66,11 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         // Coalesce unsent changes for one record. A delete supersedes an
         // upsert and a later upsert supersedes an unsent delete.
         if let index = entries.firstIndex(where: {
-            $0.recordType == entry.recordType
-                && $0.recordName == entry.recordName
-                && $0.familyScope == entry.familyScope
+            $0.recordType == entry.recordType && $0.recordName == entry.recordName
         }) {
+            guard entries[index].familyScope == entry.familyScope else {
+                throw JournalError.recordIdentityScopeConflict
+            }
             entries[index] = entry
         } else {
             entries.append(entry)
@@ -89,5 +90,6 @@ struct FamilySyncMutationJournal: Codable, Equatable {
 
     enum JournalError: Error, Equatable {
         case invalidEntry
+        case recordIdentityScopeConflict
     }
 }

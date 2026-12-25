@@ -95,19 +95,20 @@ final class FamilySyncRecordMapperTests: XCTestCase {
         XCTAssertNotNil(entry.payload)
     }
 
-    func testCalendarMapperRejectsRecurringSeriesUntilExceptionsAreMapped() {
+    func testCalendarMapperAcceptsRecurringSeriesWithPersistedTimeZone() throws {
         let familyID = UUID()
         let recurring = FamilyItem(
             id: UUID(), familyID: familyID, title: "Återkommande aktivitet",
             details: nil, startsAt: Date(timeIntervalSince1970: 1_800_000_000),
             endsAt: nil, kind: .event, memberID: nil,
             isRecurringYearly: false, reminderOffsets: [],
-            recurrenceFrequency: .weekly
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
         )
 
-        XCTAssertThrowsError(try FamilySyncRecordMapper.calendarItem(recurring, familyID: familyID)) {
-            XCTAssertEqual($0 as? FamilySyncRecordMapper.MappingError, .recurrenceRequiresExceptionMapping)
-        }
+        let entry = try FamilySyncRecordMapper.calendarItem(recurring, familyID: familyID)
+        XCTAssertEqual(entry.operation, .upsert)
+        XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.calendarItem)
+        XCTAssertNotNil(entry.payload)
     }
 
     func testOccurrenceExceptionUsesOriginalDateAndFamilyScope() throws {

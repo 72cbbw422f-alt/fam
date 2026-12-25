@@ -614,6 +614,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                         ) { journalEntries.append(tombstone) }
                     }
                 }
+            } else if let previous = previousStoredItem,
+                      previous.recurrenceFrequency != .none || previous.isRecurringYearly {
+                journalEntries.append(contentsOf: recurrenceDeletionEntries(
+                    for: previous,
+                    previousSkipped: previousSkippedOccurrences,
+                    previousOverrides: previousOccurrenceOverrides,
+                    familyID: family.id
+                ))
             } else if previousItemWasShareable {
                 journalEntries.append(FamilySyncRecordMapper.deletion(
                     recordType: CloudKitRecordIdentity.RecordType.calendarItem,

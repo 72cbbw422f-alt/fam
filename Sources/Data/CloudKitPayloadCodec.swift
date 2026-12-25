@@ -31,8 +31,7 @@ enum CloudKitPayloadCodec {
         updatedAt: Date = .now,
         encoder: JSONEncoder = JSONEncoder()
     ) throws -> CKRecord {
-        guard !identity.recordType.isEmpty,
-              !identity.recordName.isEmpty,
+        guard isValidRecordName(identity.recordName, entityType: identity.recordType),
               !identity.familyScope.isEmpty else {
             throw CodecError.invalidRecordIdentity
         }
@@ -63,7 +62,7 @@ enum CloudKitPayloadCodec {
               !entityType.isEmpty else {
             throw CodecError.invalidRecordIdentity
         }
-        guard record.recordID.recordName.hasPrefix("\(entityType)-") else {
+        guard isValidRecordName(record.recordID.recordName, entityType: entityType) else {
             throw CodecError.invalidRecordIdentity
         }
         if let expectedEntityType, entityType != expectedEntityType {
@@ -97,5 +96,15 @@ enum CloudKitPayloadCodec {
         } catch {
             throw CodecError.malformedPayload
         }
+    }
+
+    /// UUID-backed domain records must use the exact canonical identity format.
+    /// This prevents accepting a correctly prefixed but malformed or unstable ID.
+    private static func isValidRecordName(_ recordName: String, entityType: String) -> Bool {
+        guard !entityType.isEmpty,
+              recordName.hasPrefix("\(entityType)-") else { return false }
+        let identifier = String(recordName.dropFirst(entityType.count + 1))
+        guard let uuid = UUID(uuidString: identifier) else { return false }
+        return uuid.uuidString.lowercased() == identifier
     }
 }

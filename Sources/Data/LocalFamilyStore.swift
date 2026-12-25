@@ -1795,6 +1795,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         do {
             let data = try Data(contentsOf: fileURL)
             let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
+            try (snapshot.syncJournal ?? FamilySyncMutationJournal())
+                .validate(for: snapshot.family?.id)
             family = snapshot.family
             members = snapshot.members
             items = snapshot.items
@@ -1825,11 +1827,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 // start an empty family store after a decode failure. Require an
                 // explicit recovery path before allowing any subsequent writes.
                 persistenceBlockedByCorruption = true
-                persistenceError = "Familjedata kunde inte läsas. Originalfilen har sparats som återställningskopia. Skrivningar är spärrade tills data har återställts."
+                persistenceError = "Familjedata eller synkjournalen kunde inte godkännas. Originalfilen har sparats som återställningskopia. Skrivningar är spärrade tills data har återställts."
             } catch {
                 // Never overwrite the only copy if recovery preservation failed.
                 persistenceBlockedByCorruption = true
-                persistenceError = "Befintliga familjedata kunde inte återställas. Skrivningar har spärrats för att skydda originalfilen."
+                persistenceError = "Befintliga familjedata eller synkjournalen kunde inte godkännas. Skrivningar har spärrats för att skydda originalfilen."
             }
         }
     }

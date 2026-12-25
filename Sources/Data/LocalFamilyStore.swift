@@ -1395,6 +1395,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 return
             }
             updated.calendarItemID = calendarID
+            // A linked health appointment is never a shareable recurrence.
+            // Remove legacy recurrence state before replacing its local projection.
+            skippedOccurrences.removeAll { $0.seriesID == calendarID }
+            occurrenceOverrides.removeAll { $0.seriesID == calendarID }
             let calendarItem = FamilyItem(
                 id: calendarID, familyID: family.id, title: title, details: updated.notes,
                 startsAt: updated.startsAt, endsAt: nil, kind: .healthVisit,
@@ -1425,11 +1429,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             healthRecords.append(updated)
         }
 
-        // Converting an appointment into a private health note must also clear
-        // any legacy shared calendar copy, without ever sharing health data.
+        // Any previously linked calendar projection may have been shared by
+        // an older build. Always remove that legacy copy on edit/conversion;
+        // the current health appointment remains local-only and is never upserted.
         let journalEntries: [FamilySyncJournalEntry]
-        if let family, let previousLinkedCalendarItem,
-           updated.type != .appointment && updated.type != .followUp {
+        if let family, let previousLinkedCalendarItem {
             journalEntries = recurrenceDeletionEntries(
                 for: previousLinkedCalendarItem,
                 previousSkipped: previousSkippedOccurrences,

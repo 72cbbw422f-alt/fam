@@ -325,4 +325,67 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+    func testClearingCompletedShoppingItemsCreatesTombstonesAndKeepsUncheckedItems() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addShoppingItem("Mjölk")
+        store.addShoppingItem("Bröd")
+        let milk = try XCTUnwrap(store.shoppingItems.first(where: { $0.title == "Mjölk" }))
+        let bread = try XCTUnwrap(store.shoppingItems.first(where: { $0.title == "Bröd" }))
+        store.setShoppingItem(milk.id, checked: true)
+
+        store.clearCompletedShoppingItems()
+
+        XCTAssertEqual(store.shoppingItems.map(\.id), [bread.id])
+        let milkEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == "ShoppingItem-\(milk.id.uuidString.lowercased())" }))
+        XCTAssertEqual(milkEntry.operation, .delete)
+        XCTAssertNil(milkEntry.payload)
+        let breadEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordName == "ShoppingItem-\(bread.id.uuidString.lowercased())" }))
+        XCTAssertEqual(breadEntry.operation, .upsert)
+    }
+
+    func testClearingAllShoppingItemsCreatesTombstonesForEveryItem() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addShoppingItem("Mjölk")
+        store.addShoppingItem("Bröd")
+        let itemIDs = Set(store.shoppingItems.map(\.id))
+
+        store.clearAllShoppingItems()
+
+        XCTAssertTrue(store.shoppingItems.isEmpty)
+        let tombstones = store.syncJournal.entries.filter {
+            $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem
+                && $0.operation == .delete
+        }
+        let deletedIDs = Set(tombstones.compactMap { entry in
+            UUID(uuidString: String(entry.recordName.dropFirst("ShoppingItem-".count)))
+        })
+        XCTAssertEqual(deletedIDs, itemIDs)
+        XCTAssertTrue(tombstones.allSatisfy { $0.payload == nil })
+    }
+
+    func testFailedBulkShoppingClearRestoresItemsAndJournal() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        store.addShoppingItem("Mjölk")
+        let item = try XCTUnwrap(store.shoppingItems.first)
+        store.setShoppingItem(item.id, checked: true)
+        let previousItems = store.shoppingItems
+        let previousJournal = store.syncJournal
+
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.removeItem(at: fileURL)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.clearCompletedShoppingItems()
+
+        XCTAssertEqual(store.shoppingItems, previousItems)
+        XCTAssertEqual(store.syncJournal, previousJournal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

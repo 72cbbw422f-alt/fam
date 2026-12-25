@@ -409,6 +409,38 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+    func testEditingLinkedHealthAppointmentTombstonesLegacyCopyWithoutUpsert() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Första vårdbesöket", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveHealthRecord(record)
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        var editedRecord = try XCTUnwrap(store.healthRecords.first)
+        editedRecord.title = "Uppdaterat privat vårdbesök"
+        editedRecord.notes = "Privat anteckning får inte delas"
+
+        store.saveHealthRecord(editedRecord)
+
+        XCTAssertEqual(store.items.first(where: { $0.id == calendarID })?.title,
+                       "Uppdaterat privat vårdbesök")
+        let entries = store.syncJournal.entries.filter {
+            $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+        }
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.operation, .delete)
+        XCTAssertNil(entries.first?.payload)
+        XCTAssertFalse(store.syncJournal.entries.contains {
+            $0.recordType == "HealthRecord"
+                || $0.recordName.contains(record.id.uuidString.lowercased())
+        })
+    }
+
     func testDeletingLinkedHealthAppointmentTombstonesOnlyLegacyCalendarCopy() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

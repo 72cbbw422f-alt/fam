@@ -48,6 +48,7 @@ Do not use a replacement date as the identity of a moved recurring occurrence. I
 - Unknown schema versions must be rejected and surfaced for migration; never decode them as the current version.
 - Keep a recoverable local archive before enabling first sync or changing the active provider.
 - The migration preflight requires exactly one owner profile in the family. Zero or multiple owners are treated as an unsafe ownership state and block CloudKit preparation; ownership must be resolved locally before migration.
+- A non-empty local outbox without an active family is an orphaned synchronization state. Creating a new family must be blocked until that journal is explicitly recovered or reviewed; it must never be silently rebound to a new family scope.
 - The local provider remains the fallback until CloudKit fetch, save, delete, offline replay and two-device conflict handling are implemented and verified.
 
 ## Local mutation journal boundary

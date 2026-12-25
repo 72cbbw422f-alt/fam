@@ -263,10 +263,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 80 else { return }
         let previous = members
-        members.append(FamilyMember(id: UUID(), familyID: family.id,
-                                    displayName: clean,
-                                    role: .child, linkedUserID: nil))
-        if !saveToDisk() { members = previous }
+        let member = FamilyMember(id: UUID(), familyID: family.id,
+                                  displayName: clean, role: .child, linkedUserID: nil)
+        members.append(member)
+        guard let entry = try? FamilySyncRecordMapper.member(member, familyID: family.id),
+              saveToDisk(enqueue: entry) else { members = previous; return }
     }
 
     func addMember(name: String, role: MemberRole = .member) {
@@ -274,9 +275,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80, role != .owner else { return }
         let previous = members
-        members.append(FamilyMember(id: UUID(), familyID: family.id,
-                                    displayName: clean, role: role, linkedUserID: nil))
-        if !saveToDisk() { members = previous }
+        let member = FamilyMember(id: UUID(), familyID: family.id,
+                                  displayName: clean, role: role, linkedUserID: nil)
+        members.append(member)
+        guard let entry = try? FamilySyncRecordMapper.member(member, familyID: family.id),
+              saveToDisk(enqueue: entry) else { members = previous; return }
     }
 
     func renameMember(id: UUID, name: String) {
@@ -285,14 +288,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard !clean.isEmpty, clean.count <= 80 else { return }
         let previous = members[index]
         members[index].displayName = clean
-        if !saveToDisk() { members[index] = previous }
+        guard let family, let entry = try? FamilySyncRecordMapper.member(members[index], familyID: family.id),
+              saveToDisk(enqueue: entry) else { members[index] = previous; return }
     }
 
     func updateMemberSymbol(id: UUID, symbolName: String?) {
         guard let index = members.firstIndex(where: { $0.id == id }) else { return }
         let previous = members[index]
         members[index].symbolName = symbolName
-        if !saveToDisk() { members[index] = previous }
+        guard let family, let entry = try? FamilySyncRecordMapper.member(members[index], familyID: family.id),
+              saveToDisk(enqueue: entry) else { members[index] = previous; return }
     }
 
     func deleteMember(id: UUID) {
@@ -730,10 +735,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 160 else { return }
         let previous = shoppingItems
-        shoppingItems.append(ShoppingItem(id: UUID(), listID: family.id,
-                                          title: clean, isChecked: false,
-                                          createdAt: .now, category: category))
-        if !saveToDisk() { shoppingItems = previous }
+        let item = ShoppingItem(id: UUID(), listID: family.id,
+                                title: clean, isChecked: false,
+                                createdAt: .now, category: category)
+        shoppingItems.append(item)
+        guard let entry = try? FamilySyncRecordMapper.shoppingItem(item, familyID: family.id),
+              saveToDisk(enqueue: entry) else { shoppingItems = previous; return }
     }
 
     func setShoppingItem(_ id: UUID, checked: Bool) {
@@ -741,14 +748,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               let index = shoppingItems.firstIndex(where: { $0.id == id && $0.listID == family.id }) else { return }
         let previous = shoppingItems
         shoppingItems[index].isChecked = checked
-        if !saveToDisk() { shoppingItems = previous }
+        guard let entry = try? FamilySyncRecordMapper.shoppingItem(shoppingItems[index], familyID: family.id),
+              saveToDisk(enqueue: entry) else { shoppingItems = previous; return }
     }
 
     func deleteShoppingItem(_ id: UUID) {
         guard let family, shoppingItems.contains(where: { $0.id == id && $0.listID == family.id }) else { return }
         let previous = shoppingItems
         shoppingItems.removeAll { $0.id == id && $0.listID == family.id }
-        if !saveToDisk() { shoppingItems = previous }
+        let entry = FamilySyncRecordMapper.deletion(
+            recordType: CloudKitRecordIdentity.RecordType.shoppingItem, id: id, familyID: family.id
+        )
+        guard saveToDisk(enqueue: entry) else { shoppingItems = previous; return }
     }
 
     func clearCompletedShoppingItems() {
@@ -868,10 +879,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 4000 else { return }
         let previous = messages
-        messages.append(FamilyMessage(id: UUID(), conversationID: conversationID,
-                                      kind: kind, senderID: senderID, text: clean,
-                                      sentAt: .now, readAt: nil))
-        if !saveToDisk() { messages = previous }
+        let message = FamilyMessage(id: UUID(), conversationID: conversationID,
+                                    kind: kind, senderID: senderID, text: clean,
+                                    sentAt: .now, readAt: nil)
+        messages.append(message)
+        guard let family, let entry = try? FamilySyncRecordMapper.message(message, familyID: family.id),
+              saveToDisk(enqueue: entry) else { messages = previous; return }
     }
 
     func markConversationRead(_ conversationID: String) {
@@ -1385,6 +1398,24 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 persistenceError = "Befintliga familjedata kunde inte återställas. Skrivningar har spärrats för att skydda originalfilen."
             }
         }
+    }
+
+    /// Enqueue and persist a domain mutation in one atomic snapshot write.
+    /// The caller restores its changed domain collection if this returns false.
+    @discardableResult
+    private func saveToDisk(enqueue entry: FamilySyncJournalEntry) -> Bool {
+        let previousJournal = syncJournal
+        do {
+            try syncJournal.enqueue(entry)
+        } catch {
+            persistenceError = "Ändringen kunde inte registreras för synkronisering."
+            return false
+        }
+        guard saveToDisk() else {
+            syncJournal = previousJournal
+            return false
+        }
+        return true
     }
 
     @discardableResult

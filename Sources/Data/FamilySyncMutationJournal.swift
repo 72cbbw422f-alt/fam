@@ -58,6 +58,27 @@ struct FamilySyncMutationJournal: Codable, Equatable {
 
     var pendingCount: Int { entries.count }
 
+    /// Validate persisted outbox invariants before a snapshot is trusted or replayed.
+    func validate(for familyID: UUID?) throws {
+        guard !entries.isEmpty || familyID != nil else { return }
+        guard let familyID else { throw JournalError.familyUnavailable }
+        let expectedScope = CloudKitRecordIdentity.familyScope(familyID)
+        var mutationIDs = Set<UUID>()
+        var recordIdentities = Set<String>()
+        for entry in entries {
+            let identity = "\(entry.recordType)|\(entry.recordName)"
+            guard entry.hasValidIdentity, entry.familyScope == expectedScope else {
+                throw JournalError.invalidEntry
+            }
+            guard mutationIDs.insert(entry.mutationID).inserted else {
+                throw JournalError.duplicateMutationID
+            }
+            guard recordIdentities.insert(identity).inserted else {
+                throw JournalError.duplicateRecordIdentity
+            }
+        }
+    }
+
     mutating func enqueue(_ entry: FamilySyncJournalEntry) throws {
         guard entry.hasValidIdentity else {
             throw JournalError.invalidEntry
@@ -100,5 +121,6 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         case familyScopeMismatch
         case recordIdentityScopeConflict
         case duplicateMutationID
+        case duplicateRecordIdentity
     }
 }

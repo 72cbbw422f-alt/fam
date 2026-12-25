@@ -152,6 +152,74 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         })
     }
 
+
+    func testMovedOccurrenceOverrideIsJournaledWithSeriesAtomically() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        var moved = series
+        moved.title = "Veckomöte flyttat"
+        moved.startsAt = anchor.addingTimeInterval(86_400)
+        moved.recurrenceFrequency = .none
+        moved.isRecurringYearly = false
+
+        store.saveOccurrenceOverride(seriesID: series.id, occurrenceDate: anchor, item: moved)
+
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+        XCTAssertTrue(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
+                && $0.operation == .upsert
+        })
+        XCTAssertTrue(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride
+                && $0.operation == .upsert
+        })
+        XCTAssertFalse(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
+                && $0.operation == .upsert
+        })
+    }
+
+    func testDeletingRecurringSeriesTombstonesSeriesAndItsExceptions() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        store.skipOccurrence(of: FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: nil, startsAt: anchor, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .none
+        ))
+
+        store.deleteItem(series)
+
+        XCTAssertFalse(store.items.contains { $0.id == series.id })
+        XCTAssertTrue(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
+                && $0.operation == .delete && $0.payload == nil
+        })
+        XCTAssertTrue(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
+                && $0.operation == .delete && $0.payload == nil
+        })
+    }
+
     func testDeletingSharedCalendarItemCreatesTombstone() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

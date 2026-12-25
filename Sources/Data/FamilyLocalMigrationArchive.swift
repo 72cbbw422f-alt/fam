@@ -29,6 +29,8 @@ struct FamilyLocalMigrationArchive: Codable {
     var invitations: [FamilyInvitation]? = nil
     var adultMembershipLinks: [AdultMembershipLink]? = nil
     var healthAccessGrants: [FamilyHealthAccessGrant]? = nil
+    /// Preserves pending local outbox work across recovery; never treated as proof of cloud delivery.
+    var syncJournal: FamilySyncMutationJournal? = nil
 
     enum ArchiveError: Error {
         case unsafeSource([String])
@@ -67,7 +69,8 @@ struct FamilyLocalMigrationArchive: Codable {
             healthReminders: repository.healthReminders,
             invitations: repository.invitations,
             adultMembershipLinks: repository.adultMembershipLinks,
-            healthAccessGrants: repository.healthAccessGrants
+            healthAccessGrants: repository.healthAccessGrants,
+            syncJournal: repository.syncJournal
         )
         try archive.validate()
         return archive
@@ -80,6 +83,7 @@ struct FamilyLocalMigrationArchive: Codable {
         case auditSchemaVersionMismatch
         case unsafeAudit
         case recordCountMismatch(String)
+        case invalidSyncJournal
     }
 
     /// Validate an archive after decoding it, before using it for recovery or import.
@@ -117,6 +121,17 @@ struct FamilyLocalMigrationArchive: Codable {
         for (collection, actualCount) in actualCounts {
             guard audit.recordCounts[collection] == actualCount else {
                 throw ValidationError.recordCountMismatch(collection)
+            }
+        }
+        let journalEntries = syncJournal?.entries ?? []
+        let expectedScope = CloudKitRecordIdentity.familyScope(familyID)
+        var journalIdentities = Set<String>()
+        for entry in journalEntries {
+            let identity = "\(entry.recordType)|\(entry.recordName)"
+            guard entry.hasValidIdentity,
+                  entry.familyScope == expectedScope,
+                  journalIdentities.insert(identity).inserted else {
+                throw ValidationError.invalidSyncJournal
             }
         }
     }

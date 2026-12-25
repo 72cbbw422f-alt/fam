@@ -63,4 +63,36 @@ final class FamilySyncRecordMapperTests: XCTestCase {
             XCTAssertEqual($0 as? FamilySyncRecordMapper.MappingError, .emptyMessageConversation)
         }
     }
+    func testCalendarMapperRejectsHealthRelatedKinds() {
+        let familyID = UUID()
+        for kind in [FamilyItemKind.healthVisit, .dentist, .medication] {
+            let item = FamilyItem(
+                id: UUID(), familyID: familyID, title: "Privat vårduppgift",
+                details: "Ska inte delas", startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+                endsAt: nil, kind: kind, memberID: nil,
+                isRecurringYearly: false, reminderOffsets: []
+            )
+
+            XCTAssertThrowsError(try FamilySyncRecordMapper.calendarItem(item, familyID: familyID)) {
+                XCTAssertEqual($0 as? FamilySyncRecordMapper.MappingError, .healthRelatedCalendarItemNotShareable)
+            }
+        }
+    }
+
+    func testCalendarMapperAcceptsOrdinaryFamilyEvent() throws {
+        let familyID = UUID()
+        let item = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Familjemiddag",
+            details: nil, startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: []
+        )
+
+        let entry = try FamilySyncRecordMapper.calendarItem(item, familyID: familyID)
+
+        XCTAssertEqual(entry.recordType, CloudKitRecordIdentity.RecordType.calendarItem)
+        XCTAssertEqual(entry.operation, .upsert)
+        XCTAssertNotNil(entry.payload)
+    }
+
 }

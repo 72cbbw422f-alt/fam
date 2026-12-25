@@ -3,12 +3,12 @@ import Foundation
 
 /// A versioned, family-scoped envelope for Codable domain records.
 ///
-/// The envelope deliberately stores the domain payload as data instead of
-/// spreading every Swift property across CloudKit fields. This keeps the
-/// first schema migration explicit and prevents accidental partial writes.
-/// Record type and stable record name remain visible to CloudKit queries.
+/// The envelope stores the domain payload as data while retaining the logical
+/// entity type as a queryable field. This separates the stable CloudKit
+/// envelope type from the app's domain record types.
 enum CloudKitPayloadCodec {
     static let recordType = "FamilyPayload"
+    static let entityTypeField = "entityType"
     static let payloadField = "payload"
     static let familyScopeField = "familyScope"
     static let schemaVersionField = "schemaVersion"
@@ -17,6 +17,7 @@ enum CloudKitPayloadCodec {
 
     enum CodecError: Error, Equatable {
         case invalidRecordIdentity
+        case entityTypeMismatch
         case familyScopeMismatch
         case missingPayload
         case unsupportedSchemaVersion(Int)
@@ -29,12 +30,15 @@ enum CloudKitPayloadCodec {
         updatedAt: Date = .now,
         encoder: JSONEncoder = JSONEncoder()
     ) throws -> CKRecord {
-        guard !identity.recordName.isEmpty, !identity.familyScope.isEmpty else {
+        guard !identity.recordType.isEmpty,
+              !identity.recordName.isEmpty,
+              !identity.familyScope.isEmpty else {
             throw CodecError.invalidRecordIdentity
         }
 
         let recordID = CKRecord.ID(recordName: identity.recordName)
         let record = CKRecord(recordType: recordType, recordID: recordID)
+        record[entityTypeField] = identity.recordType as CKRecordValue
         record[familyScopeField] = identity.familyScope as CKRecordValue
         record[schemaVersionField] = currentSchemaVersion as CKRecordValue
         record[updatedAtField] = updatedAt as CKRecordValue
@@ -46,11 +50,20 @@ enum CloudKitPayloadCodec {
         _ type: Value.Type,
         from record: CKRecord,
         expectedFamilyScope: String,
+        expectedEntityType: String? = nil,
         decoder: JSONDecoder = JSONDecoder()
     ) throws -> Value {
         guard record.recordType == recordType,
               !record.recordID.recordName.isEmpty else {
             throw CodecError.invalidRecordIdentity
+        }
+
+        guard let entityType = record[entityTypeField] as? String,
+              !entityType.isEmpty else {
+            throw CodecError.invalidRecordIdentity
+        }
+        if let expectedEntityType, entityType != expectedEntityType {
+            throw CodecError.entityTypeMismatch
         }
 
         guard let familyScope = record[familyScopeField] as? String,

@@ -19,6 +19,7 @@ enum CloudKitPayloadCodec {
         case invalidRecordIdentity
         case entityTypeMismatch
         case familyScopeMismatch
+        case missingUpdatedAt
         case missingPayload
         case unsupportedSchemaVersion(Int)
         case malformedPayload
@@ -69,9 +70,15 @@ enum CloudKitPayloadCodec {
             throw CodecError.entityTypeMismatch
         }
 
-        guard let familyScope = record[familyScopeField] as? String,
+        guard !expectedFamilyScope.isEmpty,
+              let familyScope = record[familyScopeField] as? String,
               familyScope == expectedFamilyScope else {
             throw CodecError.familyScopeMismatch
+        }
+
+        guard let updatedAt = record[updatedAtField] as? Date,
+              updatedAt.timeIntervalSince1970.isFinite else {
+            throw CodecError.missingUpdatedAt
         }
 
         guard let version = record[schemaVersionField] as? Int else {

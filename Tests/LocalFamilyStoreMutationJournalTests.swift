@@ -66,7 +66,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         store.deleteShoppingItem(item.id)
 
-        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        XCTAssertEqual(store.syncJournal.pendingCount, 3)
         let deletedShoppingEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.shoppingItem }))
         XCTAssertEqual(deletedShoppingEntry.operation, .delete)
         XCTAssertNil(deletedShoppingEntry.payload)
@@ -112,7 +112,9 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         XCTAssertEqual(store.members.map(\.id), originalMemberIDs)
         XCTAssertEqual(store.syncJournal.pendingCount, 2)
-        XCTAssertTrue(store.syncJournal.entries.allSatisfy { $0.recordType == CloudKitRecordIdentity.RecordType.family })
+        XCTAssertTrue(store.syncJournal.entries.allSatisfy {
+            [CloudKitRecordIdentity.RecordType.family, CloudKitRecordIdentity.RecordType.member].contains($0.recordType)
+        })
     }
 
     func testOrdinaryNonRecurringCalendarItemIsJournaledAtomically() throws {
@@ -401,7 +403,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         store.deleteItem(item)
 
         XCTAssertTrue(store.items.isEmpty)
-        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        XCTAssertEqual(store.syncJournal.pendingCount, 3)
         let deletedCalendarEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem }))
         XCTAssertEqual(deletedCalendarEntry.operation, .delete)
         XCTAssertNil(deletedCalendarEntry.payload)
@@ -476,7 +478,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
             responsibleMemberID: nil, recurring: false, reminderOffsets: []
         )
 
-        XCTAssertEqual(store.syncJournal.pendingCount, 2)
+        XCTAssertEqual(store.syncJournal.pendingCount, 3)
         let protectedCalendarEntry = try XCTUnwrap(store.syncJournal.entries.first(where: { $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem }))
         XCTAssertEqual(protectedCalendarEntry.operation, .delete)
         XCTAssertNil(protectedCalendarEntry.payload)

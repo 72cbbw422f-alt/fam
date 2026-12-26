@@ -21,6 +21,22 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         return try FamilySyncRecordMapper.message(message, familyID: familyID)
     }
 
+    func testMalformedPayloadIsRejectedWithoutMutatingJournal() throws {
+        let familyID = UUID()
+        let valid = try validMessageEntry(familyID: familyID)
+        let malformed = FamilySyncJournalEntry(
+            recordType: valid.recordType,
+            recordName: valid.recordName,
+            familyScope: valid.familyScope,
+            operation: .upsert,
+            payload: Data("{\"text\":\"missing identity\"}".utf8)
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(malformed))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
     func testJournalSurvivesStoreRecreation() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

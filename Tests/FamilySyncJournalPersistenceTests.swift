@@ -9,6 +9,18 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
             .appendingPathComponent("familjen-local-data.json")
     }
 
+    private func validMessageEntry(
+        familyID: UUID,
+        id: UUID = UUID(),
+        text: String = "Hej"
+    ) throws -> FamilySyncJournalEntry {
+        let message = FamilyMessage(
+            id: id, conversationID: "family", kind: .family,
+            senderID: UUID(), text: text, sentAt: .now, readAt: nil
+        )
+        return try FamilySyncRecordMapper.message(message, familyID: familyID)
+    }
+
     func testJournalSurvivesStoreRecreation() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
@@ -16,13 +28,7 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         let firstStore = LocalFamilyStore(fileURL: url)
         firstStore.createFamily(name: "Familjen", ownerName: "Vuxen")
         let familyID = try XCTUnwrap(firstStore.family?.id)
-        let entry = FamilySyncJournalEntry(
-            recordType: "FamilyMessage",
-            recordName: "FamilyMessage-00000000-0000-0000-0000-000000000001",
-            familyScope: CloudKitRecordIdentity.familyScope(familyID),
-            operation: .upsert,
-            payload: Data("{\"text\":\"hello\"}".utf8)
-        )
+        let entry = try validMessageEntry(familyID: familyID)
 
         try firstStore.enqueueSyncMutation(entry)
         XCTAssertTrue(firstStore.syncJournal.entries.contains(entry))
@@ -38,13 +44,7 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         let store = LocalFamilyStore(fileURL: url)
         store.createFamily(name: "Familjen", ownerName: "Vuxen")
         let familyID = try XCTUnwrap(store.family?.id)
-        let entry = FamilySyncJournalEntry(
-            recordType: "FamilyMessage",
-            recordName: "FamilyMessage-00000000-0000-0000-0000-000000000002",
-            familyScope: CloudKitRecordIdentity.familyScope(familyID),
-            operation: .upsert,
-            payload: Data("{}".utf8)
-        )
+        let entry = try validMessageEntry(familyID: familyID)
 
         try store.enqueueSyncMutation(entry)
         try store.acknowledgeSyncMutation(entry.mutationID)
@@ -61,21 +61,10 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         let store = LocalFamilyStore(fileURL: url)
         store.createFamily(name: "Familjen", ownerName: "Vuxen")
         let familyID = try XCTUnwrap(store.family?.id)
-        let recordName = "FamilyMessage-00000000-0000-0000-0000-000000000004"
-        let oldMutation = FamilySyncJournalEntry(
-            recordType: "FamilyMessage",
-            recordName: recordName,
-            familyScope: CloudKitRecordIdentity.familyScope(familyID),
-            operation: .upsert,
-            payload: Data("old".utf8)
-        )
-        let newerMutation = FamilySyncJournalEntry(
-            recordType: "FamilyMessage",
-            recordName: recordName,
-            familyScope: CloudKitRecordIdentity.familyScope(familyID),
-            operation: .upsert,
-            payload: Data("new".utf8)
-        )
+        let messageID = UUID()
+        let oldMutation = try validMessageEntry(familyID: familyID, id: messageID, text: "old")
+        let newerMutation = try validMessageEntry(familyID: familyID, id: messageID, text: "new")
+        let recordName = oldMutation.recordName
 
         try store.enqueueSyncMutation(oldMutation)
         try store.enqueueSyncMutation(newerMutation)
@@ -102,13 +91,7 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         let store = LocalFamilyStore(fileURL: url)
         store.createFamily(name: "Familjen", ownerName: "Vuxen")
         let familyID = try XCTUnwrap(store.family?.id)
-        let entry = FamilySyncJournalEntry(
-            recordType: "FamilyMessage",
-            recordName: "FamilyMessage-00000000-0000-0000-0000-000000000003",
-            familyScope: CloudKitRecordIdentity.familyScope(familyID),
-            operation: .upsert,
-            payload: Data("{}".utf8)
-        )
+        let entry = try validMessageEntry(familyID: familyID)
 
         try store.enqueueSyncMutation(entry)
         try store.recordSyncMutationFailure(entry.mutationID, message: "Temporary network failure")

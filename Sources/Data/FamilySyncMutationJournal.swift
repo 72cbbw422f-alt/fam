@@ -79,6 +79,9 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             guard Self.hasShareableRecordIdentity(entry) else {
                 throw JournalError.nonShareableRecordType
             }
+            guard Self.payloadMatchesRecordIdentity(entry) else {
+                throw JournalError.payloadIdentityMismatch
+            }
             guard mutationIDs.insert(entry.mutationID).inserted else {
                 throw JournalError.duplicateMutationID
             }
@@ -132,6 +135,59 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         guard let parsedID = UUID(uuidString: seriesID),
               seriesID == parsedID.uuidString.lowercased() else { return false }
         return dateKey.utf8.count == 8 && dateKey.utf8.allSatisfy { (48...57).contains($0) }
+    }
+
+    /// Validate that an upsert payload describes the exact record key it
+    /// claims to represent. This catches stale or tampered payloads before
+    /// a restored journal can ever be handed to a future sync transport.
+    private static func payloadMatchesRecordIdentity(_ entry: FamilySyncJournalEntry) -> Bool {
+        guard entry.operation == .upsert else { return entry.payload == nil }
+        guard let payload = entry.payload,
+              let object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any] else {
+            return false
+        }
+
+        guard let familyID = UUID(uuidString: entry.familyScope) else { return false }
+
+        if entry.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
+            || entry.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride {
+            guard let suffix = entry.recordName.split(separator: "-", maxSplits: 1).last,
+                  let seriesPart = suffix.split(separator: "-", maxSplits: 1).first,
+                  let seriesID = UUID(uuidString: String(seriesPart)),
+                  let payloadSeries = object["seriesID"] as? String,
+                  UUID(uuidString: payloadSeries) == seriesID,
+                  let occurrenceDate = object["occurrenceDate"] as? NSNumber else {
+                return false
+            }
+            return occurrenceDate.doubleValue.isFinite
+        }
+
+        guard let rawID = object["id"] as? String,
+              let payloadID = UUID(uuidString: rawID) else { return false }
+        let expectedID: UUID
+        if entry.recordType == CloudKitRecordIdentity.RecordType.family {
+            expectedID = familyID
+        } else {
+            let prefix = entry.recordType + "-"
+            guard entry.recordName.hasPrefix(prefix),
+                  let parsed = UUID(uuidString: String(entry.recordName.dropFirst(prefix.count))) else {
+                return false
+            }
+            expectedID = parsed
+        }
+        guard payloadID == expectedID else { return false }
+
+        if let payloadFamily = object["family_id"] as? String {
+            guard UUID(uuidString: payloadFamily) == familyID else { return false }
+        }
+        if let listID = object["list_id"] as? String {
+            guard UUID(uuidString: listID) == familyID else { return false }
+        }
+        if entry.recordType == CloudKitRecordIdentity.RecordType.message,
+           let kind = object["kind"] as? String, kind != "family" {
+            return false
+        }
+        return true
     }
 
     private struct RecordIdentity: Hashable {
@@ -193,5 +249,6 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         case duplicateMutationID
         case duplicateRecordIdentity
         case nonShareableRecordType
+        case payloadIdentityMismatch
     }
 }

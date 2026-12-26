@@ -701,12 +701,22 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 }
             } else if let previous = previousStoredItem,
                       previous.recurrenceFrequency != .none || previous.isRecurringYearly {
-                journalEntries.append(contentsOf: recurrenceDeletionEntries(
-                    for: previous,
-                    previousSkipped: previousSkippedOccurrences,
-                    previousOverrides: previousOccurrenceOverrides,
-                    familyID: family.id
-                ))
+                do {
+                    journalEntries.append(contentsOf: try recurrenceDeletionEntries(
+                        for: previous,
+                        previousSkipped: previousSkippedOccurrences,
+                        previousOverrides: previousOccurrenceOverrides,
+                        familyID: family.id
+                    ))
+                } catch {
+                    items = previousItems
+                    skippedOccurrences = previousSkippedOccurrences
+                    occurrenceOverrides = previousOccurrenceOverrides
+                    healthRecords = previousHealthRecords
+                    giftIdeas = previousGiftIdeas
+                    persistenceError = "Aktivitetens återkommande undantag kunde inte rensas säkert. Ändringen sparades inte."
+                    return
+                }
             } else if previousItemWasShareable {
                 journalEntries.append(FamilySyncRecordMapper.deletion(
                     recordType: CloudKitRecordIdentity.RecordType.calendarItem,
@@ -775,12 +785,23 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         if let family {
             var journalEntries: [FamilySyncJournalEntry] = []
             if storedItem.recurrenceFrequency != .none || storedItem.isRecurringYearly {
-                journalEntries.append(contentsOf: recurrenceDeletionEntries(
-                    for: storedItem,
-                    previousSkipped: previousSkippedOccurrences,
-                    previousOverrides: previousOccurrenceOverrides,
-                    familyID: family.id
-                ))
+                do {
+                    journalEntries.append(contentsOf: try recurrenceDeletionEntries(
+                        for: storedItem,
+                        previousSkipped: previousSkippedOccurrences,
+                        previousOverrides: previousOccurrenceOverrides,
+                        familyID: family.id
+                    ))
+                } catch {
+                    items = previousItems
+                    skippedOccurrences = previousSkippedOccurrences
+                    occurrenceOverrides = previousOccurrenceOverrides
+                    healthRecords = previousHealthRecords
+                    healthReminders = previousHealthReminders
+                    giftIdeas = previousGiftIdeas
+                    persistenceError = "Aktivitetens återkommande undantag kunde inte rensas säkert. Borttagningen sparades inte."
+                    return
+                }
             } else if shouldEnqueueCalendarDeletion {
                 journalEntries.append(FamilySyncRecordMapper.deletion(
                     recordType: CloudKitRecordIdentity.RecordType.calendarItem,
@@ -910,29 +931,34 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         previousSkipped: [FamilyOccurrenceException],
         previousOverrides: [FamilyOccurrenceOverride],
         familyID: UUID
-    ) -> [FamilySyncJournalEntry] {
+    ) throws -> [FamilySyncJournalEntry] {
         var entries = [FamilySyncRecordMapper.deletion(
             recordType: CloudKitRecordIdentity.RecordType.calendarItem,
             id: series.id,
             familyID: familyID
         )]
+        let seriesSkipped = previousSkipped.filter { $0.seriesID == series.id }
+        let seriesOverrides = previousOverrides.filter { $0.seriesID == series.id }
+        guard !seriesSkipped.isEmpty || !seriesOverrides.isEmpty else { return entries }
         guard let timeZone = series.recurrenceTimeZoneIdentifier,
-              TimeZone(identifier: timeZone) != nil else { return entries }
-        for value in previousSkipped where value.seriesID == series.id {
-            if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
+              TimeZone(identifier: timeZone) != nil else {
+            throw FamilySyncRecordMapper.MappingError.invalidOccurrenceException
+        }
+        for value in seriesSkipped {
+            entries.append(try FamilySyncRecordMapper.occurrenceDeletion(
                 seriesID: series.id, occurrenceDate: value.occurrenceDate,
                 timeZoneIdentifier: timeZone,
                 recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
                 familyID: familyID
-            ) { entries.append(tombstone) }
+            ))
         }
-        for value in previousOverrides where value.seriesID == series.id {
-            if let tombstone = try? FamilySyncRecordMapper.occurrenceDeletion(
+        for value in seriesOverrides {
+            entries.append(try FamilySyncRecordMapper.occurrenceDeletion(
                 seriesID: series.id, occurrenceDate: value.occurrenceDate,
                 timeZoneIdentifier: timeZone,
                 recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
                 familyID: familyID
-            ) { entries.append(tombstone) }
+            ))
         }
         return entries
     }
@@ -1446,12 +1472,21 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         // the current health appointment remains local-only and is never upserted.
         let journalEntries: [FamilySyncJournalEntry]
         if let family, let previousLinkedCalendarItem {
-            journalEntries = recurrenceDeletionEntries(
-                for: previousLinkedCalendarItem,
-                previousSkipped: previousSkippedOccurrences,
-                previousOverrides: previousOccurrenceOverrides,
-                familyID: family.id
-            )
+            do {
+                journalEntries = try recurrenceDeletionEntries(
+                    for: previousLinkedCalendarItem,
+                    previousSkipped: previousSkippedOccurrences,
+                    previousOverrides: previousOccurrenceOverrides,
+                    familyID: family.id
+                )
+            } catch {
+                healthRecords = previousRecords
+                items = previousItems
+                skippedOccurrences = previousSkippedOccurrences
+                occurrenceOverrides = previousOccurrenceOverrides
+                persistenceError = "Hälsobesökets gamla kalenderkoppling kunde inte rensas säkert. Ändringen sparades inte."
+                return
+            }
         } else {
             journalEntries = []
         }
@@ -1489,12 +1524,22 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         // legacy shared calendar representation; never enqueue the health record.
         let journalEntries: [FamilySyncJournalEntry]
         if let family, let linkedCalendarItem {
-            journalEntries = recurrenceDeletionEntries(
-                for: linkedCalendarItem,
-                previousSkipped: previousSkippedOccurrences,
-                previousOverrides: previousOccurrenceOverrides,
-                familyID: family.id
-            )
+            do {
+                journalEntries = try recurrenceDeletionEntries(
+                    for: linkedCalendarItem,
+                    previousSkipped: previousSkippedOccurrences,
+                    previousOverrides: previousOccurrenceOverrides,
+                    familyID: family.id
+                )
+            } catch {
+                healthRecords = previousRecords
+                items = previousItems
+                skippedOccurrences = previousSkippedOccurrences
+                occurrenceOverrides = previousOccurrenceOverrides
+                healthReminders = previousReminders
+                persistenceError = "Hälsopostens gamla kalenderkoppling kunde inte rensas säkert. Borttagningen sparades inte."
+                return
+            }
         } else {
             journalEntries = []
         }

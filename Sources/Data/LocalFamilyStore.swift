@@ -397,7 +397,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 // remote representation using tombstones only—never a payload.
                 for item in previousItems where linkedHealthCalendarIDs.contains(item.id) {
                     if item.recurrenceFrequency != .none || item.isRecurringYearly {
-                        journalEntries.append(contentsOf: recurrenceDeletionEntries(
+                        journalEntries.append(contentsOf: try recurrenceDeletionEntries(
                             for: item,
                             previousSkipped: previousSkippedOccurrences,
                             previousOverrides: previousOccurrenceOverrides,

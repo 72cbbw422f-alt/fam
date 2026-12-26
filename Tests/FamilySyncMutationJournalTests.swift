@@ -6,7 +6,7 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         mutation: UUID = UUID(),
         record: String = "FamilyMessage-00000000-0000-0000-0000-000000000001",
         operation: FamilySyncJournalEntry.Operation = .upsert,
-        payload: Data? = Data("{}".utf8),
+        payload: Data? = Data("{\"id\":\"00000000-0000-0000-0000-000000000001\",\"kind\":\"family\"}".utf8),
         scope: String = "00000000-0000-0000-0000-000000000001"
     ) -> FamilySyncJournalEntry {
         FamilySyncJournalEntry(
@@ -272,7 +272,7 @@ final class FamilySyncMutationJournalTests: XCTestCase {
             ),
             familyScope: CloudKitRecordIdentity.familyScope(familyID),
             operation: .upsert,
-            payload: Data("{}".utf8)
+            payload: Data("{\"id\":\"\(familyID.uuidString)\"}".utf8)
         )
         var journal = FamilySyncMutationJournal()
 
@@ -291,6 +291,48 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         )
         XCTAssertThrowsError(try journal.enqueue(mismatched)) { error in
             XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .nonShareableRecordType)
+        }
+    }
+
+    func testPersistedUpsertPayloadMustMatchItsRecordID() throws {
+        let familyID = UUID()
+        let recordID = UUID()
+        let entry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.message,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.message, id: recordID
+            ),
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: Data("{\"id\":\"\(UUID().uuidString)\",\"kind\":\"family\"}".utf8)
+        )
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(entry)
+
+        XCTAssertThrowsError(try journal.validate(for: familyID)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .payloadIdentityMismatch)
+        }
+    }
+
+    func testPersistedMemberPayloadMustBelongToJournalFamily() throws {
+        let familyID = UUID()
+        let memberID = UUID()
+        let otherFamilyID = UUID()
+        let payload = Data("{\"id\":\"\(memberID.uuidString)\",\"family_id\":\"\(otherFamilyID.uuidString)\"}".utf8)
+        let entry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.member,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.member, id: memberID
+            ),
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: payload
+        )
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(entry)
+
+        XCTAssertThrowsError(try journal.validate(for: familyID)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .payloadIdentityMismatch)
         }
     }
 

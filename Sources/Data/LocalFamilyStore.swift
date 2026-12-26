@@ -1976,15 +1976,20 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             messages = snapshot.messages ?? []
         } catch {
             // Keep the unreadable source in place and preserve a separate recovery copy.
-            // This makes the recovery requirement detectable after an app restart.
-            let recoveryURL = fileURL.deletingLastPathComponent()
-                .appendingPathComponent("\(fileURL.lastPathComponent).corrupt-\(UUID().uuidString)")
+            // Compare bytes rather than only checking whether any older backup exists:
+            // a later, different damaged snapshot must receive its own quarantine copy.
             do {
-                if existingCorruptSnapshotBackups().isEmpty {
-                    try FileManager.default.copyItem(at: fileURL, to: recoveryURL)
+                let currentBytes = try Data(contentsOf: fileURL)
+                let alreadyPreserved = existingCorruptSnapshotBackups().contains {
+                    (try? Data(contentsOf: $0)) == currentBytes
+                }
+                if !alreadyPreserved {
+                    let recoveryURL = fileURL.deletingLastPathComponent()
+                        .appendingPathComponent("\(fileURL.lastPathComponent).corrupt-\(UUID().uuidString)")
+                    try currentBytes.write(to: recoveryURL, options: .atomic)
                 }
                 persistenceBlockedByCorruption = true
-                persistenceError = "Familjedata eller synkjournalen kunde inte godkännas. Originalfilen och en återställningskopia har bevarats. Skrivningar är spärrade tills data har återställts."
+                persistenceError = "Familjedata eller synkjournalen kunde inte godkännas. Originalfilen och dess återställningskopia har bevarats. Skrivningar är spärrade tills data har återställts."
             } catch {
                 // Never overwrite the only copy if recovery preservation failed.
                 persistenceBlockedByCorruption = true

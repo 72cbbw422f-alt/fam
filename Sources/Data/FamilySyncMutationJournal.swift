@@ -151,9 +151,11 @@ struct FamilySyncMutationJournal: Codable, Equatable {
 
         if entry.recordType == CloudKitRecordIdentity.RecordType.occurrenceException
             || entry.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride {
-            guard let suffix = entry.recordName.split(separator: "-", maxSplits: 1).last,
-                  let seriesPart = suffix.split(separator: "-", maxSplits: 1).first,
-                  let seriesID = UUID(uuidString: String(seriesPart)),
+            let prefix = entry.recordType + "-"
+            guard entry.recordName.hasPrefix(prefix) else { return false }
+            let suffix = String(entry.recordName.dropFirst(prefix.count))
+            guard suffix.count == 45,
+                  let seriesID = UUID(uuidString: String(suffix.prefix(36))),
                   let payloadSeries = object["seriesID"] as? String,
                   UUID(uuidString: payloadSeries) == seriesID,
                   let occurrenceDate = object["occurrenceDate"] as? NSNumber else {

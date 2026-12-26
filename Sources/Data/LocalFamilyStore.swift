@@ -856,24 +856,28 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 id: series.id,
                 familyID: familyID
             )]
-            if let timeZone = series.recurrenceTimeZoneIdentifier,
-               TimeZone(identifier: timeZone) != nil {
-                for value in previousSkipped where value.seriesID == series.id {
-                    if let entry = try? FamilySyncRecordMapper.occurrenceDeletion(
-                        seriesID: series.id, occurrenceDate: value.occurrenceDate,
-                        timeZoneIdentifier: timeZone,
-                        recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
-                        familyID: familyID
-                    ) { tombstones.append(entry) }
-                }
-                for value in previousOverrides where value.seriesID == series.id {
-                    if let entry = try? FamilySyncRecordMapper.occurrenceDeletion(
-                        seriesID: series.id, occurrenceDate: value.occurrenceDate,
-                        timeZoneIdentifier: timeZone,
-                        recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
-                        familyID: familyID
-                    ) { tombstones.append(entry) }
-                }
+            let seriesSkipped = previousSkipped.filter { $0.seriesID == series.id }
+            let seriesOverrides = previousOverrides.filter { $0.seriesID == series.id }
+            guard !seriesSkipped.isEmpty || !seriesOverrides.isEmpty else { return tombstones }
+            guard let timeZone = series.recurrenceTimeZoneIdentifier,
+                  TimeZone(identifier: timeZone) != nil else {
+                throw FamilySyncRecordMapper.MappingError.invalidOccurrenceException
+            }
+            for value in seriesSkipped {
+                tombstones.append(try FamilySyncRecordMapper.occurrenceDeletion(
+                    seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                    timeZoneIdentifier: timeZone,
+                    recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+                    familyID: familyID
+                ))
+            }
+            for value in seriesOverrides {
+                tombstones.append(try FamilySyncRecordMapper.occurrenceDeletion(
+                    seriesID: series.id, occurrenceDate: value.occurrenceDate,
+                    timeZoneIdentifier: timeZone,
+                    recordType: CloudKitRecordIdentity.RecordType.occurrenceOverride,
+                    familyID: familyID
+                ))
             }
             return tombstones
         }

@@ -33,7 +33,10 @@ enum FamilySyncConflictPolicy {
         guard existing.recordType == incoming.recordType,
               existing.recordName == incoming.recordName,
               existing.familyScope == incoming.familyScope,
-              !existing.familyScope.isEmpty else {
+              let familyID = UUID(uuidString: existing.familyScope),
+              existing.familyScope == familyID.uuidString.lowercased(),
+              existing.serverModifiedAt.timeIntervalSince1970.isFinite,
+              incoming.serverModifiedAt.timeIntervalSince1970.isFinite else {
             return .identityMismatch
         }
 

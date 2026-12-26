@@ -138,4 +138,58 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(restoredEntry.attemptCount, 1)
         XCTAssertEqual(restoredEntry.lastError, "Temporary network failure")
     }
+
+    func testFailureMetadataTrimsAndBoundsPersistedErrorMessages() throws {
+        let url = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let store = LocalFamilyStore(fileURL: url)
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let familyID = try XCTUnwrap(store.family?.id)
+        let entry = try validMessageEntry(familyID: familyID)
+        try store.enqueueSyncMutation(entry)
+
+        let oversizedMessage = "  " + String(repeating: "x", count: 600) + "  "
+        try store.recordSyncMutationFailure(entry.mutationID, message: oversizedMessage)
+
+        let reopenedStore = LocalFamilyStore(fileURL: url)
+        let failedEntry = try XCTUnwrap(reopenedStore.syncJournal.entries.first {
+            $0.mutationID == entry.mutationID
+        })
+        XCTAssertEqual(failedEntry.attemptCount, 1)
+        XCTAssertEqual(failedEntry.lastError?.count, 500)
+        XCTAssertEqual(failedEntry.lastError, String(repeating: "x", count: 500))
+
+        try reopenedStore.recordSyncMutationFailure(entry.mutationID, message: "   ")
+        let clearedStore = LocalFamilyStore(fileURL: url)
+        let clearedEntry = try XCTUnwrap(clearedStore.syncJournal.entries.first {
+            $0.mutationID == entry.mutationID
+        })
+        XCTAssertEqual(clearedEntry.attemptCount, 2)
+        XCTAssertNil(clearedEntry.lastError)
+    }
+
+    func testFailureRetryCountSaturatesAtIntegerMaximum() throws {
+        let familyID = UUID()
+        let mapped = try validMessageEntry(familyID: familyID)
+        let entry = FamilySyncJournalEntry(
+            mutationID: mapped.mutationID,
+            recordType: mapped.recordType,
+            recordName: mapped.recordName,
+            familyScope: mapped.familyScope,
+            operation: mapped.operation,
+            payload: mapped.payload,
+            attemptCount: Int.max
+        )
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(entry)
+
+        journal.recordFailure(mutationID: entry.mutationID, message: "Retry")
+
+        let retained = try XCTUnwrap(journal.entries.first)
+        XCTAssertEqual(retained.attemptCount, Int.max)
+        XCTAssertEqual(retained.lastError, "Retry")
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
+
 }

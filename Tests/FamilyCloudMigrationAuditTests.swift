@@ -122,25 +122,40 @@ final class FamilyCloudMigrationAuditTests: XCTestCase {
 
     func testGiftIdeasAndChristmasGiftsAreCheckedAgainstExistingFamilyMembers() {
         let familyID = UUID()
+        let otherFamilyID = UUID()
         let member = makeMember(familyID: familyID)
+        let otherFamilyMember = makeMember(familyID: otherFamilyID)
         let birthday = makeItem(familyID: familyID, memberID: member.id, frequency: .none)
-        let otherFamilyMemberID = UUID()
+        let otherBirthday = makeItem(familyID: otherFamilyID, memberID: otherFamilyMember.id, frequency: .none)
+
+        let validGiftIdea = GiftIdea(
+            memberID: member.id, birthdayItemID: birthday.id, title: "Valid"
+        )
         let orphanGiftIdea = GiftIdea(
-            memberID: otherFamilyMemberID, birthdayItemID: birthday.id,
-            title: "Orphaned gift idea"
+            memberID: otherFamilyMember.id, birthdayItemID: otherBirthday.id, title: "Orphan"
+        )
+        let validChristmasGift = ChristmasGift(
+            recipient: "Test", title: "Valid", responsibleMemberID: member.id
         )
         let orphanChristmasGift = ChristmasGift(
-            recipient: "Test", title: "Orphaned gift",
-            responsibleMemberID: otherFamilyMemberID
+            recipient: "Test", title: "Orphan", responsibleMemberID: otherFamilyMember.id
         )
 
-        let giftIdeaIsInvalid = !Set([member.id]).contains(orphanGiftIdea.memberID)
-            || !Set([birthday.id]).contains(orphanGiftIdea.birthdayItemID)
-        let christmasGiftIsInvalid = orphanChristmasGift.responsibleMemberID
-            .map { !Set([member.id]).contains($0) } ?? false
+        XCTAssertTrue(FamilyCloudMigrationAudit.giftRelationshipIntegrityIssues(
+            giftIdeas: [validGiftIdea], christmasGifts: [validChristmasGift],
+            members: [member], calendarItems: [birthday], familyID: familyID
+        ).isEmpty)
 
-        XCTAssertTrue(giftIdeaIsInvalid)
-        XCTAssertTrue(christmasGiftIsInvalid)
+        let issues = FamilyCloudMigrationAudit.giftRelationshipIntegrityIssues(
+            giftIdeas: [validGiftIdea, orphanGiftIdea],
+            christmasGifts: [validChristmasGift, orphanChristmasGift],
+            members: [member, otherFamilyMember],
+            calendarItems: [birthday, otherBirthday],
+            familyID: familyID
+        )
+        XCTAssertEqual(issues.count, 2)
+        XCTAssertTrue(issues.contains { $0.contains("presentidéer") })
+        XCTAssertTrue(issues.contains { $0.contains("julklappar") })
     }
 
     func testMedicationPickupMustReferencePrescriptionForSameFamilyMember() {

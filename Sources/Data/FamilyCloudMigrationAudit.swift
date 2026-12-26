@@ -173,8 +173,8 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
         calendarItems: [FamilyItem],
         familyID: UUID
     ) -> [String] {
-        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\\.id))
-        let birthdayItemIDs = Set(calendarItems.filter { $0.familyID == familyID }.map(\\.id))
+        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\.id))
+        let birthdayItemIDs = Set(calendarItems.filter { $0.familyID == familyID }.map(\.id))
         var issues: [String] = []
 
         if giftIdeas.contains(where: {

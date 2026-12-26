@@ -111,10 +111,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         invitations = []
         adultMembershipLinks = []
         healthAccessGrants = []
-        let initialEntries = try? [
-            FamilySyncRecordMapper.family(family),
-            FamilySyncRecordMapper.member(owner, familyID: family.id)
-        ]
+        let initialEntries = prepareSyncEntries {
+            [
+                try FamilySyncRecordMapper.family(family),
+                try FamilySyncRecordMapper.member(owner, familyID: family.id)
+            ]
+        }
         let persisted = initialEntries.map { saveToDisk(enqueue: $0) } ?? false
         if !persisted {
             self.family = previousFamily
@@ -266,7 +268,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard !clean.isEmpty, clean.count <= 80 else { return }
         let updated = Family(id: family.id, name: clean)
         self.family = updated
-        guard let entry = try? FamilySyncRecordMapper.family(updated),
+        guard let entry = prepareSyncEntry { try FamilySyncRecordMapper.family(updated) },
               saveToDisk(enqueue: entry) else {
             self.family = family
             return
@@ -280,7 +282,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let member = FamilyMember(id: UUID(), familyID: family.id,
                                   displayName: clean, role: .child, linkedUserID: nil)
         members.append(member)
-        guard let entry = try? FamilySyncRecordMapper.member(member, familyID: family.id),
+        guard let entry = prepareSyncEntry { try FamilySyncRecordMapper.member(member, familyID: family.id) },
               saveToDisk(enqueue: entry) else { members = previous; return }
     }
 
@@ -292,7 +294,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let member = FamilyMember(id: UUID(), familyID: family.id,
                                   displayName: clean, role: role, linkedUserID: nil)
         members.append(member)
-        guard let entry = try? FamilySyncRecordMapper.member(member, familyID: family.id),
+        guard let entry = prepareSyncEntry { try FamilySyncRecordMapper.member(member, familyID: family.id) },
               saveToDisk(enqueue: entry) else { members = previous; return }
     }
 
@@ -302,7 +304,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard !clean.isEmpty, clean.count <= 80 else { return }
         let previous = members[index]
         members[index].displayName = clean
-        guard let family, let entry = try? FamilySyncRecordMapper.member(members[index], familyID: family.id),
+        guard let family, let entry = prepareSyncEntry { try FamilySyncRecordMapper.member(members[index], familyID: family.id) },
               saveToDisk(enqueue: entry) else { members[index] = previous; return }
     }
 
@@ -310,7 +312,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let index = members.firstIndex(where: { $0.id == id }) else { return }
         let previous = members[index]
         members[index].symbolName = symbolName
-        guard let family, let entry = try? FamilySyncRecordMapper.member(members[index], familyID: family.id),
+        guard let family, let entry = prepareSyncEntry { try FamilySyncRecordMapper.member(members[index], familyID: family.id) },
               saveToDisk(enqueue: entry) else { members[index] = previous; return }
     }
 
@@ -1184,7 +1186,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                 title: clean, isChecked: false,
                                 createdAt: .now, category: category)
         shoppingItems.append(item)
-        guard let entry = try? FamilySyncRecordMapper.shoppingItem(item, familyID: family.id),
+        guard let entry = prepareSyncEntry { try FamilySyncRecordMapper.shoppingItem(item, familyID: family.id) },
               saveToDisk(enqueue: entry) else { shoppingItems = previous; return }
     }
 
@@ -1193,7 +1195,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               let index = shoppingItems.firstIndex(where: { $0.id == id && $0.listID == family.id }) else { return }
         let previous = shoppingItems
         shoppingItems[index].isChecked = checked
-        guard let entry = try? FamilySyncRecordMapper.shoppingItem(shoppingItems[index], familyID: family.id),
+        guard let entry = prepareSyncEntry { try FamilySyncRecordMapper.shoppingItem(shoppingItems[index], familyID: family.id) },
               saveToDisk(enqueue: entry) else { shoppingItems = previous; return }
     }
 
@@ -1272,7 +1274,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let idea = GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
                             title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote)
         giftIdeas.append(idea)
-        guard let family, let entry = try? FamilySyncRecordMapper.giftIdea(idea, familyID: family.id),
+        guard let family, let entry = prepareSyncEntry { try FamilySyncRecordMapper.giftIdea(idea, familyID: family.id) },
               saveToDisk(enqueue: entry) else { giftIdeas = previous; return }
     }
 
@@ -1294,7 +1296,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let cleanNote = idea.note?.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.note = cleanNote?.isEmpty == true ? nil : cleanNote
         giftIdeas[index] = updated
-        guard let family, let entry = try? FamilySyncRecordMapper.giftIdea(updated, familyID: family.id),
+        guard let family, let entry = prepareSyncEntry { try FamilySyncRecordMapper.giftIdea(updated, familyID: family.id) },
               saveToDisk(enqueue: entry) else { giftIdeas[index] = previous; return }
     }
 
@@ -1323,7 +1325,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let gift = ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
             note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID)
         christmasGifts.append(gift)
-        guard let entry = try? FamilySyncRecordMapper.christmasGift(gift, familyID: family.id),
+        guard let entry = prepareSyncEntry { try FamilySyncRecordMapper.christmasGift(gift, familyID: family.id) },
               saveToDisk(enqueue: entry) else { christmasGifts = previous; return }
     }
 
@@ -1340,7 +1342,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.note = cleanNote?.isEmpty == true ? nil : cleanNote
         updated.responsibleMemberID = members.first(where: { $0.id == gift.responsibleMemberID })?.id
         christmasGifts[index] = updated
-        guard let family, let entry = try? FamilySyncRecordMapper.christmasGift(updated, familyID: family.id),
+        guard let family, let entry = prepareSyncEntry { try FamilySyncRecordMapper.christmasGift(updated, familyID: family.id) },
               saveToDisk(enqueue: entry) else { christmasGifts[index] = previous; return }
     }
 
@@ -1366,7 +1368,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                     sentAt: .now, readAt: nil)
         messages.append(message)
         if kind == .family {
-            guard let family, let entry = try? FamilySyncRecordMapper.message(message, familyID: family.id),
+            guard let family, let entry = prepareSyncEntry { try FamilySyncRecordMapper.message(message, familyID: family.id) },
                   saveToDisk(enqueue: entry) else { messages = previous; return }
         } else if !saveToDisk() {
             // Direct conversations remain local-only until a separate private
@@ -1965,6 +1967,20 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 persistenceError = "Befintliga familjedata eller synkjournalen kunde inte godkännas. Skrivningar har spärrats för att skydda originalfilen."
             }
         }
+    }
+
+    /// Convert mapper failures into visible persistence diagnostics instead of silently swallowing them.
+    private func prepareSyncEntry<T>(_ build: () throws -> T) -> T? {
+        do {
+            return try build()
+        } catch {
+            persistenceError = "Ändringen kunde inte förberedas för familjesynk. Ingen lokal ändring sparades."
+            return nil
+        }
+    }
+
+    private func prepareSyncEntries<T>(_ build: () throws -> T) -> T? {
+        prepareSyncEntry(build)
     }
 
     /// Enqueue and persist a domain mutation in one atomic snapshot write.

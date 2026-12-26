@@ -122,6 +122,22 @@ final class FamilySyncConflictPolicyTests: XCTestCase {
         )
     }
 
+    func testNonFiniteExistingServerTimestampIsRejected() {
+        let incoming = version(at: 11)
+        let existing = FamilySyncVersion(
+            recordType: incoming.recordType,
+            recordName: incoming.recordName,
+            familyScope: incoming.familyScope,
+            serverModifiedAt: Date(timeIntervalSince1970: .infinity),
+            mutationID: UUID(),
+            operation: .upsert
+        )
+        XCTAssertEqual(
+            FamilySyncConflictPolicy.compare(existing: existing, incoming: incoming),
+            .identityMismatch
+        )
+    }
+
     func testEmptyFamilyScopeIsRejected() {
         XCTAssertEqual(
             FamilySyncConflictPolicy.compare(

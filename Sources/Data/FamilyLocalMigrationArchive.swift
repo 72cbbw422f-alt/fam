@@ -123,18 +123,10 @@ struct FamilyLocalMigrationArchive: Codable {
                 throw ValidationError.recordCountMismatch(collection)
             }
         }
-        let journalEntries = syncJournal?.entries ?? []
-        let expectedScope = CloudKitRecordIdentity.familyScope(familyID)
-        var journalIdentities = Set<String>()
-        var journalMutationIDs = Set<UUID>()
-        for entry in journalEntries {
-            let identity = "\(entry.recordType)|\(entry.recordName)"
-            guard entry.hasValidIdentity,
-                  entry.familyScope == expectedScope,
-                  journalIdentities.insert(identity).inserted,
-                  journalMutationIDs.insert(entry.mutationID).inserted else {
-                throw ValidationError.invalidSyncJournal
-            }
+        do {
+            try (syncJournal ?? FamilySyncMutationJournal()).validate(for: familyID)
+        } catch {
+            throw ValidationError.invalidSyncJournal
         }
     }
 

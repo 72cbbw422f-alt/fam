@@ -42,6 +42,22 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.entries, [newest])
     }
 
+    func testCoalescedMutationMovesToTailToPreserveMutationOrder() throws {
+        var journal = FamilySyncMutationJournal()
+        let first = entry(record: "FamilyMessage-00000000-0000-0000-0000-000000000001")
+        let middle = entry(record: "FamilyMessage-00000000-0000-0000-0000-000000000002")
+        let newestFirst = entry(
+            record: first.recordName,
+            payload: Data("newest".utf8)
+        )
+
+        try journal.enqueue(first)
+        try journal.enqueue(middle)
+        try journal.enqueue(newestFirst)
+
+        XCTAssertEqual(journal.entries, [middle, newestFirst])
+    }
+
     func testDeleteCanBeQueuedWithoutPayload() throws {
         var journal = FamilySyncMutationJournal()
         let deletion = entry(operation: .delete, payload: nil)

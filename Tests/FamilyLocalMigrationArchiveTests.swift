@@ -677,6 +677,32 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: legacyBackupURL), originalBytes)
     }
 
+    func testInvalidRecoveryArchiveLeavesCorruptSnapshotAndRecoveryLockUntouched() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenInvalidRecoveryArchive-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let damagedStoreURL = directory.appendingPathComponent("damaged.json")
+        let originalBytes = Data("original damaged family snapshot".utf8)
+        try originalBytes.write(to: damagedStoreURL)
+        let invalidArchiveURL = directory.appendingPathComponent("invalid-recovery.json")
+        try Data("{ invalid archive".utf8).write(to: invalidArchiveURL)
+
+        let recoveringStore = LocalFamilyStore(fileURL: damagedStoreURL)
+        XCTAssertTrue(recoveringStore.recoveryRequired)
+        XCTAssertThrowsError(try recoveringStore.restoreFromArchive(at: invalidArchiveURL))
+
+        XCTAssertTrue(recoveringStore.recoveryRequired)
+        XCTAssertNil(recoveringStore.family)
+        XCTAssertEqual(try Data(contentsOf: damagedStoreURL), originalBytes)
+        let backupURLs = try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        ).filter { $0.lastPathComponent.hasPrefix("damaged.json.corrupt-") }
+        XCTAssertEqual(backupURLs.count, 1)
+        XCTAssertEqual(try Data(contentsOf: backupURLs[0]), originalBytes)
+    }
+
     func testFailedArchiveRestorePreservesOriginalCorruptSnapshotBackup() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenRecoveryBackup-\(UUID().uuidString)", isDirectory: true)

@@ -660,6 +660,62 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         XCTAssertEqual(calendar.component(.minute, from: projected[0].startsAt), 15)
     }
 
+
+    func testYearlyLeapDayProjectionUsesStoredRecurrenceTimeZone() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        func localDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try XCTUnwrap(stockholm.date(from: DateComponents(
+                year: year, month: month, day: day, hour: hour, minute: minute
+            )))
+        }
+
+        var item = recurringItem(frequency: .yearly, anchor: try localDate(2024, 2, 29, 9, 15))
+        item.recurrenceTimeZoneIdentifier = "Europe/Stockholm"
+
+        let nextFromJanuary = DashboardViewModel.project(
+            [item], from: try localDate(2025, 1, 1, 8, 0),
+            timeZone: TimeZone(secondsFromGMT: 0)!
+        )
+        let nonLeapOccurrence = try XCTUnwrap(nextFromJanuary.first)
+        let nonLeapParts = stockholm.dateComponents(
+            [.year, .month, .day, .hour, .minute], from: nonLeapOccurrence.startsAt
+        )
+        XCTAssertEqual(nonLeapParts.year, 2025)
+        XCTAssertEqual(nonLeapParts.month, 2)
+        XCTAssertEqual(nonLeapParts.day, 28)
+        XCTAssertEqual(nonLeapParts.hour, 9)
+        XCTAssertEqual(nonLeapParts.minute, 15)
+
+        let nextFromMarch = DashboardViewModel.project(
+            [item], from: try localDate(2025, 3, 1, 8, 0),
+            timeZone: TimeZone(secondsFromGMT: 0)!
+        )
+        let followingOccurrence = try XCTUnwrap(nextFromMarch.first)
+        let followingParts = stockholm.dateComponents(
+            [.year, .month, .day, .hour, .minute], from: followingOccurrence.startsAt
+        )
+        XCTAssertEqual(followingParts.year, 2026)
+        XCTAssertEqual(followingParts.month, 2)
+        XCTAssertEqual(followingParts.day, 28)
+        XCTAssertEqual(followingParts.hour, 9)
+        XCTAssertEqual(followingParts.minute, 15)
+
+        let nextLeapYear = DashboardViewModel.project(
+            [item], from: try localDate(2027, 3, 1, 8, 0),
+            timeZone: TimeZone(secondsFromGMT: 0)!
+        )
+        let leapOccurrence = try XCTUnwrap(nextLeapYear.first)
+        let leapParts = stockholm.dateComponents(
+            [.year, .month, .day, .hour, .minute], from: leapOccurrence.startsAt
+        )
+        XCTAssertEqual(leapParts.year, 2028)
+        XCTAssertEqual(leapParts.month, 2)
+        XCTAssertEqual(leapParts.day, 29)
+        XCTAssertEqual(leapParts.hour, 9)
+        XCTAssertEqual(leapParts.minute, 15)
+    }
+
     func testCalendarProjectionKeepsYearlyLeapDayClamping() throws {
         let item = recurringItem(frequency: .yearly, anchor: date(2024, 2, 29))
         let projected = DashboardViewModel.projectOccurrences(

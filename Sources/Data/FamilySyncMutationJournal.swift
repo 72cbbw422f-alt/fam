@@ -76,6 +76,9 @@ struct FamilySyncMutationJournal: Codable, Equatable {
                   entry.familyScope == expectedScope else {
                 throw JournalError.invalidEntry
             }
+            guard Self.hasShareableRecordIdentity(entry) else {
+                throw JournalError.nonShareableRecordType
+            }
             guard mutationIDs.insert(entry.mutationID).inserted else {
                 throw JournalError.duplicateMutationID
             }
@@ -83,6 +86,50 @@ struct FamilySyncMutationJournal: Codable, Equatable {
                 throw JournalError.duplicateRecordIdentity
             }
         }
+    }
+
+    /// Enforce the same allow-list at enqueue time and when decoding persisted
+    /// journals. Health, notification, invitation and account records are not
+    /// approved for the family outbox, even if a malformed archive inserts them.
+    private static func hasShareableRecordIdentity(_ entry: FamilySyncJournalEntry) -> Bool {
+        let uuidRecordTypes: Set<String> = [
+            CloudKitRecordIdentity.RecordType.member,
+            CloudKitRecordIdentity.RecordType.calendarItem,
+            CloudKitRecordIdentity.RecordType.shoppingItem,
+            CloudKitRecordIdentity.RecordType.giftIdea,
+            CloudKitRecordIdentity.RecordType.christmasGift,
+            CloudKitRecordIdentity.RecordType.message
+        ]
+
+        if entry.recordType == CloudKitRecordIdentity.RecordType.family {
+            return entry.recordName == CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.family,
+                id: UUID(uuidString: entry.familyScope) ?? UUID()
+            ) && UUID(uuidString: entry.familyScope) != nil
+        }
+
+        if uuidRecordTypes.contains(entry.recordType) {
+            let prefix = entry.recordType + "-"
+            guard entry.recordName.hasPrefix(prefix) else { return false }
+            let suffix = String(entry.recordName.dropFirst(prefix.count))
+            guard let id = UUID(uuidString: suffix) else { return false }
+            return suffix == id.uuidString.lowercased()
+        }
+
+        let occurrenceTypes: Set<String> = [
+            CloudKitRecordIdentity.RecordType.occurrenceException,
+            CloudKitRecordIdentity.RecordType.occurrenceOverride
+        ]
+        guard occurrenceTypes.contains(entry.recordType) else { return false }
+        let prefix = entry.recordType + "-"
+        guard entry.recordName.hasPrefix(prefix) else { return false }
+        let suffix = String(entry.recordName.dropFirst(prefix.count))
+        guard suffix.count == 45 else { return false }
+        let seriesID = String(suffix.prefix(36))
+        let dateKey = String(suffix.suffix(8))
+        guard let parsedID = UUID(uuidString: seriesID),
+              seriesID == parsedID.uuidString.lowercased() else { return false }
+        return dateKey.allSatisfy(\.isNumber) && dateKey.count == 8
     }
 
     private struct RecordIdentity: Hashable {
@@ -93,6 +140,9 @@ struct FamilySyncMutationJournal: Codable, Equatable {
     mutating func enqueue(_ entry: FamilySyncJournalEntry) throws {
         guard entry.hasValidIdentity, entry.hasValidMetadata else {
             throw JournalError.invalidEntry
+        }
+        guard Self.hasShareableRecordIdentity(entry) else {
+            throw JournalError.nonShareableRecordType
         }
 
         // Mutation IDs are acknowledgement keys and must identify exactly one
@@ -140,5 +190,6 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         case recordIdentityScopeConflict
         case duplicateMutationID
         case duplicateRecordIdentity
+        case nonShareableRecordType
     }
 }

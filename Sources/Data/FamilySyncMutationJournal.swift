@@ -69,9 +69,9 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         guard let familyID else { throw JournalError.familyUnavailable }
         let expectedScope = CloudKitRecordIdentity.familyScope(familyID)
         var mutationIDs = Set<UUID>()
-        var recordIdentities = Set<String>()
+        var recordIdentities = Set<RecordIdentity>()
         for entry in entries {
-            let identity = "\(entry.recordType)|\(entry.recordName)"
+            let identity = RecordIdentity(recordType: entry.recordType, recordName: entry.recordName)
             guard entry.hasValidIdentity, entry.hasValidMetadata,
                   entry.familyScope == expectedScope else {
                 throw JournalError.invalidEntry
@@ -83,6 +83,11 @@ struct FamilySyncMutationJournal: Codable, Equatable {
                 throw JournalError.duplicateRecordIdentity
             }
         }
+    }
+
+    private struct RecordIdentity: Hashable {
+        let recordType: String
+        let recordName: String
     }
 
     mutating func enqueue(_ entry: FamilySyncJournalEntry) throws {

@@ -41,7 +41,10 @@ enum FamilySyncConflictPolicy {
         }
 
         if existing.mutationID == incoming.mutationID {
-            return .alreadyApplied
+            // A mutation identifier is an idempotency key, not permission to
+            // reinterpret a delete as an upsert (or vice versa). Reusing the
+            // same key for a different operation is an identity violation.
+            return existing.operation == incoming.operation ? .alreadyApplied : .identityMismatch
         }
 
         if incoming.serverModifiedAt > existing.serverModifiedAt {

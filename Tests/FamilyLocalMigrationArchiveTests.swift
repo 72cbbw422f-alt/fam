@@ -626,6 +626,36 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(reopenedStore.shoppingItems.map(\.title), ["Mjölk"])
     }
 
+    func testCorruptSnapshotRemainsBlockedAfterStoreReopens() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenRecoveryRestart-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let damagedStoreURL = directory.appendingPathComponent("damaged.json")
+        let originalBytes = Data("original damaged family snapshot".utf8)
+        try originalBytes.write(to: damagedStoreURL)
+
+        let firstStore = LocalFamilyStore(fileURL: damagedStoreURL)
+        XCTAssertTrue(firstStore.recoveryRequired)
+        XCTAssertEqual(try Data(contentsOf: damagedStoreURL), originalBytes)
+
+        let backupURLs = try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        ).filter { $0.lastPathComponent.hasPrefix("damaged.json.corrupt-") }
+        XCTAssertEqual(backupURLs.count, 1)
+        XCTAssertEqual(try Data(contentsOf: backupURLs[0]), originalBytes)
+
+        let reopenedStore = LocalFamilyStore(fileURL: damagedStoreURL)
+        XCTAssertTrue(reopenedStore.recoveryRequired)
+        XCTAssertNil(reopenedStore.family)
+
+        reopenedStore.createFamily(name: "Ny familj", ownerName: "Vuxen")
+        XCTAssertTrue(reopenedStore.recoveryRequired)
+        XCTAssertNil(reopenedStore.family)
+        XCTAssertEqual(try Data(contentsOf: damagedStoreURL), originalBytes)
+    }
+
     func testFailedArchiveRestorePreservesOriginalCorruptSnapshotBackup() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenRecoveryBackup-\(UUID().uuidString)", isDirectory: true)
@@ -644,6 +674,7 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         let recoveringStore = LocalFamilyStore(fileURL: damagedStoreURL)
         XCTAssertTrue(recoveringStore.recoveryRequired)
 
+        try FileManager.default.removeItem(at: damagedStoreURL)
         try FileManager.default.createDirectory(at: damagedStoreURL, withIntermediateDirectories: true)
         XCTAssertThrowsError(try recoveringStore.restoreFromArchive(at: archiveURL))
 
@@ -675,6 +706,7 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertTrue(recoveringStore.recoveryRequired)
 
         // A directory at the snapshot path forces the atomic file replacement to fail.
+        try FileManager.default.removeItem(at: damagedStoreURL)
         try FileManager.default.createDirectory(at: damagedStoreURL, withIntermediateDirectories: true)
         XCTAssertThrowsError(try recoveringStore.restoreFromArchive(at: archiveURL)) { error in
             XCTAssertTrue(error is FamilyRepositoryRecoveryError)

@@ -628,7 +628,7 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
 
     func testFailedArchiveRestorePreservesOriginalCorruptSnapshotBackup() throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("FamiljenRecoveryBackup-\\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("FamiljenRecoveryBackup-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 

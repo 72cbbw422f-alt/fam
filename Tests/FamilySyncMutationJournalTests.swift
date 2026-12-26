@@ -279,8 +279,7 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         try journal.enqueue(validEntry)
         XCTAssertNoThrow(try journal.validate(for: familyID))
 
-        var mismatched = validEntry
-        mismatched = FamilySyncJournalEntry(
+        let mismatched = FamilySyncJournalEntry(
             mutationID: UUID(),
             recordType: validEntry.recordType,
             recordName: CloudKitRecordIdentity.recordName(

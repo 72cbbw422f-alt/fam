@@ -37,6 +37,25 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.pendingCount, 0)
     }
 
+    func testMessagePayloadRequiresFamilyConversationMetadata() throws {
+        let familyID = UUID()
+        let valid = try validMessageEntry(familyID: familyID)
+        let payload = try XCTUnwrap(valid.payload)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        object.removeValue(forKey: "conversation_id")
+        let malformed = FamilySyncJournalEntry(
+            recordType: valid.recordType,
+            recordName: valid.recordName,
+            familyScope: valid.familyScope,
+            operation: .upsert,
+            payload: try JSONSerialization.data(withJSONObject: object)
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(malformed))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
     func testJournalSurvivesStoreRecreation() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

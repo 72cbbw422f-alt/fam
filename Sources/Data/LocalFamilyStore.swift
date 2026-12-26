@@ -719,7 +719,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                     persistenceError = "Aktivitetens återkommande undantag kunde inte rensas säkert. Ändringen sparades inte."
                     return
                 }
-            } else if previousItemWasShareable {
+            } else if previousItemWasShareable || previousHadLinkedHealthRecord {
+                // A previously linked health appointment may have been shared
+                // by an older build. Even when the user changes its calendar
+                // projection into a non-health kind, never publish the health
+                // data as an upsert; clear the legacy remote copy with a
+                // payload-free tombstone instead.
                 journalEntries.append(FamilySyncRecordMapper.deletion(
                     recordType: CloudKitRecordIdentity.RecordType.calendarItem,
                     id: savedItem.id,

@@ -77,16 +77,13 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
                 prescriptions: repository.healthPrescriptions,
                 familyID: family.id
             ))
-            if repository.giftIdeas.contains(where: {
-                !memberIDs.contains($0.memberID) || !calendarItemIDs.contains($0.birthdayItemID)
-            }) {
-                issues.append("En eller flera presentidéer har en saknad profil eller födelsedagspost.")
-            }
-            if repository.christmasGifts.contains(where: {
-                $0.responsibleMemberID.map { !memberIDs.contains($0) } == true
-            }) {
-                issues.append("En eller flera julklappar hänvisar till en saknad ansvarig profil.")
-            }
+            issues.append(contentsOf: Self.giftRelationshipIntegrityIssues(
+                giftIdeas: repository.giftIdeas,
+                christmasGifts: repository.christmasGifts,
+                members: members,
+                calendarItems: items,
+                familyID: family.id
+            ))
             if repository.invitations.contains(where: { invitation in
                 guard invitation.familyID == family.id,
                       invitation.expiresAt > invitation.createdAt,
@@ -167,6 +164,31 @@ struct FamilyCloudMigrationAudit: Codable, Equatable {
         )
     }
 
+
+    /// Validates gift references against records belonging to the active family.
+    static func giftRelationshipIntegrityIssues(
+        giftIdeas: [GiftIdea],
+        christmasGifts: [ChristmasGift],
+        members: [FamilyMember],
+        calendarItems: [FamilyItem],
+        familyID: UUID
+    ) -> [String] {
+        let memberIDs = Set(members.filter { $0.familyID == familyID }.map(\\.id))
+        let birthdayItemIDs = Set(calendarItems.filter { $0.familyID == familyID }.map(\\.id))
+        var issues: [String] = []
+
+        if giftIdeas.contains(where: {
+            !memberIDs.contains($0.memberID) || !birthdayItemIDs.contains($0.birthdayItemID)
+        }) {
+            issues.append("En eller flera presentidéer har en saknad profil eller födelsedagspost.")
+        }
+        if christmasGifts.contains(where: {
+            $0.responsibleMemberID.map { !memberIDs.contains($0) } == true
+        }) {
+            issues.append("En eller flera julklappar hänvisar till en saknad ansvarig profil.")
+        }
+        return issues
+    }
 
     /// Validates recurrence metadata without changing the local repository.
     /// Ensure linked medication pickups point to a prescription owned by the same

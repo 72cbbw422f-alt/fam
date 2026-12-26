@@ -39,6 +39,15 @@ final class FamilySyncConflictPolicyTests: XCTestCase {
         XCTAssertEqual(FamilySyncConflictPolicy.compare(existing: same, incoming: same), .alreadyApplied)
     }
 
+    func testSameMutationIDWithDifferentOperationIsRejected() {
+        let existing = version(at: 10, operation: .delete)
+        let incoming = version(at: 10, operation: .upsert)
+        XCTAssertEqual(
+            FamilySyncConflictPolicy.compare(existing: existing, incoming: incoming),
+            .identityMismatch
+        )
+    }
+
     func testEqualTimestampDifferentMutationsRequireConflictResolution() {
         let existing = version(at: 10)
         let incoming = version(

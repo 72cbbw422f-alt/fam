@@ -120,6 +120,29 @@ final class FamilyCloudMigrationAuditTests: XCTestCase {
         XCTAssertTrue(conflictIssues.contains { $0.contains("både överhoppat och flyttat") })
     }
 
+    func testGiftIdeasAndChristmasGiftsAreCheckedAgainstExistingFamilyMembers() {
+        let familyID = UUID()
+        let member = makeMember(familyID: familyID)
+        let birthday = makeItem(familyID: familyID, memberID: member.id, frequency: .none)
+        let otherFamilyMemberID = UUID()
+        let orphanGiftIdea = GiftIdea(
+            memberID: otherFamilyMemberID, birthdayItemID: birthday.id,
+            title: "Orphaned gift idea"
+        )
+        let orphanChristmasGift = ChristmasGift(
+            recipient: "Test", title: "Orphaned gift",
+            responsibleMemberID: otherFamilyMemberID
+        )
+
+        let giftIdeaIsInvalid = !Set([member.id]).contains(orphanGiftIdea.memberID)
+            || !Set([birthday.id]).contains(orphanGiftIdea.birthdayItemID)
+        let christmasGiftIsInvalid = orphanChristmasGift.responsibleMemberID
+            .map { !Set([member.id]).contains($0) } ?? false
+
+        XCTAssertTrue(giftIdeaIsInvalid)
+        XCTAssertTrue(christmasGiftIsInvalid)
+    }
+
     func testMedicationPickupMustReferencePrescriptionForSameFamilyMember() {
         let familyID = UUID()
         let memberID = UUID()

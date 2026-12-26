@@ -626,6 +626,36 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(reopenedStore.shoppingItems.map(\.title), ["Mjölk"])
     }
 
+    func testFailedArchiveRestorePreservesOriginalCorruptSnapshotBackup() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenRecoveryBackup-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let sourceStore = LocalFamilyStore(fileURL: directory.appendingPathComponent("source.json"))
+        sourceStore.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let archive = try FamilyLocalMigrationArchive.capture(from: sourceStore)
+        let archiveURL = directory.appendingPathComponent("recovery.json")
+        try archive.writeAtomically(to: archiveURL)
+
+        let damagedStoreURL = directory.appendingPathComponent("damaged.json")
+        let originalBytes = Data("original damaged family snapshot".utf8)
+        try originalBytes.write(to: damagedStoreURL)
+        let recoveringStore = LocalFamilyStore(fileURL: damagedStoreURL)
+        XCTAssertTrue(recoveringStore.recoveryRequired)
+
+        try FileManager.default.createDirectory(at: damagedStoreURL, withIntermediateDirectories: true)
+        XCTAssertThrowsError(try recoveringStore.restoreFromArchive(at: archiveURL))
+
+        let backupURLs = try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        ).filter { $0.lastPathComponent.hasPrefix("damaged.json.corrupt-") }
+        let backupURL = try XCTUnwrap(backupURLs.first)
+        XCTAssertEqual(try Data(contentsOf: backupURL), originalBytes)
+        XCTAssertTrue(recoveringStore.recoveryRequired)
+        XCTAssertNil(recoveringStore.family)
+    }
+
     func testFailedArchiveRestoreRollsBackJournalAndKeepsRecoveryBlocked() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenRecoveryFailure-\(UUID().uuidString)", isDirectory: true)

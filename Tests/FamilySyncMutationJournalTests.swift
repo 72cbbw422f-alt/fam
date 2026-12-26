@@ -235,4 +235,28 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.entries.first?.attemptCount, Int.max)
         XCTAssertEqual(journal.entries.first?.lastError, "retry failed")
     }
+
+    func testFailureForSupersededMutationDoesNotAlterNewerEntry() throws {
+        var journal = FamilySyncMutationJournal()
+        let old = entry()
+        let newer = entry(payload: Data("newer".utf8))
+
+        try journal.enqueue(old)
+        try journal.enqueue(newer)
+        journal.recordFailure(mutationID: old.mutationID, message: "late failure")
+
+        XCTAssertEqual(journal.entries, [newer])
+        XCTAssertEqual(journal.entries.first?.attemptCount, 0)
+        XCTAssertNil(journal.entries.first?.lastError)
+    }
+
+    func testFailureForUnknownMutationIsANoOp() throws {
+        var journal = FamilySyncMutationJournal()
+        let pending = entry()
+        try journal.enqueue(pending)
+
+        journal.recordFailure(mutationID: UUID(), message: "unrelated failure")
+
+        XCTAssertEqual(journal.entries, [pending])
+    }
 }

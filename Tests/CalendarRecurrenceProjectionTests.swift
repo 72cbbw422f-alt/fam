@@ -154,11 +154,11 @@ final class CalendarRecurrenceProjectionTests: XCTestCase {
         let followingAnnualOccurrence = try XCTUnwrap(afterNonLeapOccurrence.first)
         XCTAssertTrue(calendar.isDate(followingAnnualOccurrence.startsAt, inSameDayAs: date(2026, 2, 28)))
 
-        let beforeNextLeapDay = DashboardViewModel.project(
+        let afterSecondNonLeapOccurrence = DashboardViewModel.project(
             [item], from: date(2027, 3, 1, 8, 0)
         )
-        let leapDayOccurrence = try XCTUnwrap(beforeNextLeapDay.first)
-        XCTAssertTrue(calendar.isDate(leapDayOccurrence.startsAt, inSameDayAs: date(2028, 2, 29)))
+        let nextAnnualOccurrence = try XCTUnwrap(afterSecondNonLeapOccurrence.first)
+        XCTAssertTrue(calendar.isDate(nextAnnualOccurrence.startsAt, inSameDayAs: date(2028, 2, 29)))
     }
 
     func testEditingSingleOccurrenceCreatesOverrideWithoutChangingSeries() async throws {

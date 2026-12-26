@@ -82,4 +82,32 @@ final class FamilySyncPayloadRoundTripTests: XCTestCase {
         try journal.enqueue(entry)
         XCTAssertNoThrow(try journal.validate(for: familyID))
     }
+
+    func testMappedShoppingItemPassesPersistedJournalValidation() throws {
+        let familyID = UUID()
+        let item = ShoppingItem(
+            id: UUID(), listID: familyID, title: "Milk", isChecked: false,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let entry = try FamilySyncRecordMapper.shoppingItem(item, familyID: familyID)
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(entry)
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
+
+    func testMappedFamilyMessagePassesPersistedJournalValidation() throws {
+        let familyID = UUID()
+        let message = FamilyMessage(
+            id: UUID(), conversationID: "family", kind: .family,
+            senderID: UUID(), text: "Hello", sentAt: Date(timeIntervalSince1970: 1_800_000_000),
+            readAt: nil
+        )
+        let entry = try FamilySyncRecordMapper.message(message, familyID: familyID)
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(entry)
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
+
 }

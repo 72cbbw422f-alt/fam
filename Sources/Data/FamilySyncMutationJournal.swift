@@ -207,15 +207,24 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         }
         guard payloadID == expectedID else { return false }
 
-        if let payloadFamily = object["family_id"] as? String {
-            guard UUID(uuidString: payloadFamily) == familyID else { return false }
-        }
-        if let listID = object["list_id"] as? String {
-            guard UUID(uuidString: listID) == familyID else { return false }
-        }
-        if entry.recordType == CloudKitRecordIdentity.RecordType.message,
-           let kind = object["kind"] as? String, kind != "family" {
-            return false
+        switch entry.recordType {
+        case CloudKitRecordIdentity.RecordType.member,
+             CloudKitRecordIdentity.RecordType.calendarItem:
+            guard let rawFamilyID = object["family_id"] as? String,
+                  UUID(uuidString: rawFamilyID) == familyID else { return false }
+
+        case CloudKitRecordIdentity.RecordType.shoppingItem:
+            guard let rawListID = object["list_id"] as? String,
+                  UUID(uuidString: rawListID) == familyID else { return false }
+
+        case CloudKitRecordIdentity.RecordType.message:
+            guard object["kind"] as? String == "family",
+                  let conversationID = object["conversation_id"] as? String,
+                  !conversationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  object["sender_id"] as? String != nil else { return false }
+
+        default:
+            break
         }
         return true
     }

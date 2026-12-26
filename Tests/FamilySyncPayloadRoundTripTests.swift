@@ -1,0 +1,49 @@
+import XCTest
+@testable import Familjen
+
+final class FamilySyncPayloadRoundTripTests: XCTestCase {
+    func testMappedOccurrenceExceptionPassesPersistedJournalValidation() throws {
+        let familyID = UUID()
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Weekly meeting", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        let exception = FamilyOccurrenceException(seriesID: series.id, occurrenceDate: anchor)
+        let entry = try FamilySyncRecordMapper.occurrenceException(
+            exception, series: series, familyID: familyID
+        )
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(entry)
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
+
+    func testMappedOccurrenceOverridePassesPersistedJournalValidation() throws {
+        let familyID = UUID()
+        let originalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Weekly meeting", details: nil,
+            startsAt: originalDate, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        var replacement = series
+        replacement.title = "Moved meeting"
+        replacement.startsAt = originalDate.addingTimeInterval(86_400)
+        replacement.recurrenceFrequency = .none
+        replacement.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate, item: replacement
+        )
+        let entry = try FamilySyncRecordMapper.occurrenceOverride(
+            override, series: series, familyID: familyID
+        )
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(entry)
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
+}

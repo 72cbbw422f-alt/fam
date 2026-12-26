@@ -246,6 +246,55 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         }
     }
 
+    func testJournalRejectsNonCanonicalFamilyScope() {
+        let invalidEntry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.message,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.message, id: UUID()
+            ),
+            familyScope: "family-a",
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(invalidEntry)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .nonShareableRecordType)
+        }
+    }
+
+    func testFamilyRecordIdentityMustMatchItsFamilyScope() throws {
+        let familyID = UUID()
+        let validEntry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.family,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.family, id: familyID
+            ),
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(validEntry)
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+
+        var mismatched = validEntry
+        mismatched = FamilySyncJournalEntry(
+            mutationID: UUID(),
+            recordType: validEntry.recordType,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.family, id: UUID()
+            ),
+            familyScope: validEntry.familyScope,
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        XCTAssertThrowsError(try journal.enqueue(mismatched)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .nonShareableRecordType)
+        }
+    }
+
     func testUUIDBackedRecordRejectsMismatchedRecordNamePrefix() {
         let familyID = UUID()
         let invalidEntry = FamilySyncJournalEntry(

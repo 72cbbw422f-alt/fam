@@ -949,7 +949,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.items.first(where: { $0.id == series.id })?.kind, .healthVisit)
         XCTAssertTrue(store.syncJournal.entries.contains {
             $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
-                && $0.recordName == "CalendarItem-\\(series.id.uuidString.lowercased())"
+                && $0.recordName == "CalendarItem-\(series.id.uuidString.lowercased())"
                 && $0.operation == .delete && $0.payload == nil
         })
         XCTAssertTrue(store.syncJournal.entries.contains {

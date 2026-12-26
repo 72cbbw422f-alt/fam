@@ -203,4 +203,24 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.entries, [newer])
     }
 
+
+    func testValidationTreatsRecordTypeAndNameAsSeparateIdentityFields() throws {
+        let familyID = UUID()
+        let scope = CloudKitRecordIdentity.familyScope(familyID)
+        var journal = FamilySyncMutationJournal()
+        let first = FamilySyncJournalEntry(
+            recordType: "A|B", recordName: "C", familyScope: scope,
+            operation: .upsert, payload: Data("first".utf8)
+        )
+        let second = FamilySyncJournalEntry(
+            recordType: "A", recordName: "B|C", familyScope: scope,
+            operation: .upsert, payload: Data("second".utf8)
+        )
+
+        try journal.enqueue(first)
+        try journal.enqueue(second)
+
+        XCTAssertEqual(journal.entries, [first, second])
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
 }

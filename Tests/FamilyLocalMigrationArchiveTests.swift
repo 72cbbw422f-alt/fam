@@ -105,6 +105,48 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         }
     }
 
+    func testArchiveAcceptsDistinctJournalIdentityFieldsContainingDelimiter() throws {
+        let base = makeArchive()
+        let first = FamilySyncJournalEntry(
+            recordType: "A|B", recordName: "C",
+            familyScope: CloudKitRecordIdentity.familyScope(base.familyID),
+            operation: .upsert, payload: Data("first".utf8)
+        )
+        let second = FamilySyncJournalEntry(
+            recordType: "A", recordName: "B|C",
+            familyScope: CloudKitRecordIdentity.familyScope(base.familyID),
+            operation: .upsert, payload: Data("second".utf8)
+        )
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(first)
+        try journal.enqueue(second)
+        var archive = base
+        archive.syncJournal = journal
+
+        XCTAssertNoThrow(try archive.validate())
+    }
+
+    func testArchiveRejectsJournalWithInvalidRetryMetadata() throws {
+        let base = makeArchive()
+        var invalidEntry = FamilySyncJournalEntry(
+            recordType: "FamilyMessage", recordName: "FamilyMessage-invalid-metadata",
+            familyScope: CloudKitRecordIdentity.familyScope(base.familyID),
+            operation: .upsert, payload: Data("{}".utf8)
+        )
+        invalidEntry.attemptCount = -1
+        let encodedEntry = try JSONSerialization.jsonObject(with: JSONEncoder().encode(invalidEntry))
+        let journalData = try JSONSerialization.data(withJSONObject: ["entries": [encodedEntry]])
+        let decodedJournal = try JSONDecoder().decode(
+            FamilySyncMutationJournal.self, from: journalData
+        )
+        var archive = base
+        archive.syncJournal = decodedJournal
+
+        XCTAssertThrowsError(try archive.validate()) { error in
+            XCTAssertEqual(error as? FamilyLocalMigrationArchive.ValidationError, .invalidSyncJournal)
+        }
+    }
+
     func testArchivePreservesAndValidatesCollaborationMetadata() throws {
         let base = makeArchive()
         let owner = try XCTUnwrap(base.members.first)

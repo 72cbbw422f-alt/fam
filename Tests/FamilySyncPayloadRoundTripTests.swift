@@ -2,6 +2,42 @@ import XCTest
 @testable import Familjen
 
 final class FamilySyncPayloadRoundTripTests: XCTestCase {
+    func testMappedFamilyMemberPassesPersistedJournalValidation() throws {
+        let familyID = UUID()
+        let member = FamilyMember(
+            id: UUID(), familyID: familyID, displayName: "Alex",
+            role: .member, linkedUserID: nil
+        )
+        let entry = try FamilySyncRecordMapper.member(member, familyID: familyID)
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(entry)
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
+
+    func testMappedCalendarItemPassesPersistedJournalValidation() throws {
+        let familyID = UUID()
+        let item = FamilyItem(
+            id: UUID(), familyID: familyID, title: "School meeting", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000), endsAt: nil,
+            kind: .event, memberID: nil, isRecurringYearly: false, reminderOffsets: []
+        )
+        let entry = try FamilySyncRecordMapper.calendarItem(item, familyID: familyID)
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(entry)
+        XCTAssertNoThrow(try journal.validate(for: familyID))
+    }
+
+    func testMappedFamilyRecordPassesPersistedJournalValidation() throws {
+        let family = Family(id: UUID(), name: "The family")
+        let entry = try FamilySyncRecordMapper.family(family)
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(entry)
+        XCTAssertNoThrow(try journal.validate(for: family.id))
+    }
+
     func testMappedOccurrenceExceptionPassesPersistedJournalValidation() throws {
         let familyID = UUID()
         let anchor = Date(timeIntervalSince1970: 1_800_000_000)

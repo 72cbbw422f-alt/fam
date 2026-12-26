@@ -102,10 +102,10 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         ]
 
         if entry.recordType == CloudKitRecordIdentity.RecordType.family {
+            guard let familyID = UUID(uuidString: entry.familyScope) else { return false }
             return entry.recordName == CloudKitRecordIdentity.recordName(
-                type: CloudKitRecordIdentity.RecordType.family,
-                id: UUID(uuidString: entry.familyScope) ?? UUID()
-            ) && UUID(uuidString: entry.familyScope) != nil
+                type: CloudKitRecordIdentity.RecordType.family, id: familyID
+            )
         }
 
         if uuidRecordTypes.contains(entry.recordType) {
@@ -129,7 +129,7 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         let dateKey = String(suffix.suffix(8))
         guard let parsedID = UUID(uuidString: seriesID),
               seriesID == parsedID.uuidString.lowercased() else { return false }
-        return dateKey.allSatisfy(\.isNumber) && dateKey.count == 8
+        return dateKey.utf8.count == 8 && dateKey.utf8.allSatisfy { (48...57).contains($0) }
     }
 
     private struct RecordIdentity: Hashable {

@@ -124,7 +124,11 @@ struct FamilySyncMutationJournal: Codable, Equatable {
 
     mutating func recordFailure(mutationID: UUID, message: String) {
         guard let index = entries.firstIndex(where: { $0.mutationID == mutationID }) else { return }
-        entries[index].attemptCount += 1
+        // A persisted or manually constructed retry count may already be Int.max.
+        // Saturate instead of trapping on integer overflow during error handling.
+        if entries[index].attemptCount < Int.max {
+            entries[index].attemptCount += 1
+        }
         let cleanMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
         entries[index].lastError = cleanMessage.isEmpty ? nil : String(cleanMessage.prefix(500))
     }

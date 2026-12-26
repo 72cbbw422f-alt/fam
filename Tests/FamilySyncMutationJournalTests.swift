@@ -7,7 +7,7 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         record: String = "FamilyMessage-00000000-0000-0000-0000-000000000001",
         operation: FamilySyncJournalEntry.Operation = .upsert,
         payload: Data? = Data("{}".utf8),
-        scope: String = "family-a"
+        scope: String = "00000000-0000-0000-0000-000000000001"
     ) -> FamilySyncJournalEntry {
         FamilySyncJournalEntry(
             mutationID: mutation,
@@ -153,7 +153,7 @@ final class FamilySyncMutationJournalTests: XCTestCase {
     func testSameRecordIdentityCannotCrossFamilyScopes() throws {
         var journal = FamilySyncMutationJournal()
         let first = entry()
-        let conflicting = entry(scope: "family-b")
+        let conflicting = entry(scope: "00000000-0000-0000-0000-000000000002")
 
         try journal.enqueue(first)
 

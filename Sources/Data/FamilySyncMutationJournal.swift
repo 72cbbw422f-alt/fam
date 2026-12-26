@@ -104,7 +104,10 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             guard entries[index].familyScope == entry.familyScope else {
                 throw JournalError.recordIdentityScopeConflict
             }
-            entries[index] = entry
+            // The replacement represents a newer local mutation. Move it to
+            // the tail so coalescing cannot reorder it ahead of intervening records.
+            entries.remove(at: index)
+            entries.append(entry)
         } else {
             entries.append(entry)
         }

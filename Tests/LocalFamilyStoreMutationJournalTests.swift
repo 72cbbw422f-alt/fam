@@ -914,6 +914,52 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(mapped.details, "Hos oss")
     }
 
+    func testConvertingRecurringSeriesToHealthKindRollsBackWhenLegacyExceptionsCannotBeMapped() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Återkommande aktivitet", details: nil, startsAt: start,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let item = try XCTUnwrap(store.items.first)
+        store.skipOccurrence(of: item)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+
+        let fileURL = directory.appendingPathComponent("family.json")
+        let snapshotData = try Data(contentsOf: fileURL)
+        var snapshot = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: snapshotData) as? [String: Any]
+        )
+        var storedItems = try XCTUnwrap(snapshot["items"] as? [[String: Any]])
+        let itemIndex = try XCTUnwrap(storedItems.firstIndex {
+            ($0["id"] as? String)?.lowercased() == item.id.uuidString.lowercased()
+        })
+        storedItems[itemIndex]["recurrence_time_zone_identifier"] = "Invalid/Legacy-Time-Zone"
+        snapshot["items"] = storedItems
+        try JSONSerialization.data(withJSONObject: snapshot).write(to: fileURL, options: .atomic)
+
+        let reopened = LocalFamilyStore(fileURL: fileURL)
+        let journalBeforeEdit = reopened.syncJournal
+        let itemBeforeEdit = try XCTUnwrap(reopened.items.first(where: { $0.id == item.id }))
+        let exceptionsBeforeEdit = reopened.skippedOccurrences
+
+        reopened.saveCalendarItem(
+            id: item.id, title: "Privat vårdbesök", details: nil,
+            startsAt: start, kind: .healthVisit, memberIDs: [], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        XCTAssertEqual(reopened.items.first(where: { $0.id == item.id }), itemBeforeEdit)
+        XCTAssertEqual(reopened.skippedOccurrences, exceptionsBeforeEdit)
+        XCTAssertEqual(reopened.syncJournal, journalBeforeEdit)
+        XCTAssertNotNil(reopened.persistenceError)
+    }
+
     func testChangingSharedCalendarItemToHealthKindReplacesUpsertWithTombstone() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

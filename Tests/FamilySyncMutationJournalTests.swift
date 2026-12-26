@@ -204,24 +204,64 @@ final class FamilySyncMutationJournalTests: XCTestCase {
     }
 
 
-    func testValidationTreatsRecordTypeAndNameAsSeparateIdentityFields() throws {
+    func testHealthRecordCannotBeEnqueuedInFamilyJournal() {
         let familyID = UUID()
-        let scope = CloudKitRecordIdentity.familyScope(familyID)
+        let healthRecordID = UUID()
+        let healthEntry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.healthRecord,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.healthRecord, id: healthRecordID
+            ),
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: Data("private health payload".utf8)
+        )
         var journal = FamilySyncMutationJournal()
-        let first = FamilySyncJournalEntry(
-            recordType: "A|B", recordName: "C", familyScope: scope,
-            operation: .upsert, payload: Data("first".utf8)
-        )
-        let second = FamilySyncJournalEntry(
-            recordType: "A", recordName: "B|C", familyScope: scope,
-            operation: .upsert, payload: Data("second".utf8)
-        )
 
-        try journal.enqueue(first)
-        try journal.enqueue(second)
+        XCTAssertThrowsError(try journal.enqueue(healthEntry)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .nonShareableRecordType)
+        }
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
 
-        XCTAssertEqual(journal.entries, [first, second])
-        XCTAssertNoThrow(try journal.validate(for: familyID))
+    func testPersistedHealthRecordIsRejectedDuringJournalValidation() throws {
+        let familyID = UUID()
+        let validEntry = entry(scope: CloudKitRecordIdentity.familyScope(familyID))
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(validEntry)
+        let encoded = try JSONEncoder().encode(journal)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        var storedEntries = try XCTUnwrap(object["entries"] as? [[String: Any]])
+        storedEntries[0]["recordType"] = CloudKitRecordIdentity.RecordType.healthRecord
+        storedEntries[0]["recordName"] = CloudKitRecordIdentity.recordName(
+            type: CloudKitRecordIdentity.RecordType.healthRecord, id: UUID()
+        )
+        object["entries"] = storedEntries
+
+        let tamperedData = try JSONSerialization.data(withJSONObject: object)
+        let tamperedJournal = try JSONDecoder().decode(FamilySyncMutationJournal.self, from: tamperedData)
+
+        XCTAssertThrowsError(try tamperedJournal.validate(for: familyID)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .nonShareableRecordType)
+        }
+    }
+
+    func testUUIDBackedRecordRejectsMismatchedRecordNamePrefix() {
+        let familyID = UUID()
+        let invalidEntry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.message,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.healthRecord, id: UUID()
+            ),
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: Data("{}".utf8)
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(invalidEntry)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .nonShareableRecordType)
+        }
     }
 
     func testFailureAtMaximumAttemptCountDoesNotOverflow() throws {

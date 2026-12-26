@@ -5,7 +5,7 @@ final class FamilySyncConflictPolicyTests: XCTestCase {
     private func version(
         at seconds: TimeInterval,
         mutation: String = "00000000-0000-0000-0000-000000000001",
-        family: String = "family-a",
+        family: String = "00000000-0000-0000-0000-000000000001",
         record: String = "FamilyMessage-00000000-0000-0000-0000-000000000001",
         type: String = "FamilyMessage",
         operation: FamilySyncVersion.Operation = .upsert
@@ -68,7 +68,7 @@ final class FamilySyncConflictPolicyTests: XCTestCase {
         XCTAssertEqual(
             FamilySyncConflictPolicy.compare(
                 existing: version(at: 10),
-                incoming: version(at: 11, family: "family-b")
+                incoming: version(at: 11, family: "00000000-0000-0000-0000-000000000002")
             ),
             .identityMismatch
         )
@@ -87,10 +87,36 @@ final class FamilySyncConflictPolicyTests: XCTestCase {
         )
     }
 
+    func testNonCanonicalFamilyScopeIsRejected() {
+        XCTAssertEqual(
+            FamilySyncConflictPolicy.compare(
+                existing: version(at: 10, family: "family-a"),
+                incoming: version(at: 11, family: "family-a")
+            ),
+            .identityMismatch
+        )
+    }
+
+    func testNonFiniteServerTimestampIsRejected() {
+        let existing = version(at: 10)
+        let incoming = FamilySyncVersion(
+            recordType: existing.recordType,
+            recordName: existing.recordName,
+            familyScope: existing.familyScope,
+            serverModifiedAt: Date(timeIntervalSince1970: .infinity),
+            mutationID: UUID(),
+            operation: .upsert
+        )
+        XCTAssertEqual(
+            FamilySyncConflictPolicy.compare(existing: existing, incoming: incoming),
+            .identityMismatch
+        )
+    }
+
     func testEmptyFamilyScopeIsRejected() {
         XCTAssertEqual(
             FamilySyncConflictPolicy.compare(
-                existing: version(at: 10, family: ""),
+                existing: version(at: 10, family: "not-a-family-uuid"),
                 incoming: version(at: 11, family: "")
             ),
             .identityMismatch

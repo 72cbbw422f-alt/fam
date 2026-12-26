@@ -656,6 +656,27 @@ final class FamilyLocalMigrationArchiveTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: damagedStoreURL), originalBytes)
     }
 
+    func testLegacyMovedCorruptBackupKeepsRecoveryBlockedAfterReopen() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenLegacyRecoveryBackup-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let damagedStoreURL = directory.appendingPathComponent("damaged.json")
+        let legacyBackupURL = directory.appendingPathComponent("damaged.json.corrupt-legacy")
+        let originalBytes = Data("legacy damaged family snapshot".utf8)
+        try originalBytes.write(to: legacyBackupURL)
+
+        let reopenedStore = LocalFamilyStore(fileURL: damagedStoreURL)
+
+        XCTAssertTrue(reopenedStore.recoveryRequired)
+        XCTAssertNil(reopenedStore.family)
+        reopenedStore.createFamily(name: "Ny familj", ownerName: "Vuxen")
+        XCTAssertTrue(reopenedStore.recoveryRequired)
+        XCTAssertNil(reopenedStore.family)
+        XCTAssertEqual(try Data(contentsOf: legacyBackupURL), originalBytes)
+    }
+
     func testFailedArchiveRestorePreservesOriginalCorruptSnapshotBackup() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FamiljenRecoveryBackup-\(UUID().uuidString)", isDirectory: true)

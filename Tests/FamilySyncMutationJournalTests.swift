@@ -336,6 +336,42 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         }
     }
 
+    func testOccurrencePayloadMustMatchSeriesIdentity() throws {
+        let familyID = UUID()
+        let seriesID = UUID()
+        let occurrenceDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let recordName = CloudKitRecordIdentity.occurrenceRecordName(
+            seriesID: seriesID,
+            occurrenceDate: occurrenceDate,
+            timeZoneIdentifier: "Europe/Stockholm"
+        )
+        let validPayload = Data("{\"seriesID\":\"\(seriesID.uuidString)\",\"occurrenceDate\":1800000000}".utf8)
+        let validEntry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+            recordName: recordName,
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: validPayload
+        )
+        var validJournal = FamilySyncMutationJournal()
+        try validJournal.enqueue(validEntry)
+        XCTAssertNoThrow(try validJournal.validate(for: familyID))
+
+        let mismatchedPayload = Data("{\"seriesID\":\"\(UUID().uuidString)\",\"occurrenceDate\":1800000000}".utf8)
+        let mismatchedEntry = FamilySyncJournalEntry(
+            recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
+            recordName: recordName,
+            familyScope: CloudKitRecordIdentity.familyScope(familyID),
+            operation: .upsert,
+            payload: mismatchedPayload
+        )
+        var mismatchedJournal = FamilySyncMutationJournal()
+        try mismatchedJournal.enqueue(mismatchedEntry)
+        XCTAssertThrowsError(try mismatchedJournal.validate(for: familyID)) { error in
+            XCTAssertEqual(error as? FamilySyncMutationJournal.JournalError, .payloadIdentityMismatch)
+        }
+    }
+
     func testUUIDBackedRecordRejectsMismatchedRecordNamePrefix() {
         let familyID = UUID()
         let invalidEntry = FamilySyncJournalEntry(

@@ -239,21 +239,30 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             throw JournalError.duplicateMutationID
         }
 
+        // Build and validate a candidate first so a rejected payload never
+        // mutates the caller's journal, even when enqueue is used directly.
+        var candidate = self
         // Coalesce unsent changes for one record. A delete supersedes an
         // upsert and a later upsert supersedes an unsent delete.
-        if let index = entries.firstIndex(where: {
+        if let index = candidate.entries.firstIndex(where: {
             $0.recordType == entry.recordType && $0.recordName == entry.recordName
         }) {
-            guard entries[index].familyScope == entry.familyScope else {
+            guard candidate.entries[index].familyScope == entry.familyScope else {
                 throw JournalError.recordIdentityScopeConflict
             }
             // The replacement represents a newer local mutation. Move it to
             // the tail so coalescing cannot reorder it ahead of intervening records.
-            entries.remove(at: index)
-            entries.append(entry)
+            candidate.entries.remove(at: index)
+            candidate.entries.append(entry)
         } else {
-            entries.append(entry)
+            candidate.entries.append(entry)
         }
+
+        guard let familyID = UUID(uuidString: entry.familyScope) else {
+            throw JournalError.familyUnavailable
+        }
+        try candidate.validate(for: familyID)
+        self = candidate
     }
 
     mutating func acknowledge(mutationID: UUID) {

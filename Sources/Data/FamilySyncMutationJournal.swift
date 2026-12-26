@@ -92,6 +92,9 @@ struct FamilySyncMutationJournal: Codable, Equatable {
     /// journals. Health, notification, invitation and account records are not
     /// approved for the family outbox, even if a malformed archive inserts them.
     private static func hasShareableRecordIdentity(_ entry: FamilySyncJournalEntry) -> Bool {
+        guard let familyID = UUID(uuidString: entry.familyScope),
+              entry.familyScope == familyID.uuidString.lowercased() else { return false }
+
         let uuidRecordTypes: Set<String> = [
             CloudKitRecordIdentity.RecordType.member,
             CloudKitRecordIdentity.RecordType.calendarItem,
@@ -102,7 +105,6 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         ]
 
         if entry.recordType == CloudKitRecordIdentity.RecordType.family {
-            guard let familyID = UUID(uuidString: entry.familyScope) else { return false }
             return entry.recordName == CloudKitRecordIdentity.recordName(
                 type: CloudKitRecordIdentity.RecordType.family, id: familyID
             )

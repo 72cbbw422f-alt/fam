@@ -111,7 +111,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         invitations = []
         adultMembershipLinks = []
         healthAccessGrants = []
-        let initialEntries = prepareSyncEntries {
+        let initialEntries = prepareSyncEntry {
             [
                 try FamilySyncRecordMapper.family(family),
                 try FamilySyncRecordMapper.member(owner, familyID: family.id)
@@ -1977,10 +1977,6 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             persistenceError = "Ändringen kunde inte förberedas för familjesynk. Ingen lokal ändring sparades."
             return nil
         }
-    }
-
-    private func prepareSyncEntries<T>(_ build: () throws -> T) -> T? {
-        prepareSyncEntry(build)
     }
 
     /// Enqueue and persist a domain mutation in one atomic snapshot write.

@@ -1928,8 +1928,27 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
     }
 
+    private func existingCorruptSnapshotBackups() -> [URL] {
+        let directory = fileURL.deletingLastPathComponent()
+        let prefix = "\(fileURL.lastPathComponent).corrupt-"
+        guard let contents = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        ) else {
+            return []
+        }
+        return contents.filter { $0.lastPathComponent.hasPrefix(prefix) }
+    }
+
     private func loadFromDisk() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            // A previous app version may have moved the damaged snapshot aside.
+            // Keep recovery blocked across launches while its quarantine copy exists.
+            if !existingCorruptSnapshotBackups().isEmpty {
+                persistenceBlockedByCorruption = true
+                persistenceError = "En tidigare familjedatafil finns som återställningskopia. Skrivningar är spärrade tills data har återställts."
+            }
+            return
+        }
         do {
             let data = try Data(contentsOf: fileURL)
             let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
@@ -1956,16 +1975,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             notifications = snapshot.notifications
             messages = snapshot.messages ?? []
         } catch {
-            // Preserve an unreadable snapshot before any later write can replace it.
+            // Keep the unreadable source in place and preserve a separate recovery copy.
+            // This makes the recovery requirement detectable after an app restart.
             let recoveryURL = fileURL.deletingLastPathComponent()
                 .appendingPathComponent("\(fileURL.lastPathComponent).corrupt-\(UUID().uuidString)")
             do {
-                try FileManager.default.moveItem(at: fileURL, to: recoveryURL)
-                // The original bytes are preserved, but the app must not silently
-                // start an empty family store after a decode failure. Require an
-                // explicit recovery path before allowing any subsequent writes.
+                if existingCorruptSnapshotBackups().isEmpty {
+                    try FileManager.default.copyItem(at: fileURL, to: recoveryURL)
+                }
                 persistenceBlockedByCorruption = true
-                persistenceError = "Familjedata eller synkjournalen kunde inte godkännas. Originalfilen har sparats som återställningskopia. Skrivningar är spärrade tills data har återställts."
+                persistenceError = "Familjedata eller synkjournalen kunde inte godkännas. Originalfilen och en återställningskopia har bevarats. Skrivningar är spärrade tills data har återställts."
             } catch {
                 // Never overwrite the only copy if recovery preservation failed.
                 persistenceBlockedByCorruption = true

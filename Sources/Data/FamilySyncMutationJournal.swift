@@ -158,10 +158,38 @@ struct FamilySyncMutationJournal: Codable, Equatable {
                   let seriesID = UUID(uuidString: String(suffix.prefix(36))),
                   let payloadSeries = object["seriesID"] as? String,
                   UUID(uuidString: payloadSeries) == seriesID,
-                  let occurrenceDate = object["occurrenceDate"] as? NSNumber else {
+                  let occurrenceDate = object["occurrenceDate"] as? NSNumber,
+                  occurrenceDate.doubleValue.isFinite else {
                 return false
             }
-            return occurrenceDate.doubleValue.isFinite
+
+            let dateKey = String(suffix.suffix(8))
+            guard let year = Int(dateKey.prefix(4)),
+                  let month = Int(dateKey.dropFirst(4).prefix(2)),
+                  let day = Int(dateKey.suffix(2)) else { return false }
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = TimeZone(secondsFromGMT: 0)!
+            var components = DateComponents()
+            components.year = year
+            components.month = month
+            components.day = day
+            guard let parsedDate = gregorian.date(from: components),
+                  gregorian.component(.year, from: parsedDate) == year,
+                  gregorian.component(.month, from: parsedDate) == month,
+                  gregorian.component(.day, from: parsedDate) == day else {
+                return false
+            }
+
+            if entry.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride {
+                guard let item = object["item"] as? [String: Any],
+                      let itemID = item["id"] as? String,
+                      UUID(uuidString: itemID) == seriesID,
+                      let itemFamilyID = item["family_id"] as? String,
+                      UUID(uuidString: itemFamilyID) == familyID else {
+                    return false
+                }
+            }
+            return true
         }
 
         guard let rawID = object["id"] as? String,

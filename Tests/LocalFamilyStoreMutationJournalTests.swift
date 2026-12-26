@@ -38,6 +38,20 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertEqual(store.syncJournal.entries.filter { $0.recordType == CloudKitRecordIdentity.RecordType.family }.count, 1)
     }
 
+    func testFailedFamilyCreationRollsBackRootAndOwnerJournalTogether() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("family.json")
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+
+        XCTAssertNil(store.family)
+        XCTAssertTrue(store.members.isEmpty)
+        XCTAssertTrue(store.syncJournal.entries.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testJournalEnqueueRequiresAnActiveFamilyAndMatchingScope() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

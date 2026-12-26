@@ -990,6 +990,44 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         XCTAssertNil(protectedCalendarEntry.payload)
     }
 
+    func testConvertingLinkedHealthAppointmentToEventTombstonesLegacyCalendarCopy() throws {
+        let (store, directory) = makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let familyID = try XCTUnwrap(store.family?.id)
+        let member = try XCTUnwrap(store.members.first)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Privat vårdbesök", startsAt: start, notes: "Privat information"
+        )
+        store.saveHealthRecord(record)
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        XCTAssertFalse(store.syncJournal.entries.contains {
+            $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
+                && $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+        })
+
+        store.saveCalendarItem(
+            id: calendarID, title: "Aktivitet", details: nil, startsAt: start,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        let tombstone = try XCTUnwrap(store.syncJournal.entries.first(where: {
+            $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
+                && $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+        }))
+        XCTAssertEqual(tombstone.operation, .delete)
+        XCTAssertNil(tombstone.payload)
+        let retainedHealthRecord = try XCTUnwrap(store.healthRecords.first(where: { $0.id == record.id }))
+        XCTAssertNil(retainedHealthRecord.calendarItemID)
+        XCTAssertEqual(retainedHealthRecord.status, .cancelled)
+        XCTAssertFalse(store.syncJournal.entries.contains {
+            $0.recordType == "HealthRecord" || $0.recordType == "HealthReminder"
+        })
+    }
+
     func testFailedCalendarDeletionRestoresItemAndPriorJournalEntry() throws {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

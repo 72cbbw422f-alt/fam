@@ -1005,7 +1005,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
         let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
         XCTAssertFalse(store.syncJournal.entries.contains {
             $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
-                && $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+                && $0.recordName == "CalendarItem-\(calendarID.uuidString.lowercased())"
         })
 
         store.saveCalendarItem(
@@ -1016,7 +1016,7 @@ final class LocalFamilyStoreMutationJournalTests: XCTestCase {
 
         let tombstone = try XCTUnwrap(store.syncJournal.entries.first(where: {
             $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
-                && $0.recordName == "CalendarItem-\\(calendarID.uuidString.lowercased())"
+                && $0.recordName == "CalendarItem-\(calendarID.uuidString.lowercased())"
         }))
         XCTAssertEqual(tombstone.operation, .delete)
         XCTAssertNil(tombstone.payload)

@@ -223,4 +223,16 @@ final class FamilySyncMutationJournalTests: XCTestCase {
         XCTAssertEqual(journal.entries, [first, second])
         XCTAssertNoThrow(try journal.validate(for: familyID))
     }
+
+    func testFailureAtMaximumAttemptCountDoesNotOverflow() throws {
+        var journal = FamilySyncMutationJournal()
+        var pending = entry()
+        pending.attemptCount = Int.max
+        try journal.enqueue(pending)
+
+        journal.recordFailure(mutationID: pending.mutationID, message: "retry failed")
+
+        XCTAssertEqual(journal.entries.first?.attemptCount, Int.max)
+        XCTAssertEqual(journal.entries.first?.lastError, "retry failed")
+    }
 }

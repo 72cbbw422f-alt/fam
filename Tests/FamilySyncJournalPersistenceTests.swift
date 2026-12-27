@@ -241,6 +241,25 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.entries.first?.recordName, original.recordName)
     }
 
+    func testFailureForSupersededMutationDoesNotAffectCurrentEntry() throws {
+        let familyID = UUID()
+        let messageID = UUID()
+        let original = try validMessageEntry(familyID: familyID, id: messageID, text: "Original")
+        let current = try validMessageEntry(familyID: familyID, id: messageID, text: "Updated")
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(original)
+        try journal.enqueue(current)
+        let beforeStaleFailure = journal
+
+        journal.recordFailure(mutationID: original.mutationID, message: "Late network error")
+
+        XCTAssertEqual(journal, beforeStaleFailure)
+        XCTAssertEqual(journal.entries, [current])
+        XCTAssertEqual(journal.entries.first?.attemptCount, 0)
+        XCTAssertNil(journal.entries.first?.lastError)
+    }
+
     func testCoalescedMutationMovesBehindInterveningRecords() throws {
         let familyID = UUID()
         let firstID = UUID()

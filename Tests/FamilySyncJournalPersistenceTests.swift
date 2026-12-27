@@ -281,6 +281,28 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(reopenedStore.syncJournal.entries, store.syncJournal.entries)
     }
 
+
+    func testAcknowledgingOneMutationPreservesOtherPendingEntries() throws {
+        let url = temporaryStoreURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let store = LocalFamilyStore(fileURL: url)
+        store.createFamily(name: "Familjen", ownerName: "Vuxen")
+        let familyID = try XCTUnwrap(store.family?.id)
+        let first = try validMessageEntry(familyID: familyID, id: UUID(), text: "First")
+        let second = try validMessageEntry(familyID: familyID, id: UUID(), text: "Second")
+
+        try store.enqueueSyncMutation(first)
+        try store.enqueueSyncMutation(second)
+        try store.acknowledgeSyncMutation(first.mutationID)
+
+        let reopenedStore = LocalFamilyStore(fileURL: url)
+        XCTAssertEqual(reopenedStore.syncJournal.entries, [second])
+        XCTAssertFalse(reopenedStore.syncJournal.entries.contains {
+            $0.mutationID == first.mutationID
+        })
+    }
+
     func testStaleAcknowledgementAndFailureCannotTouchSupersedingMutation() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

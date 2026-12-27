@@ -629,7 +629,7 @@ final class LocalFamilyStoreTests: XCTestCase {
         let payloadObject = try XCTUnwrap(
             JSONSerialization.jsonObject(with: payload) as? [String: Any]
         )
-        XCTAssertNotNil(payloadObject["read_at"] as? String)
+        XCTAssertNotNil(payloadObject["read_at"] as? NSNumber)
         let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         XCTAssertEqual(reloaded.messages.count, 1)
         XCTAssertNotNil(reloaded.messages.first?.readAt)
@@ -662,10 +662,20 @@ final class LocalFamilyStoreTests: XCTestCase {
             JSONSerialization.jsonObject(with: syncedMessagePayload) as? [String: Any]
         )
         XCTAssertEqual(syncedMessage["conversation_id"] as? String, "family")
-        XCTAssertNotNil(syncedMessage["read_at"] as? String)
+        XCTAssertNotNil(syncedMessage["read_at"] as? NSNumber)
+
+        // Direct-message read state is local-only and must not enter the family outbox.
+        store.markConversationRead(otherID.uuidString)
+        XCTAssertNotNil(store.messages.first(where: { $0.id == directMessageID })?.readAt)
+        let entriesAfterDirectRead = store.syncJournal.entries.filter {
+            $0.recordType == CloudKitRecordIdentity.RecordType.message
+        }
+        XCTAssertEqual(entriesAfterDirectRead.count, 1)
+        XCTAssertEqual(entriesAfterDirectRead.first?.payload, syncedMessagePayload)
+
         let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         XCTAssertNotNil(reloaded.messages.first(where: { $0.id == familyMessageID })?.readAt)
-        XCTAssertNil(reloaded.messages.first(where: { $0.id == directMessageID })?.readAt)
+        XCTAssertNotNil(reloaded.messages.first(where: { $0.id == directMessageID })?.readAt)
         XCTAssertEqual(reloaded.family?.id, familyID)
         XCTAssertEqual(reloaded.members.first(where: { $0.id == ownerID })?.role, .owner)
     }

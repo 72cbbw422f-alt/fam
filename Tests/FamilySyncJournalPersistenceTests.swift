@@ -107,6 +107,25 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.pendingCount, 0)
     }
 
+    func testRejectedEnqueueLeavesEarlierPendingMutationsUntouched() throws {
+        let familyID = UUID()
+        let valid = try validMessageEntry(familyID: familyID, text: "Keep me")
+        let malformed = FamilySyncJournalEntry(
+            recordType: valid.recordType,
+            recordName: valid.recordName,
+            familyScope: valid.familyScope,
+            operation: .upsert,
+            payload: Data("{\"text\":\"missing identity\"}".utf8)
+        )
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(valid)
+        let beforeRejectedMutation = journal
+
+        XCTAssertThrowsError(try journal.enqueue(malformed))
+        XCTAssertEqual(journal, beforeRejectedMutation)
+        XCTAssertEqual(journal.entries, [valid])
+    }
+
     func testMessagePayloadRequiresFamilyConversationMetadata() throws {
         let familyID = UUID()
         let valid = try validMessageEntry(familyID: familyID)

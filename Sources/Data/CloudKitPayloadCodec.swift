@@ -65,7 +65,7 @@ enum CloudKitPayloadCodec {
         }
 
         guard let entityType = record[entityTypeField] as? String,
-              !entityType.isEmpty else {
+              !entityType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw CodecError.invalidRecordIdentity
         }
         guard isValidRecordName(record.recordID.recordName, entityType: entityType) else {

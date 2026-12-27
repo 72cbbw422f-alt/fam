@@ -21,7 +21,7 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
         let calendar = Calendar.current
         let projected = items
             .filter {
-                [.birthday, .event, .school, .activity, .trip, .celebration, .family, .work].contains($0.kind)
+                [.birthday, .event, .healthVisit, .school, .activity, .trip, .celebration, .family, .work].contains($0.kind)
                     && ($0.startsAt >= now || calendar.isDate($0.startsAt, inSameDayAs: now))
             }
             .sorted { $0.startsAt < $1.startsAt }

@@ -80,7 +80,7 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         for recordType in recordTypes {
             let entry = FamilySyncJournalEntry(
                 recordType: recordType,
-                recordName: "\\(recordType)-\\(seriesID.uuidString.lowercased())-20280229",
+                recordName: "\(recordType)-\(seriesID.uuidString.lowercased())-20280229",
                 familyScope: CloudKitRecordIdentity.familyScope(familyID),
                 operation: .delete
             )

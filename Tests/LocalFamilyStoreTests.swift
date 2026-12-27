@@ -1226,6 +1226,27 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(saved.memberIDs, [adult.id])
         XCTAssertNil(saved.responsibleMemberID)
         XCTAssertEqual(saved.title, "Familjeaktivitet")
+        let childDeletion = try XCTUnwrap(store.syncJournal.entries.first {
+            $0.recordType == CloudKitRecordIdentity.RecordType.member
+                && $0.operation == .delete
+                && $0.recordName == CloudKitRecordIdentity.recordName(
+                    type: CloudKitRecordIdentity.RecordType.member, id: child.id
+                )
+        })
+        XCTAssertEqual(childDeletion.familyScope, CloudKitRecordIdentity.familyScope(try XCTUnwrap(store.family).id))
+        let updatedCalendarEntry = try XCTUnwrap(store.syncJournal.entries.first {
+            $0.recordType == CloudKitRecordIdentity.RecordType.calendarItem
+                && $0.operation == .upsert
+                && $0.recordName == CloudKitRecordIdentity.recordName(
+                    type: CloudKitRecordIdentity.RecordType.calendarItem, id: saved.id
+                )
+        })
+        let updatedCalendarPayload = try XCTUnwrap(updatedCalendarEntry.payload)
+        let updatedCalendar = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: updatedCalendarPayload) as? [String: Any]
+        )
+        XCTAssertEqual(updatedCalendar["member_ids"] as? [String], [adult.id.uuidString])
+        XCTAssertNil(updatedCalendar["responsible_member_id"] as? String)
 
         store.deleteMember(id: adult.id)
         let afterSecondRemoval = try XCTUnwrap(store.items.first)

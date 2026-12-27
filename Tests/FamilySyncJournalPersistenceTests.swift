@@ -197,6 +197,31 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(reopenedStore.syncJournal.entries, firstStore.syncJournal.entries)
     }
 
+    func testDeleteSupersedesPendingUpsertAndLaterUpsertSupersedesDelete() throws {
+        let familyID = UUID()
+        let messageID = UUID()
+        let original = try validMessageEntry(familyID: familyID, id: messageID, text: "Original")
+        let tombstone = FamilySyncRecordMapper.deletion(
+            recordType: CloudKitRecordIdentity.RecordType.message,
+            id: messageID,
+            familyID: familyID
+        )
+        let restored = try validMessageEntry(familyID: familyID, id: messageID, text: "Restored")
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(original)
+        try journal.enqueue(tombstone)
+        XCTAssertEqual(journal.pendingCount, 1)
+        XCTAssertEqual(journal.entries.first?.operation, .delete)
+        XCTAssertNil(journal.entries.first?.payload)
+
+        try journal.enqueue(restored)
+        XCTAssertEqual(journal.pendingCount, 1)
+        XCTAssertEqual(journal.entries.first?.operation, .upsert)
+        XCTAssertEqual(journal.entries.first?.payload, restored.payload)
+        XCTAssertEqual(journal.entries.first?.recordName, original.recordName)
+    }
+
     func testAcknowledgementIsPersisted() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

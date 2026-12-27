@@ -241,6 +241,32 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.entries.first?.recordName, original.recordName)
     }
 
+    func testFailureMetadataSaturatesAndTruncatesSafely() throws {
+        let familyID = UUID()
+        let mapped = try validMessageEntry(familyID: familyID)
+        let maxedEntry = FamilySyncJournalEntry(
+            mutationID: mapped.mutationID,
+            recordType: mapped.recordType,
+            recordName: mapped.recordName,
+            familyScope: mapped.familyScope,
+            operation: mapped.operation,
+            payload: mapped.payload,
+            attemptCount: Int.max
+        )
+        var journal = FamilySyncMutationJournal()
+        try journal.enqueue(maxedEntry)
+
+        journal.recordFailure(
+            mutationID: maxedEntry.mutationID,
+            message: String(repeating: "x", count: 600)
+        )
+
+        let failedEntry = try XCTUnwrap(journal.entries.first)
+        XCTAssertEqual(failedEntry.attemptCount, Int.max)
+        XCTAssertEqual(failedEntry.lastError?.count, 500)
+        XCTAssertEqual(failedEntry.lastError, String(repeating: "x", count: 500))
+    }
+
     func testFailureForSupersededMutationDoesNotAffectCurrentEntry() throws {
         let familyID = UUID()
         let messageID = UUID()

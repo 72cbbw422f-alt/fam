@@ -27,6 +27,25 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.todayEvents.map(\.title), ["Morgonens aktivitet"])
     }
 
+    func testUpcomingEventsDropsPreviousDaysButKeepsEarlierToday() {
+        let calendar = Calendar.current
+        let now = Date()
+        let todayStart = calendar.startOfDay(for: now)
+        let earlierToday = calendar.date(byAdding: .hour, value: 8, to: todayStart)!
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: todayStart)!
+        let familyID = UUID()
+        let snapshot = CalendarWidgetSnapshot.make(
+            familyName: nil, members: [],
+            items: [
+                item(familyID: familyID, title: "Igår", date: yesterday, memberIDs: []),
+                item(familyID: familyID, title: "Tidigare idag", date: earlierToday, memberIDs: []),
+                item(familyID: familyID, title: "Imorgon", date: calendar.date(byAdding: .day, value: 1, to: now)!, memberIDs: [])
+            ],
+            now: now
+        )
+        XCTAssertEqual(snapshot.upcomingEvents.map(\\.title), ["Tidigare idag", "Imorgon"])
+    }
+
     func testSnapshotExcludesShoppingAndPastEvents() {
         let familyID = UUID(), now = Date()
         let past = item(familyID: familyID, title: "Gammalt", date: now.addingTimeInterval(-86_400), memberIDs: [])

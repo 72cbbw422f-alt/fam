@@ -43,7 +43,7 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
             ],
             now: now
         )
-        XCTAssertEqual(snapshot.upcomingEvents.map(\\.title), ["Tidigare idag", "Imorgon"])
+        XCTAssertEqual(snapshot.upcomingEvents.map(\.title), ["Tidigare idag", "Imorgon"])
     }
 
     func testSnapshotExcludesShoppingAndPastEvents() {

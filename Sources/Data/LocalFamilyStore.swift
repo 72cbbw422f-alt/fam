@@ -1384,13 +1384,35 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func markConversationRead(_ conversationID: String) {
         let previous = messages
-        var changed = false
+        var changedMessageIDs: [UUID] = []
         for index in messages.indices where messages[index].conversationID == conversationID
             && messages[index].readAt == nil {
             messages[index].readAt = .now
-            changed = true
+            changedMessageIDs.append(messages[index].id)
         }
-        if changed && !saveToDisk() { messages = previous }
+        guard !changedMessageIDs.isEmpty else { return }
+
+        let familyMessageIDs = Set(changedMessageIDs.filter { id in
+            messages.first(where: { $0.id == id })?.kind == .family
+        })
+        let persisted: Bool
+        if !familyMessageIDs.isEmpty, let family {
+            do {
+                let entries = try familyMessageIDs.compactMap { id -> FamilySyncJournalEntry? in
+                    guard let message = messages.first(where: { $0.id == id }) else { return nil }
+                    return try FamilySyncRecordMapper.message(message, familyID: family.id)
+                }
+                persisted = entries.isEmpty ? saveToDisk() : saveToDisk(enqueue: entries)
+            } catch {
+                persistenceError = "Lässtatusen kunde inte förberedas för familjesynk."
+                messages = previous
+                return
+            }
+        } else {
+            // Private/direct conversation read state remains local-only.
+            persisted = saveToDisk()
+        }
+        if !persisted { messages = previous }
     }
 
     func markNotificationRead(_ id: UUID) {

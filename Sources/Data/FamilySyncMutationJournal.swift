@@ -137,7 +137,31 @@ struct FamilySyncMutationJournal: Codable, Equatable {
         let dateKey = String(suffix.suffix(8))
         guard let parsedID = UUID(uuidString: seriesID),
               seriesID == parsedID.uuidString.lowercased() else { return false }
-        return dateKey.utf8.count == 8 && dateKey.utf8.allSatisfy { (48...57).contains($0) }
+        return Self.isValidOccurrenceDateKey(dateKey)
+    }
+
+    /// Date keys are used for both upserts and tombstones. Validate a real
+    /// Gregorian date here so malformed delete identities cannot enter the outbox.
+    private static func isValidOccurrenceDateKey(_ dateKey: String) -> Bool {
+        guard dateKey.utf8.count == 8,
+              dateKey.utf8.allSatisfy({ (48...57).contains($0) }),
+              let year = Int(dateKey.prefix(4)),
+              let month = Int(dateKey.dropFirst(4).prefix(2)),
+              let day = Int(dateKey.suffix(2)),
+              let timeZone = TimeZone(secondsFromGMT: 0) else {
+            return false
+        }
+
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = timeZone
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        guard let parsedDate = gregorian.date(from: components) else { return false }
+        return gregorian.component(.year, from: parsedDate) == year
+            && gregorian.component(.month, from: parsedDate) == month
+            && gregorian.component(.day, from: parsedDate) == day
     }
 
     /// Validate that an upsert payload describes the exact record key it
@@ -167,21 +191,7 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             }
 
             let dateKey = String(suffix.suffix(8))
-            guard let year = Int(dateKey.prefix(4)),
-                  let month = Int(dateKey.dropFirst(4).prefix(2)),
-                  let day = Int(dateKey.suffix(2)) else { return false }
-            var gregorian = Calendar(identifier: .gregorian)
-            gregorian.timeZone = TimeZone(secondsFromGMT: 0)!
-            var components = DateComponents()
-            components.year = year
-            components.month = month
-            components.day = day
-            guard let parsedDate = gregorian.date(from: components),
-                  gregorian.component(.year, from: parsedDate) == year,
-                  gregorian.component(.month, from: parsedDate) == month,
-                  gregorian.component(.day, from: parsedDate) == day else {
-                return false
-            }
+            guard Self.isValidOccurrenceDateKey(dateKey) else { return false }
 
             if entry.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride {
                 guard let item = object["item"] as? [String: Any],

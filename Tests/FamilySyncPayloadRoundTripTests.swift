@@ -29,6 +29,24 @@ final class FamilySyncPayloadRoundTripTests: XCTestCase {
         XCTAssertNoThrow(try journal.validate(for: familyID))
     }
 
+    func testHealthRelatedCalendarItemsCannotEnterFamilySyncJournal() {
+        let familyID = UUID()
+        let privateKinds: [FamilyItemKind] = [.healthVisit, .dentist, .medication]
+
+        for kind in privateKinds {
+            let item = FamilyItem(
+                id: UUID(), familyID: familyID, title: "Private health event", details: nil,
+                startsAt: Date(timeIntervalSince1970: 1_800_000_000), endsAt: nil,
+                kind: kind, memberID: nil, isRecurringYearly: false, reminderOffsets: []
+            )
+
+            XCTAssertThrowsError(
+                try FamilySyncRecordMapper.calendarItem(item, familyID: familyID),
+                "Health-related calendar kind must not be shareable: \\(kind)"
+            )
+        }
+    }
+
     func testMappedFamilyRecordPassesPersistedJournalValidation() throws {
         let family = Family(id: UUID(), name: "The family")
         let entry = try FamilySyncRecordMapper.family(family)

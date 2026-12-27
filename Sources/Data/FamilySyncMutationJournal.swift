@@ -165,6 +165,32 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             && gregorian.component(.day, from: parsedDate) == day
     }
 
+    /// The record key stores the occurrence's local calendar day, while the
+    /// payload stores an absolute instant. Without the series timezone in this
+    /// payload, validate only the full legal UTC-offset envelope (-14h...+12h).
+    /// This catches unrelated/tampered dates without rejecting legitimate zones.
+    private static func occurrenceTimestamp(_ timestamp: Double, isPlausibleFor dateKey: String) -> Bool {
+        guard timestamp.isFinite,
+              let year = Int(dateKey.prefix(4)),
+              let month = Int(dateKey.dropFirst(4).prefix(2)),
+              let day = Int(dateKey.suffix(2)),
+              let utc = TimeZone(secondsFromGMT: 0) else { return false }
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        guard let dayStart = calendar.date(from: components),
+              let nextDay = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
+            return false
+        }
+        let instant = Date(timeIntervalSinceReferenceDate: timestamp)
+        return instant >= dayStart.addingTimeInterval(-14 * 60 * 60)
+            && instant < nextDay.addingTimeInterval(12 * 60 * 60)
+    }
+
     /// Validate that an upsert payload describes the exact record key it
     /// claims to represent. This catches stale or tampered payloads before
     /// a restored journal can ever be handed to a future sync transport.
@@ -192,7 +218,10 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             }
 
             let dateKey = String(suffix.suffix(8))
-            guard Self.isValidOccurrenceDateKey(dateKey) else { return false }
+            guard Self.isValidOccurrenceDateKey(dateKey),
+                  Self.occurrenceTimestamp(occurrenceDate.doubleValue, isPlausibleFor: dateKey) else {
+                return false
+            }
 
             if entry.recordType == CloudKitRecordIdentity.RecordType.occurrenceOverride {
                 guard let item = object["item"] as? [String: Any],

@@ -106,6 +106,44 @@ final class FamilySyncPayloadRoundTripTests: XCTestCase {
         XCTAssertEqual(journal.pendingCount, 0)
     }
 
+    func testPersistedOccurrenceOverrideRejectsPayloadDateOutsideRecordDayEnvelope() throws {
+        let familyID = UUID()
+        let originalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Weekly meeting", details: nil,
+            startsAt: originalDate, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        var replacement = series
+        replacement.title = "Moved meeting"
+        replacement.startsAt = originalDate.addingTimeInterval(86_400)
+        replacement.recurrenceFrequency = .none
+        replacement.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate, item: replacement
+        )
+        let mapped = try FamilySyncRecordMapper.occurrenceOverride(
+            override, series: series, familyID: familyID
+        )
+        let payload = try XCTUnwrap(mapped.payload)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        object["occurrenceDate"] = originalDate.addingTimeInterval(10 * 24 * 60 * 60)
+            .timeIntervalSinceReferenceDate
+        let tampered = FamilySyncJournalEntry(
+            mutationID: UUID(),
+            recordType: mapped.recordType,
+            recordName: mapped.recordName,
+            familyScope: mapped.familyScope,
+            operation: mapped.operation,
+            payload: try JSONSerialization.data(withJSONObject: object)
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(tampered))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
     func testOccurrenceOverrideCannotShareHealthRelatedReplacementItems() throws {
         let familyID = UUID()
         let originalDate = Date(timeIntervalSince1970: 1_800_000_000)

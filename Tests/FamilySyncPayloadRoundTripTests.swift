@@ -144,6 +144,40 @@ final class FamilySyncPayloadRoundTripTests: XCTestCase {
         XCTAssertEqual(journal.pendingCount, 0)
     }
 
+    func testDecodedPersistedJournalRejectsOccurrencePayloadDateMismatch() throws {
+        let familyID = UUID()
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Weekly meeting", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        let exception = FamilyOccurrenceException(seriesID: series.id, occurrenceDate: anchor)
+        let mapped = try FamilySyncRecordMapper.occurrenceException(
+            exception, series: series, familyID: familyID
+        )
+        var payloadObject = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: XCTUnwrap(mapped.payload)) as? [String: Any]
+        )
+        payloadObject["occurrenceDate"] = anchor.addingTimeInterval(10 * 24 * 60 * 60)
+            .timeIntervalSinceReferenceDate
+        let persistedEntry = FamilySyncJournalEntry(
+            mutationID: mapped.mutationID,
+            recordType: mapped.recordType,
+            recordName: mapped.recordName,
+            familyScope: mapped.familyScope,
+            operation: mapped.operation,
+            payload: try JSONSerialization.data(withJSONObject: payloadObject)
+        )
+        let persistedData = try JSONEncoder().encode(
+            ["entries": [persistedEntry]]
+        )
+        let restored = try JSONDecoder().decode(FamilySyncMutationJournal.self, from: persistedData)
+
+        XCTAssertThrowsError(try restored.validate(for: familyID))
+    }
+
     func testOccurrenceOverrideCannotShareHealthRelatedReplacementItems() throws {
         let familyID = UUID()
         let originalDate = Date(timeIntervalSince1970: 1_800_000_000)

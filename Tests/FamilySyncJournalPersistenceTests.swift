@@ -75,6 +75,24 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.pendingCount, 0)
     }
 
+    func testWhitespaceOnlyFailureMetadataIsRejectedWithoutMutatingJournal() throws {
+        let familyID = UUID()
+        let mapped = try validMessageEntry(familyID: familyID)
+        let malformed = FamilySyncJournalEntry(
+            mutationID: mapped.mutationID,
+            recordType: mapped.recordType,
+            recordName: mapped.recordName,
+            familyScope: mapped.familyScope,
+            operation: mapped.operation,
+            payload: mapped.payload,
+            lastError: "   \n  "
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(malformed))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
     func testNonFiniteEnqueueTimestampIsRejectedWithoutMutatingJournal() throws {
         let familyID = UUID()
         let mapped = try validMessageEntry(familyID: familyID)

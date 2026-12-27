@@ -21,6 +21,19 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         return try FamilySyncRecordMapper.message(message, familyID: familyID)
     }
 
+    func testDeletionMapperCannotEnqueueNonShareableRecordTypes() throws {
+        let familyID = UUID()
+        let entry = FamilySyncRecordMapper.deletion(
+            recordType: CloudKitRecordIdentity.RecordType.healthRecord,
+            id: UUID(),
+            familyID: familyID
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(entry))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
     func testMalformedPayloadIsRejectedWithoutMutatingJournal() throws {
         let familyID = UUID()
         let valid = try validMessageEntry(familyID: familyID)

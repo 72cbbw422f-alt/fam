@@ -69,6 +69,28 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         }
     }
 
+    func testOccurrenceDeletionAcceptsValidLeapDayKeysForBothRecordTypes() throws {
+        let familyID = UUID()
+        let seriesID = UUID()
+        let recordTypes = [
+            CloudKitRecordIdentity.RecordType.occurrenceException,
+            CloudKitRecordIdentity.RecordType.occurrenceOverride
+        ]
+
+        for recordType in recordTypes {
+            let entry = FamilySyncJournalEntry(
+                recordType: recordType,
+                recordName: "\\(recordType)-\\(seriesID.uuidString.lowercased())-20280229",
+                familyScope: CloudKitRecordIdentity.familyScope(familyID),
+                operation: .delete
+            )
+            var journal = FamilySyncMutationJournal()
+
+            XCTAssertNoThrow(try journal.enqueue(entry), recordType)
+            XCTAssertEqual(journal.pendingCount, 1, recordType)
+        }
+    }
+
     func testMalformedPayloadIsRejectedWithoutMutatingJournal() throws {
         let familyID = UUID()
         let valid = try validMessageEntry(familyID: familyID)

@@ -472,6 +472,7 @@ final class LocalFamilyStoreTests: XCTestCase {
                        kind: .dentist, memberID: child.id, recurring: false, reminderOffsets: [])
         let originalMembers = store.members
         let originalItems = store.items
+        let originalJournal = store.syncJournal
 
         try FileManager.default.removeItem(at: directory)
         try Data("blocking file".utf8).write(to: directory)
@@ -480,6 +481,7 @@ final class LocalFamilyStoreTests: XCTestCase {
 
         XCTAssertEqual(store.members, originalMembers)
         XCTAssertEqual(store.items, originalItems)
+        XCTAssertEqual(store.syncJournal, originalJournal)
         XCTAssertNotNil(store.persistenceError)
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }

@@ -188,7 +188,9 @@ struct FamilySyncMutationJournal: Codable, Equatable {
                       let itemID = item["id"] as? String,
                       UUID(uuidString: itemID) == seriesID,
                       let itemFamilyID = item["family_id"] as? String,
-                      UUID(uuidString: itemFamilyID) == familyID else {
+                      UUID(uuidString: itemFamilyID) == familyID,
+                      let itemKind = item["kind"] as? String,
+                      !["health_visit", "dentist", "medication"].contains(itemKind) else {
                     return false
                 }
             }

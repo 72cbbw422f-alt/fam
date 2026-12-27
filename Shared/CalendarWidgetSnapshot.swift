@@ -44,6 +44,15 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
     var tomorrowEvents: [CalendarWidgetEvent] {
         events.filter { Calendar.current.isDateInTomorrow($0.startsAt) }
     }
+
+    /// Re-evaluate against the current calendar when WidgetKit renders a cached snapshot.
+    /// This prevents yesterday's entries from appearing as upcoming after midnight
+    /// or after the device's time zone changes.
+    var upcomingEvents: [CalendarWidgetEvent] {
+        let calendar = Calendar.current
+        let startOfToday = calendar.startOfDay(for: .now)
+        return events.filter { $0.startsAt >= startOfToday }
+    }
 }
 
 struct CalendarWidgetEvent: Codable, Equatable, Identifiable {

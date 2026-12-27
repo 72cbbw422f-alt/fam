@@ -131,6 +131,51 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         }
     }
 
+    func testDecodeRejectsNonCanonicalExpectedFamilyScope() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Invalid expected scope", isComplete: false),
+            identity: key
+        )
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: "not-a-family-uuid"
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .familyScopeMismatch)
+        }
+    }
+
+    func testDecodeRejectsNonCanonicalStoredFamilyScope() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+        let record = try CloudKitPayloadCodec.makeRecord(
+            value: SamplePayload(title: "Invalid stored scope", isComplete: false),
+            identity: key
+        )
+        record[CloudKitPayloadCodec.familyScopeField] = "not-a-family-uuid" as CKRecordValue
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: key.familyScope
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .familyScopeMismatch)
+        }
+    }
+
     func testDecodeRejectsMissingUpdateTimestamp() throws {
         let key = CloudKitRecordIdentity.identity(
             type: CloudKitRecordIdentity.RecordType.message,

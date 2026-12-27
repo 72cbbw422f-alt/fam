@@ -115,6 +115,16 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(visible.map(\.id), [sharedID, unrelated.id])
     }
 
+    func testExplicitlySharedHealthVisitCanEnterWidgetSnapshot() {
+        let familyID = UUID(), memberID = UUID(), itemID = UUID()
+        let visit = healthVisit(id: itemID, familyID: familyID)
+        let record = HealthRecord(familyID: familyID, memberID: memberID, type: .appointment,
+            title: "Delat vårdbesök", startsAt: visit.startsAt, visibility: .sharedSummary, calendarItemID: itemID)
+        let visible = CalendarWidgetSnapshotWriter.visibleCalendarItems(items: [visit], healthRecords: [record])
+        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: visible)
+        XCTAssertEqual(snapshot.events.map(\.title), ["Vårdbesök"])
+    }
+
     func testPrivateDuplicateHealthLinkOverridesSharedLink() {
         let familyID = UUID(), memberID = UUID(), itemID = UUID()
         let event = healthVisit(id: itemID, familyID: familyID)

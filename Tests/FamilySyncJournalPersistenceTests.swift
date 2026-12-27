@@ -222,6 +222,29 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.entries.first?.recordName, original.recordName)
     }
 
+    func testCoalescedMutationMovesBehindInterveningRecords() throws {
+        let familyID = UUID()
+        let firstID = UUID()
+        let secondID = UUID()
+        let firstOriginal = try validMessageEntry(familyID: familyID, id: firstID, text: "First")
+        let second = try validMessageEntry(familyID: familyID, id: secondID, text: "Second")
+        let firstUpdated = try validMessageEntry(familyID: familyID, id: firstID, text: "First updated")
+        var journal = FamilySyncMutationJournal()
+
+        try journal.enqueue(firstOriginal)
+        try journal.enqueue(second)
+        try journal.enqueue(firstUpdated)
+
+        XCTAssertEqual(journal.entries.map(\.recordName), [
+            second.recordName,
+            firstUpdated.recordName
+        ])
+        XCTAssertEqual(journal.entries.map(\.mutationID), [
+            second.mutationID,
+            firstUpdated.mutationID
+        ])
+    }
+
     func testAcknowledgementIsPersisted() throws {
         let url = temporaryStoreURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }

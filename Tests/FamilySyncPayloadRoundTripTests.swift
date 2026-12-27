@@ -75,6 +75,36 @@ final class FamilySyncPayloadRoundTripTests: XCTestCase {
         XCTAssertNoThrow(try journal.validate(for: familyID))
     }
 
+    func testOccurrenceOverrideCannotShareHealthRelatedReplacementItems() throws {
+        let familyID = UUID()
+        let originalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Weekly meeting", details: nil,
+            startsAt: originalDate, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+
+        for kind: FamilyItemKind in [.healthVisit, .dentist, .medication] {
+            var replacement = series
+            replacement.title = "Private health event"
+            replacement.kind = kind
+            replacement.startsAt = originalDate.addingTimeInterval(86_400)
+            replacement.recurrenceFrequency = .none
+            replacement.isRecurringYearly = false
+            let override = FamilyOccurrenceOverride(
+                seriesID: series.id, occurrenceDate: originalDate, item: replacement
+            )
+
+            XCTAssertThrowsError(
+                try FamilySyncRecordMapper.occurrenceOverride(
+                    override, series: series, familyID: familyID
+                ),
+                "Health-related override kind must not be shareable: \\(kind)"
+            )
+        }
+    }
+
     func testMappedOccurrenceOverridePassesPersistedJournalValidation() throws {
         let familyID = UUID()
         let originalDate = Date(timeIntervalSince1970: 1_800_000_000)

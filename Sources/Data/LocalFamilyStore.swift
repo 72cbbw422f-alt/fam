@@ -1392,9 +1392,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         guard !changedMessageIDs.isEmpty else { return }
 
-        let familyMessageIDs = Set(changedMessageIDs.filter { id in
+        let familyMessageIDs = changedMessageIDs.filter { id in
             messages.first(where: { $0.id == id })?.kind == .family
-        })
+        }
         let persisted: Bool
         if !familyMessageIDs.isEmpty, let family {
             do {

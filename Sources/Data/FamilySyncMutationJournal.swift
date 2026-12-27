@@ -52,7 +52,9 @@ struct FamilySyncJournalEntry: Codable, Equatable, Identifiable {
     var hasValidMetadata: Bool {
         attemptCount >= 0
             && enqueuedAt.timeIntervalSince1970.isFinite
-            && (lastError.map { !$0.isEmpty && $0.count <= 500 } ?? true)
+            && (lastError.map {
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.count <= 500
+            } ?? true)
     }
 }
 

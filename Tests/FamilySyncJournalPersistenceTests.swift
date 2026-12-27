@@ -53,7 +53,7 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
     func testOccurrenceDeletionRejectsImpossibleGregorianDateKeys() throws {
         let familyID = UUID()
         let seriesID = UUID()
-        let invalidDateKeys = ["20261399", "20260230", "20260431"]
+        let invalidDateKeys = ["00000101", "20261399", "20260230", "20260431"]
 
         for dateKey in invalidDateKeys {
             let entry = FamilySyncJournalEntry(

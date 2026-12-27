@@ -44,7 +44,7 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
 
             XCTAssertThrowsError(
                 try journal.enqueue(entry),
-                "Non-shareable record type must be rejected: \\(recordType)"
+                "Non-shareable record type must be rejected: \(recordType)"
             )
             XCTAssertEqual(journal.pendingCount, 0, recordType)
         }
@@ -58,7 +58,7 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         for dateKey in invalidDateKeys {
             let entry = FamilySyncJournalEntry(
                 recordType: CloudKitRecordIdentity.RecordType.occurrenceException,
-                recordName: "OccurrenceException-\\(seriesID.uuidString.lowercased())-\\(dateKey)",
+                recordName: "OccurrenceException-\(seriesID.uuidString.lowercased())-\(dateKey)",
                 familyScope: CloudKitRecordIdentity.familyScope(familyID),
                 operation: .delete
             )

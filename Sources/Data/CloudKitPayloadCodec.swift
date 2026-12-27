@@ -75,8 +75,11 @@ enum CloudKitPayloadCodec {
             throw CodecError.entityTypeMismatch
         }
 
-        guard !expectedFamilyScope.isEmpty,
+        guard let expectedFamilyID = UUID(uuidString: expectedFamilyScope),
+              expectedFamilyScope == expectedFamilyID.uuidString.lowercased(),
               let familyScope = record[familyScopeField] as? String,
+              let storedFamilyID = UUID(uuidString: familyScope),
+              familyScope == storedFamilyID.uuidString.lowercased(),
               familyScope == expectedFamilyScope else {
             throw CodecError.familyScopeMismatch
         }

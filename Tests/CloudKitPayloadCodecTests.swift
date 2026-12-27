@@ -154,6 +154,43 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         }
     }
 
+    func testMakeRecordRejectsNonFiniteUpdateTimestamp() throws {
+        let key = CloudKitRecordIdentity.identity(
+            type: CloudKitRecordIdentity.RecordType.message,
+            id: UUID(),
+            familyID: UUID()
+        )
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.makeRecord(
+                value: SamplePayload(title: "Invalid timestamp", isComplete: false),
+                identity: key,
+                updatedAt: Date(timeIntervalSince1970: .infinity)
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .missingUpdatedAt)
+        }
+    }
+
+    func testMakeRecordRejectsNonCanonicalFamilyScope() throws {
+        let key = CloudKitRecordKey(
+            recordType: CloudKitRecordIdentity.RecordType.message,
+            recordName: CloudKitRecordIdentity.recordName(
+                type: CloudKitRecordIdentity.RecordType.message, id: UUID()
+            ),
+            familyScope: "not-a-family-uuid"
+        )
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.makeRecord(
+                value: SamplePayload(title: "Invalid scope", isComplete: false),
+                identity: key
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .familyScopeMismatch)
+        }
+    }
+
     func testDecodeRejectsUnknownSchemaVersion() throws {
         let key = CloudKitRecordIdentity.identity(
             type: CloudKitRecordIdentity.RecordType.message,

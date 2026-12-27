@@ -105,6 +105,50 @@ final class FamilySyncPayloadRoundTripTests: XCTestCase {
         }
     }
 
+    func testPersistedOccurrenceOverrideRejectsReplacementIdentityTampering() throws {
+        let familyID = UUID()
+        let originalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let series = FamilyItem(
+            id: UUID(), familyID: familyID, title: "Weekly meeting", details: nil,
+            startsAt: originalDate, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly, recurrenceTimeZoneIdentifier: "Europe/Stockholm"
+        )
+        var replacement = series
+        replacement.title = "Moved meeting"
+        replacement.startsAt = originalDate.addingTimeInterval(86_400)
+        replacement.recurrenceFrequency = .none
+        replacement.isRecurringYearly = false
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate, item: replacement
+        )
+        let mapped = try FamilySyncRecordMapper.occurrenceOverride(
+            override, series: series, familyID: familyID
+        )
+        let payload = try XCTUnwrap(mapped.payload)
+
+        for field in ["id", "family_id"] {
+            var object = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: payload) as? [String: Any]
+            )
+            var item = try XCTUnwrap(object["item"] as? [String: Any])
+            item[field] = UUID().uuidString.lowercased()
+            object["item"] = item
+            let tampered = FamilySyncJournalEntry(
+                mutationID: UUID(),
+                recordType: mapped.recordType,
+                recordName: mapped.recordName,
+                familyScope: mapped.familyScope,
+                operation: mapped.operation,
+                payload: try JSONSerialization.data(withJSONObject: object)
+            )
+            var journal = FamilySyncMutationJournal()
+
+            XCTAssertThrowsError(try journal.enqueue(tampered), field)
+            XCTAssertEqual(journal.pendingCount, 0, field)
+        }
+    }
+
     func testPersistedOccurrenceOverrideRejectsHealthRelatedReplacementKind() throws {
         let familyID = UUID()
         let originalDate = Date(timeIntervalSince1970: 1_800_000_000)

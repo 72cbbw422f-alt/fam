@@ -56,6 +56,25 @@ final class FamilySyncJournalPersistenceTests: XCTestCase {
         XCTAssertEqual(journal.pendingCount, 0)
     }
 
+    func testMessagePayloadRequiresValidSenderUUID() throws {
+        let familyID = UUID()
+        let valid = try validMessageEntry(familyID: familyID)
+        let payload = try XCTUnwrap(valid.payload)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        object["sender_id"] = "not-a-uuid"
+        let malformed = FamilySyncJournalEntry(
+            recordType: valid.recordType,
+            recordName: valid.recordName,
+            familyScope: valid.familyScope,
+            operation: .upsert,
+            payload: try JSONSerialization.data(withJSONObject: object)
+        )
+        var journal = FamilySyncMutationJournal()
+
+        XCTAssertThrowsError(try journal.enqueue(malformed))
+        XCTAssertEqual(journal.pendingCount, 0)
+    }
+
     func testNonFiniteEnqueueTimestampIsRejectedWithoutMutatingJournal() throws {
         let familyID = UUID()
         let mapped = try validMessageEntry(familyID: familyID)

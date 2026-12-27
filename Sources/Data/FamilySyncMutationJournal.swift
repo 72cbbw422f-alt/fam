@@ -148,6 +148,7 @@ struct FamilySyncMutationJournal: Codable, Equatable {
               let year = Int(dateKey.prefix(4)),
               let month = Int(dateKey.dropFirst(4).prefix(2)),
               let day = Int(dateKey.suffix(2)),
+              year >= 1,
               let timeZone = TimeZone(secondsFromGMT: 0) else {
             return false
         }

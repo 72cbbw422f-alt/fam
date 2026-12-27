@@ -2333,4 +2333,41 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.healthAccessGrants.isEmpty)
     }
 
+
+    func testFailedSyncAcknowledgementRollsBackJournal() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.sendMessage("Väntar på synk", conversationID: "family", kind: .family)
+        let entry = try XCTUnwrap(store.syncJournal.entries.first)
+        let originalJournal = store.syncJournal
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+
+        XCTAssertThrowsError(try store.acknowledgeSyncMutation(entry.mutationID))
+        XCTAssertEqual(store.syncJournal, originalJournal)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
+    func testFailedSyncFailureMetadataWriteRollsBackJournal() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.sendMessage("Väntar på synk", conversationID: "family", kind: .family)
+        let entry = try XCTUnwrap(store.syncJournal.entries.first)
+        let originalJournal = store.syncJournal
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+
+        XCTAssertThrowsError(
+            try store.recordSyncMutationFailure(entry.mutationID, message: "Network failure")
+        )
+        XCTAssertEqual(store.syncJournal, originalJournal)
+        XCTAssertEqual(entry.attemptCount, 0)
+        XCTAssertNil(entry.lastError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
 }

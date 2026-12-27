@@ -109,15 +109,20 @@ final class LocalFamilyStoreTests: XCTestCase {
         store.createFamily(name: "Familjen", ownerName: "Niklas")
         store.sendMessage("Vi ses", conversationID: "family", kind: .family)
         let originalMessages = store.messages
+        let originalJournal = store.syncJournal
 
         try FileManager.default.removeItem(at: directory)
         try Data("blocking file".utf8).write(to: directory)
 
         store.sendMessage("Ny text", conversationID: "family", kind: .family)
         XCTAssertEqual(store.messages, originalMessages)
+        XCTAssertEqual(store.syncJournal, originalJournal,
+                       "A rejected message write must not leave a phantom sync mutation.")
 
         store.markConversationRead("family")
         XCTAssertEqual(store.messages, originalMessages)
+        XCTAssertEqual(store.syncJournal, originalJournal,
+                       "A rejected read-state write must not alter pending sync mutations.")
         XCTAssertNotNil(store.persistenceError)
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }

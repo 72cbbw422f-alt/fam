@@ -222,7 +222,8 @@ struct FamilySyncMutationJournal: Codable, Equatable {
             guard object["kind"] as? String == "family",
                   let conversationID = object["conversation_id"] as? String,
                   !conversationID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  object["sender_id"] as? String != nil else { return false }
+                  let senderID = object["sender_id"] as? String,
+                  UUID(uuidString: senderID) != nil else { return false }
 
         default:
             break

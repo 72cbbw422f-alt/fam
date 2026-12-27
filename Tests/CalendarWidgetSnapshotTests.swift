@@ -5,79 +5,118 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
     func testSnapshotSortsEventsAndMapsFamilyMembers() {
         let familyID = UUID(), memberID = UUID()
         let member = FamilyMember(id: memberID, familyID: familyID, displayName: "Alva", role: .child, linkedUserID: nil)
-        let later = item(familyID: familyID, title: "Träning", days: 2, memberIDs: [memberID])
-        let earlier = item(familyID: familyID, title: "Skolavslutning", days: 1, memberIDs: [memberID])
-        let snapshot = CalendarWidgetSnapshot.make(familyName: "Familjen", members: [member], items: [later, earlier])
+        let now = Date()
+        let later = item(familyID: familyID, title: "Träning", date: now.addingTimeInterval(172_800), memberIDs: [memberID])
+        let earlier = item(familyID: familyID, title: "Skolavslutning", date: now.addingTimeInterval(86_400), memberIDs: [memberID])
+        let snapshot = CalendarWidgetSnapshot.make(familyName: "Familjen", members: [member], items: [later, earlier], now: now)
         XCTAssertEqual(snapshot.events.map(\.title), ["Skolavslutning", "Träning"])
         XCTAssertEqual(snapshot.events.first?.participantLabel, "Alva")
         XCTAssertEqual(snapshot.familyName, "Familjen")
     }
 
-    func testSnapshotExcludesShoppingAndPastEvents() {
+    func testSnapshotIncludesEarlierEventsFromTodayButExcludesPreviousDays() {
+        let calendar = Calendar.current
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: 14))!
+        let earlierToday = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: now)!
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now)!
         let familyID = UUID()
-        let past = FamilyItem(id: UUID(), familyID: familyID, title: "Gammalt", details: nil,
-            startsAt: .now.addingTimeInterval(-3600), endsAt: nil, kind: .event,
-            memberID: nil, isRecurringYearly: false, reminderOffsets: nil)
+        let today = item(familyID: familyID, title: "Morgonens aktivitet", date: earlierToday, memberIDs: [])
+        let old = item(familyID: familyID, title: "Igår", date: yesterday, memberIDs: [])
+        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: [old, today], now: now)
+        XCTAssertEqual(snapshot.events.map(\.title), ["Morgonens aktivitet"])
+        XCTAssertEqual(snapshot.todayEvents.map(\.title), ["Morgonens aktivitet"])
+    }
+
+    func testSnapshotExcludesShoppingAndPastEvents() {
+        let familyID = UUID(), now = Date()
+        let past = item(familyID: familyID, title: "Gammalt", date: now.addingTimeInterval(-86_400), memberIDs: [])
         let shopping = FamilyItem(id: UUID(), familyID: familyID, title: "Mjölk", details: nil,
-            startsAt: .now.addingTimeInterval(3600), endsAt: nil, kind: .shopping,
+            startsAt: now.addingTimeInterval(3600), endsAt: nil, kind: .shopping,
             memberID: nil, isRecurringYearly: false, reminderOffsets: nil)
-        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: [past, shopping])
+        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: [past, shopping], now: now)
         XCTAssertTrue(snapshot.events.isEmpty)
     }
 
     func testSnapshotDistinguishesWholeFamilyFromUnassigned() {
-        let familyID = UUID()
+        let familyID = UUID(), now = Date()
         let everyone = FamilyItem(id: UUID(), familyID: familyID, title: "Familjemiddag", details: nil,
-            startsAt: .now.addingTimeInterval(3600), endsAt: nil, kind: .family,
+            startsAt: now.addingTimeInterval(3600), endsAt: nil, kind: .family,
             memberID: nil, isRecurringYearly: false, reminderOffsets: nil, isForEveryone: true)
         let unassigned = FamilyItem(id: UUID(), familyID: familyID, title: "Påminnelse", details: nil,
-            startsAt: .now.addingTimeInterval(7200), endsAt: nil, kind: .event,
+            startsAt: now.addingTimeInterval(7200), endsAt: nil, kind: .event,
             memberID: nil, isRecurringYearly: false, reminderOffsets: nil)
-        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: [everyone, unassigned])
+        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: [everyone, unassigned], now: now)
         XCTAssertEqual(snapshot.events[0].participantLabel, "Hela familjen")
         XCTAssertEqual(snapshot.events[1].participantLabel, "Ej tilldelad")
     }
 
-
     func testSnapshotHandlesDuplicateMemberIDsWithoutCrashing() {
-        let familyID = UUID(), memberID = UUID()
+        let familyID = UUID(), memberID = UUID(), now = Date()
         let first = FamilyMember(id: memberID, familyID: familyID, displayName: "Alva", role: .child, linkedUserID: nil)
         let duplicate = FamilyMember(id: memberID, familyID: familyID, displayName: "Felaktig dubblett", role: .child, linkedUserID: nil)
-        let event = item(familyID: familyID, title: "Träning", days: 1, memberIDs: [memberID])
-
-        let snapshot = CalendarWidgetSnapshot.make(
-            familyName: "Familjen", members: [first, duplicate], items: [event]
-        )
-
+        let event = item(familyID: familyID, title: "Träning", date: now.addingTimeInterval(86_400), memberIDs: [memberID])
+        let snapshot = CalendarWidgetSnapshot.make(familyName: "Familjen", members: [first, duplicate], items: [event], now: now)
         XCTAssertEqual(snapshot.events.first?.participantLabel, "Alva")
     }
 
     func testSnapshotCapsEventsAtThirtyAndKeepsNearestEvents() {
-        let familyID = UUID()
+        let familyID = UUID(), now = Date()
         let items = (1...35).map { day in
-            item(familyID: familyID, title: "Event \(day)", days: day, memberIDs: [])
+            item(familyID: familyID, title: "Event \\(day)", date: now.addingTimeInterval(Double(day) * 86_400), memberIDs: [])
         }
-
-        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: items)
-
+        let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: items, now: now)
         XCTAssertEqual(snapshot.events.count, CalendarWidgetSnapshot.maximumEvents)
         XCTAssertEqual(snapshot.events.first?.title, "Event 1")
         XCTAssertEqual(snapshot.events.last?.title, "Event 30")
     }
 
     func testSnapshotRoundTripsThroughJSON() throws {
-        let snapshot = CalendarWidgetSnapshot.make(
-            familyName: "Testfamiljen", members: [],
-            items: [item(familyID: UUID(), title: "Möte", days: 1, memberIDs: [])]
-        )
+        let now = Date()
+        let snapshot = CalendarWidgetSnapshot.make(familyName: "Testfamiljen", members: [],
+            items: [item(familyID: UUID(), title: "Möte", date: now.addingTimeInterval(86_400), memberIDs: [])], now: now)
         let decoded = try JSONDecoder().decode(CalendarWidgetSnapshot.self, from: JSONEncoder().encode(snapshot))
         XCTAssertEqual(decoded, snapshot)
     }
 
-    private func item(familyID: UUID, title: String, days: Int, memberIDs: [UUID]) -> FamilyItem {
+    func testWidgetOnlyIncludesExplicitlySharedLinkedHealthVisits() {
+        let familyID = UUID(), memberID = UUID()
+        let sharedID = UUID(), privateID = UUID(), orphanID = UUID()
+        let sharedItem = healthVisit(id: sharedID, familyID: familyID)
+        let privateItem = healthVisit(id: privateID, familyID: familyID)
+        let orphanItem = healthVisit(id: orphanID, familyID: familyID)
+        let unrelated = item(familyID: familyID, title: "Familjemiddag", date: Date().addingTimeInterval(3600), memberIDs: [])
+        let sharedRecord = HealthRecord(familyID: familyID, memberID: memberID, type: .appointment,
+            title: "Delat besök", startsAt: Date(), visibility: .sharedSummary, calendarItemID: sharedID)
+        let privateRecord = HealthRecord(familyID: familyID, memberID: memberID, type: .appointment,
+            title: "Privat besök", startsAt: Date(), visibility: .personal, calendarItemID: privateID)
+        let visible = CalendarWidgetSnapshotWriter.visibleCalendarItems(
+            items: [sharedItem, privateItem, orphanItem, unrelated],
+            healthRecords: [sharedRecord, privateRecord]
+        )
+        XCTAssertEqual(visible.map(\.id), [sharedID, unrelated.id])
+    }
+
+    func testPrivateDuplicateHealthLinkOverridesSharedLink() {
+        let familyID = UUID(), memberID = UUID(), itemID = UUID()
+        let event = healthVisit(id: itemID, familyID: familyID)
+        let shared = HealthRecord(familyID: familyID, memberID: memberID, type: .appointment,
+            title: "Delat", startsAt: Date(), visibility: .sharedSummary, calendarItemID: itemID)
+        let personal = HealthRecord(familyID: familyID, memberID: memberID, type: .appointment,
+            title: "Privat", startsAt: Date(), visibility: .personal, calendarItemID: itemID)
+        XCTAssertTrue(CalendarWidgetSnapshotWriter.visibleCalendarItems(
+            items: [event], healthRecords: [shared, personal]
+        ).isEmpty)
+    }
+
+    private func healthVisit(id: UUID, familyID: UUID) -> FamilyItem {
+        FamilyItem(id: id, familyID: familyID, title: "Vårdbesök", details: nil,
+            startsAt: Date().addingTimeInterval(3600), endsAt: nil, kind: .healthVisit,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: nil)
+    }
+
+    private func item(familyID: UUID, title: String, date: Date, memberIDs: [UUID]) -> FamilyItem {
         FamilyItem(id: UUID(), familyID: familyID, title: title, details: nil,
-            startsAt: Calendar.current.date(byAdding: .day, value: days, to: .now)!,
-            endsAt: nil, kind: .event, memberID: memberIDs.first,
+            startsAt: date, endsAt: nil, kind: .event, memberID: memberIDs.first,
             isRecurringYearly: false, reminderOffsets: nil, memberIDs: memberIDs)
     }
 }

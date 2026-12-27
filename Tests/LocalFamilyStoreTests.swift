@@ -653,6 +653,16 @@ final class LocalFamilyStoreTests: XCTestCase {
 
         XCTAssertNotNil(store.messages.first(where: { $0.id == familyMessageID })?.readAt)
         XCTAssertNil(store.messages.first(where: { $0.id == directMessageID })?.readAt)
+        let messageEntries = store.syncJournal.entries.filter {
+            $0.recordType == CloudKitRecordIdentity.RecordType.message
+        }
+        XCTAssertEqual(messageEntries.count, 1)
+        let syncedMessagePayload = try XCTUnwrap(messageEntries.first?.payload)
+        let syncedMessage = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: syncedMessagePayload) as? [String: Any]
+        )
+        XCTAssertEqual(syncedMessage["conversation_id"] as? String, "family")
+        XCTAssertNotNil(syncedMessage["read_at"] as? String)
         let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         XCTAssertNotNil(reloaded.messages.first(where: { $0.id == familyMessageID })?.readAt)
         XCTAssertNil(reloaded.messages.first(where: { $0.id == directMessageID })?.readAt)

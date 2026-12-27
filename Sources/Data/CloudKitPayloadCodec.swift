@@ -31,9 +31,15 @@ enum CloudKitPayloadCodec {
         updatedAt: Date = .now,
         encoder: JSONEncoder = JSONEncoder()
     ) throws -> CKRecord {
-        guard isValidRecordName(identity.recordName, entityType: identity.recordType),
-              !identity.familyScope.isEmpty else {
+        guard isValidRecordName(identity.recordName, entityType: identity.recordType) else {
             throw CodecError.invalidRecordIdentity
+        }
+        guard let familyID = UUID(uuidString: identity.familyScope),
+              identity.familyScope == familyID.uuidString.lowercased() else {
+            throw CodecError.familyScopeMismatch
+        }
+        guard updatedAt.timeIntervalSince1970.isFinite else {
+            throw CodecError.missingUpdatedAt
         }
 
         let recordID = CKRecord.ID(recordName: identity.recordName)

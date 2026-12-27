@@ -62,7 +62,7 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
     func testSnapshotCapsEventsAtThirtyAndKeepsNearestEvents() {
         let familyID = UUID(), now = Date()
         let items = (1...35).map { day in
-            item(familyID: familyID, title: "Event \\(day)", date: now.addingTimeInterval(Double(day) * 86_400), memberIDs: [])
+            item(familyID: familyID, title: "Event \(day)", date: now.addingTimeInterval(Double(day) * 86_400), memberIDs: [])
         }
         let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: items, now: now)
         XCTAssertEqual(snapshot.events.count, CalendarWidgetSnapshot.maximumEvents)

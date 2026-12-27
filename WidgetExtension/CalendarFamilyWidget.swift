@@ -56,7 +56,7 @@ private struct CalendarFamilyWidgetView: View {
 
     private func small(_ snapshot: CalendarWidgetSnapshot) -> some View {
         let todayEvent = snapshot.todayEvents.first
-        let displayedEvent = todayEvent ?? snapshot.events.first
+        let displayedEvent = todayEvent ?? snapshot.upcomingEvents.first
         return VStack(alignment: .leading, spacing: 8) {
             header(todayEvent == nil && displayedEvent != nil ? "NÄSTA" : "IDAG")
             Text(Date.now.formatted(.dateTime.day().month(.abbreviated)))
@@ -82,14 +82,14 @@ private struct CalendarFamilyWidgetView: View {
         VStack(alignment: .leading, spacing: 9) {
             header(snapshot.familyName?.uppercased() ?? "FAMILJEN")
             Text("Kommande").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(navy)
-            if snapshot.events.isEmpty {
+            if snapshot.upcomingEvents.isEmpty {
                 Spacer()
                 Text("Kalendern är fri. Njut av dagen!").font(.subheadline).foregroundStyle(navy.opacity(0.7))
                 Spacer()
             } else {
-                ForEach(Array(snapshot.events.prefix(7))) { event in
+                ForEach(Array(snapshot.upcomingEvents.prefix(7))) { event in
                     eventLine(event, compact: false)
-                    if event.id != snapshot.events.prefix(7).last?.id { Divider().overlay(navy.opacity(0.12)) }
+                    if event.id != snapshot.upcomingEvents.prefix(7).last?.id { Divider().overlay(navy.opacity(0.12)) }
                 }
                 Spacer(minLength: 0)
             }

@@ -86,6 +86,30 @@ final class CloudKitPayloadCodecTests: XCTestCase {
         }
     }
 
+    func testDecodeRejectsWhitespaceOnlyEntityType() throws {
+        let identifier = UUID()
+        let recordName = "   -\(identifier.uuidString.lowercased())"
+        let record = CKRecord(
+            recordType: CloudKitPayloadCodec.recordType,
+            recordID: CKRecord.ID(recordName: recordName)
+        )
+        record[CloudKitPayloadCodec.entityTypeField] = "   " as CKRecordValue
+        record[CloudKitPayloadCodec.familyScopeField] = UUID().uuidString.lowercased() as CKRecordValue
+        record[CloudKitPayloadCodec.schemaVersionField] = CloudKitPayloadCodec.currentSchemaVersion as CKRecordValue
+        record[CloudKitPayloadCodec.updatedAtField] = Date() as CKRecordValue
+        record[CloudKitPayloadCodec.payloadField] = Data("{}".utf8) as CKRecordValue
+
+        XCTAssertThrowsError(
+            try CloudKitPayloadCodec.decode(
+                SamplePayload.self,
+                from: record,
+                expectedFamilyScope: record[CloudKitPayloadCodec.familyScopeField] as! String
+            )
+        ) { error in
+            XCTAssertEqual(error as? CloudKitPayloadCodec.CodecError, .invalidRecordIdentity)
+        }
+    }
+
     func testDecodeRejectsDifferentEntityType() throws {
         let key = CloudKitRecordIdentity.identity(
             type: CloudKitRecordIdentity.RecordType.message,

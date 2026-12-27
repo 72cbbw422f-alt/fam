@@ -2350,7 +2350,14 @@ final class LocalFamilyStoreTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
         try Data("blocking file".utf8).write(to: directory)
 
-        XCTAssertThrowsError(try store.acknowledgeSyncMutation(entry.mutationID))
+        do {
+            try store.acknowledgeSyncMutation(entry.mutationID)
+            XCTFail("A failed snapshot write must reject acknowledgement.")
+        } catch {
+            guard case FamilyRepositoryRecoveryError.writeFailed = error else {
+                return XCTFail("Expected writeFailed, got: \\(error)")
+            }
+        }
         XCTAssertEqual(store.syncJournal, originalJournal)
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }
@@ -2366,9 +2373,14 @@ final class LocalFamilyStoreTests: XCTestCase {
         try FileManager.default.removeItem(at: directory)
         try Data("blocking file".utf8).write(to: directory)
 
-        XCTAssertThrowsError(
+        do {
             try store.recordSyncMutationFailure(entry.mutationID, message: "Network failure")
-        )
+            XCTFail("A failed snapshot write must reject failure metadata.")
+        } catch {
+            guard case FamilyRepositoryRecoveryError.writeFailed = error else {
+                return XCTFail("Expected writeFailed, got: \\(error)")
+            }
+        }
         XCTAssertEqual(store.syncJournal, originalJournal)
         XCTAssertEqual(entry.attemptCount, 0)
         XCTAssertNil(entry.lastError)

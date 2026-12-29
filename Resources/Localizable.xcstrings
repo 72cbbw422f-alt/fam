@@ -6256,6 +6256,38 @@
           }
         }
       }
+    },
+    "Skriv ett meddelande …": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv ett meddelande …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a message …"
+          }
+        }
+      }
+    },
+    "Namn": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

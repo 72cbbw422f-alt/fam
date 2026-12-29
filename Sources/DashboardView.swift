@@ -25,6 +25,8 @@ struct DashboardView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 12)
                 .padding(.bottom, 124)
+                .frame(maxWidth: 1040)
+                .frame(maxWidth: .infinity)
             }
             .background(FamiljenTheme.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)

@@ -1254,6 +1254,37 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: snapshotURL), invalidData)
     }
 
+    func testUpdatingHealthRecordReplacesOldCalendarLinkWithoutOrphaningIt() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let family = try XCTUnwrap(store.family)
+        let owner = try XCTUnwrap(store.members.first)
+        let record = HealthRecord(
+            familyID: family.id, memberID: owner.id, type: .appointment,
+            title: "Läkarbesök", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        store.saveHealthRecord(record)
+        let originalCalendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        XCTAssertTrue(store.items.contains { $0.id == originalCalendarID })
+
+        var updated = try XCTUnwrap(store.healthRecords.first)
+        updated.calendarItemID = UUID()
+        updated.title = "Uppföljning"
+        store.saveHealthRecord(updated)
+
+        let savedRecord = try XCTUnwrap(store.healthRecords.first)
+        let newCalendarID = try XCTUnwrap(savedRecord.calendarItemID)
+        XCTAssertNotEqual(newCalendarID, originalCalendarID)
+        XCTAssertFalse(store.items.contains { $0.id == originalCalendarID })
+        XCTAssertTrue(store.items.contains { $0.id == newCalendarID && $0.title == "Uppföljning" })
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.healthRecords.first?.calendarItemID, newCalendarID)
+        XCTAssertEqual(reloaded.items.map(\.id), [newCalendarID])
+    }
+
     func testSnapshotWithHealthReminderLinkedToAnotherMembersRecordIsRejected() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

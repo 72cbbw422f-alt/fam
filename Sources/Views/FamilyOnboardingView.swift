@@ -22,21 +22,21 @@ struct FamilyOnboardingView: View {
                         HStack {
                             brandMark
                             Spacer()
-                            Text("VÄLKOMMEN")
+                            Text(String(localized: "VÄLKOMMEN"))
                                 .familjenScaledFont(size: 10, weight: .bold, design: .rounded)
                                 .tracking(2.2)
                                 .foregroundStyle(FamiljenTheme.muted)
                         }
                         .padding(.bottom, 34)
 
-                        Text("Allt som hör\ner till. På ett ställe.")
+                        Text(String(localized: "Allt som hör\ner till. På ett ställe."))
                             .familjenScaledFont(size: 34, weight: .semibold, design: .serif)
                             .tracking(-0.8)
                             .lineSpacing(1)
                             .foregroundStyle(FamiljenTheme.ink)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text("Skapa ert privata familjeutrymme och samla vardagens planer, viktiga datum och listor.")
+                        Text(String(localized: "Skapa ert privata familjeutrymme och samla vardagens planer, viktiga datum och listor."))
                             .familjenScaledFont(size: 15, weight: .regular)
                             .lineSpacing(4)
                             .foregroundStyle(FamiljenTheme.muted)
@@ -44,15 +44,15 @@ struct FamilyOnboardingView: View {
                             .padding(.bottom, 30)
 
                         VStack(alignment: .leading, spacing: 17) {
-                            inputField("DITT NAMN", placeholder: "Förnamn", text: $displayName, field: .name)
-                            inputField("FAMILJENS NAMN", placeholder: "Exempelvis Familjen", text: $familyName, field: .family)
+                            inputField(String(localized: "DITT NAMN"), placeholder: String(localized: "Förnamn"), text: $displayName, field: .name)
+                            inputField(String(localized: "FAMILJENS NAMN"), placeholder: String(localized: "Exempelvis Familjen"), text: $familyName, field: .family)
                         }
 
                         Button {
                             FamilyStore.shared.createFamily(name: familyName, ownerName: displayName)
                         } label: {
                             HStack {
-                                Text("Skapa familj")
+                                Text(String(localized: "Skapa familj"))
                                 Spacer()
                                 Image(systemName: "arrow.right")
                                     .font(.system(size: 14, weight: .semibold))
@@ -74,10 +74,10 @@ struct FamilyOnboardingView: View {
                                 .frame(width: 36, height: 36)
                                 .background(FamiljenTheme.champagne.opacity(0.18), in: Circle())
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Privat från första stund")
+                                Text(String(localized: "Privat från första stund"))
                                     .familjenScaledFont(size: 13, weight: .semibold)
                                     .foregroundStyle(FamiljenTheme.ink)
-                                Text("Uppgifterna sparas på den här iPhonen. Delning mellan familjens telefoner kommer i ett senare steg.")
+                                Text(String(localized: "Uppgifterna sparas på den här iPhonen. Delning mellan familjens telefoner kommer i ett senare steg."))
                                     .familjenScaledFont(size: 12)
                                     .lineSpacing(3)
                                     .foregroundStyle(FamiljenTheme.muted)
@@ -93,7 +93,7 @@ struct FamilyOnboardingView: View {
                         .padding(.top, 22)
 
                         Spacer(minLength: 24)
-                        Text("FAMILJEN  ·  VARDAGENS GEMENSAMMA PLATS")
+                        Text(String(localized: "FAMILJEN  ·  VARDAGENS GEMENSAMMA PLATS"))
                             .familjenScaledFont(size: 9, weight: .semibold)
                             .tracking(1.4)
                             .foregroundStyle(FamiljenTheme.muted.opacity(0.75))
@@ -124,7 +124,7 @@ struct FamilyOnboardingView: View {
                 .font(.system(size: 21, weight: .medium))
                 .foregroundStyle(FamiljenTheme.champagne)
         }
-        .accessibilityLabel("Familjen")
+        .accessibilityLabel(String(localized: "Familjen"))
     }
 
     private func inputField(_ title: String, placeholder: String, text: Binding<String>, field: Field) -> some View {

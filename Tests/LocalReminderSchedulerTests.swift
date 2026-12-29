@@ -111,4 +111,44 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidate.fireDate, movedDate.addingTimeInterval(-3600))
     }
 
+
+    func testDuplicateAndNegativeReminderOffsetsAreIgnored() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let item = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Testaktivitet",
+            details: nil, startsAt: now.addingTimeInterval(7_200),
+            endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [3_600, 3_600, -60, 0]
+        )
+
+        let candidates = LocalReminderScheduler.makeCandidates(for: [item], now: now)
+
+        XCTAssertEqual(candidates.map(\\.offset), [3_600, 0])
+        XCTAssertEqual(Set(candidates.map(\\.id)).count, candidates.count)
+        XCTAssertTrue(candidates.allSatisfy { $0.fireDate > now })
+    }
+
+    func testCalendarReminderCandidatesRespectSharedPendingLimit() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let items = (0..<40).map { index in
+            FamilyItem(
+                id: UUID(), familyID: UUID(), title: "Aktivitet \\(index)",
+                details: nil, startsAt: now.addingTimeInterval(10_000 + Double(index)),
+                endsAt: nil, kind: .event, memberID: nil,
+                isRecurringYearly: false, reminderOffsets: [3_600, 1_800]
+            )
+        }
+
+        let candidates = LocalReminderScheduler.makeCandidates(for: items, now: now)
+
+        XCTAssertEqual(candidates.count, 60)
+        XCTAssertEqual(candidates, candidates.sorted {
+            if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
+            if $0.item.id != $1.item.id {
+                return $0.item.id.uuidString < $1.item.id.uuidString
+            }
+            return $0.offset < $1.offset
+        })
+    }
+
 }

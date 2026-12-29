@@ -11,7 +11,7 @@ struct FamilyMessagesView: View {
                 introCard
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Familjen")
-                        .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
+                        .familjenScaledFont(size: 19, weight: .semibold, design: .serif))
                         .foregroundStyle(FamiljenTheme.ink)
                     conversationRow(title: store.family?.name ?? "Familjechatten",
                                     subtitle: latestText(for: "family") ?? "Skriv något till hela familjen",
@@ -20,7 +20,7 @@ struct FamilyMessagesView: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Privata meddelanden")
-                        .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
+                        .familjenScaledFont(size: 19, weight: .semibold, design: .serif))
                         .foregroundStyle(FamiljenTheme.ink)
                     ForEach(store.members.filter { $0.id != ownerID }) { member in
                         conversationRow(title: member.displayName,
@@ -31,7 +31,7 @@ struct FamilyMessagesView: View {
                     }
                     if store.members.filter({ $0.id != ownerID }).isEmpty {
                         Text("Lägg till familjemedlemmar under Mer för att kunna skapa privata konversationer.")
-                            .familjenScaledFont(size: 15)
+                            .familjenScaledFont(size: 15))
                             .foregroundStyle(FamiljenTheme.muted)
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,10 +57,10 @@ struct FamilyMessagesView: View {
                 .background(FamiljenTheme.sand.opacity(0.65), in: RoundedRectangle(cornerRadius: 15))
             VStack(alignment: .leading, spacing: 5) {
                 Text("Håll kontakten")
-                    .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
+                    .familjenScaledFont(size: 19, weight: .semibold, design: .serif))
                     .foregroundStyle(FamiljenTheme.ink)
                 Text("Samla familjens små meddelanden på ett ställe.")
-                    .familjenScaledFont(size: 15)
+                    .familjenScaledFont(size: 15))
                     .foregroundStyle(FamiljenTheme.muted)
             }
             Spacer(minLength: 0)
@@ -84,23 +84,23 @@ struct FamilyMessagesView: View {
                     .background(FamiljenTheme.sand.opacity(0.55), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .familjenScaledFont(size: 17, weight: .semibold)
+                        .familjenScaledFont(size: 17, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.ink)
                     Text(subtitle)
-                        .familjenScaledFont(size: 14)
+                        .familjenScaledFont(size: 14))
                         .foregroundStyle(FamiljenTheme.muted)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if unread > 0 {
                     Text("\(unread)")
-                        .font(.system(size: 12, weight: .bold))
+                        .familjenScaledFont(size: 12, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(minWidth: 23, minHeight: 23)
                         .background(FamiljenTheme.champagneDeep, in: Circle())
                 } else {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold)
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.muted.opacity(0.7))
                 }
             }
@@ -167,7 +167,7 @@ private struct FamilyChatView: View {
         HStack(spacing: 8) {
             Image(systemName: "iphone")
             Text("Lokal testchatt – synkronisering mellan telefoner aktiveras senare")
-                .familjenScaledFont(size: 12, weight: .medium)
+                .familjenScaledFont(size: 12, weight: .medium))
         }
         .foregroundStyle(FamiljenTheme.champagneDeep)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,10 +182,10 @@ private struct FamilyChatView: View {
                 .font(.system(size: 34))
                 .foregroundStyle(FamiljenTheme.champagneDeep)
             Text("Börja samtalet")
-                .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
+                .familjenScaledFont(size: 19, weight: .semibold, design: .serif))
                 .foregroundStyle(FamiljenTheme.ink)
             Text("Skriv det första meddelandet här.")
-                .familjenScaledFont(size: 15)
+                .familjenScaledFont(size: 15))
                 .foregroundStyle(FamiljenTheme.muted)
         }
         .frame(maxWidth: .infinity)
@@ -199,15 +199,15 @@ private struct FamilyChatView: View {
             VStack(alignment: .leading, spacing: 5) {
                 if kind == .family {
                     Text(store.members.first(where: { $0.id == message.senderID })?.displayName ?? "Familjemedlem")
-                        .familjenScaledFont(size: 12, weight: .semibold)
+                        .familjenScaledFont(size: 12, weight: .semibold))
                         .foregroundStyle(isMine ? .white.opacity(0.8) : FamiljenTheme.champagneDeep)
                 }
                 Text(message.text)
-                    .familjenScaledFont(size: 16)
+                    .familjenScaledFont(size: 16))
                     .foregroundStyle(isMine ? .white : FamiljenTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(message.sentAt.formatted(.dateTime.hour().minute()))
-                    .familjenScaledFont(size: 11)
+                    .familjenScaledFont(size: 11))
                     .foregroundStyle(isMine ? .white.opacity(0.72) : FamiljenTheme.muted)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -228,7 +228,7 @@ private struct FamilyChatView: View {
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 10) {
             TextField("Skriv ett meddelande …", text: $draft, axis: .vertical)
-                .familjenScaledFont(size: 16)
+                .familjenScaledFont(size: 16))
                 .lineLimit(1...5)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)

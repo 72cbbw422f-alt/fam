@@ -52,7 +52,7 @@ struct DashboardView: View {
         Group {
             if let message = store.persistenceError {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12, weight: .medium))
+                    .familjenScaledFont(size: 12, weight: .medium))
                     .foregroundStyle(Color.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
@@ -73,7 +73,7 @@ struct DashboardView: View {
                     .foregroundStyle(FamiljenTheme.champagne)
             }
             Text("Familjen")
-                .font(.system(size: 23, weight: .semibold, design: .serif))
+                .familjenScaledFont(size: 23, weight: .semibold, design: .serif))
                 .foregroundStyle(FamiljenTheme.ink)
             Spacer()
             NavigationLink { NotificationsView() } label: {
@@ -111,10 +111,10 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(String(localized: "Er familj"))
-                        .font(.system(size: 21, weight: .semibold, design: .serif))
+                        .familjenScaledFont(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(FamiljenTheme.ink)
                     Text(String(localized: "Tillsammans i vardagen"))
-                        .font(.system(size: 14))
+                        .familjenScaledFont(size: 14))
                         .foregroundStyle(FamiljenTheme.muted)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -131,7 +131,7 @@ struct DashboardView: View {
                                     }
                                     .overlay(Circle().stroke(.white, lineWidth: 2))
                                 Text(member.displayName.components(separatedBy: " ").first ?? member.displayName)
-                                    .font(.system(size: 14, weight: .medium))
+                                    .familjenScaledFont(size: 14, weight: .medium))
                                     .foregroundStyle(FamiljenTheme.ink)
                                     .lineLimit(1)
                             }
@@ -147,34 +147,34 @@ struct DashboardView: View {
                     Image(systemName: "calendar")
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                     Text(String(localized: "Nästa händelse"))
-                        .font(.system(size: 14, weight: .medium))
+                        .familjenScaledFont(size: 14, weight: .medium))
                         .foregroundStyle(FamiljenTheme.muted)
                 }
                 if let item = model.upcomingItems.first {
                     Button { selectedDashboardItem = item } label: {
                     VStack(alignment: .leading, spacing: 7) {
                     Text(item.startsAt.formatted(.dateTime.locale(Locale.current).hour().minute()))
-                        .font(.system(size: 14, weight: .semibold))
+                        .familjenScaledFont(size: 14, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                     Text(item.title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .familjenScaledFont(size: 15, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.ink)
                         .lineLimit(2)
                     if item.isForEveryone {
                         Text(String(localized: "Gäller hela familjen"))
-                            .font(.system(size: 13, weight: .semibold))
+                            .familjenScaledFont(size: 13, weight: .semibold))
                             .foregroundStyle(FamiljenTheme.champagneDeep)
                     } else {
                         let names = members.filter { item.memberIDs.contains($0.id) }.map(\.displayName)
                         if !names.isEmpty {
                             Text("Gäller: " + names.joined(separator: " · "))
-                                .font(.system(size: 13, weight: .semibold))
+                                .familjenScaledFont(size: 13, weight: .semibold))
                                 .foregroundStyle(FamiljenTheme.muted)
                                 .lineLimit(1)
                         }
                     }
                     Text(item.startsAt.formatted(.dateTime.locale(Locale.current).weekday(.wide).day().month(.abbreviated)))
-                        .font(.system(size: 14))
+                        .familjenScaledFont(size: 14))
                         .foregroundStyle(FamiljenTheme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,10 +183,10 @@ struct DashboardView: View {
                     .buttonStyle(.plain)
                 } else {
                     Text(String(localized: "Inget inplanerat"))
-                        .font(.system(size: 12, weight: .semibold))
+                        .familjenScaledFont(size: 12, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.ink)
                     Text(String(localized: "Lägg till nästa aktivitet"))
-                        .font(.system(size: 12))
+                        .familjenScaledFont(size: 12))
                         .foregroundStyle(FamiljenTheme.muted)
                 }
             }
@@ -220,17 +220,17 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(.system(size: 17, weight: .semibold, design: .serif))
+                    .familjenScaledFont(size: 17, weight: .semibold, design: .serif))
                     .foregroundStyle(FamiljenTheme.ink)
                 Spacer()
                 Text(items.isEmpty ? "Inget planerat" : "\(items.count) \(items.count == 1 ? "aktivitet" : "aktiviteter")")
-                    .font(.system(size: 12, weight: .medium))
+                    .familjenScaledFont(size: 12, weight: .medium))
                     .foregroundStyle(FamiljenTheme.muted)
             }
 
             if items.isEmpty {
                 Text(title == "Idag" ? "Dagen är fri från inlagda aktiviteter." : "Inga aktiviteter inlagda ännu.")
-                    .font(.system(size: 14))
+                    .familjenScaledFont(size: 14))
                     .foregroundStyle(FamiljenTheme.muted)
                     .padding(.bottom, 2)
             } else {
@@ -242,7 +242,7 @@ struct DashboardView: View {
                             CategoryIcon(kind: item.kind, size: 34)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.title)
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .familjenScaledFont(size: 15, weight: .semibold))
                                     .foregroundStyle(FamiljenTheme.ink)
                                     .lineLimit(2)
                                 HStack(spacing: 5) {
@@ -257,14 +257,14 @@ struct DashboardView: View {
                                         }
                                     }
                                 }
-                                .font(.system(size: 13))
+                                .familjenScaledFont(size: 13))
                                 .foregroundStyle(FamiljenTheme.muted)
                                 .lineLimit(1)
 
                                 if let responsibleID = item.responsibleMemberID,
                                    let responsible = members.first(where: { $0.id == responsibleID }) {
                                     Text("Ansvarig: \(responsible.displayName)")
-                                        .font(.system(size: 12, weight: .medium))
+                                        .familjenScaledFont(size: 12, weight: .medium))
                                         .foregroundStyle(FamiljenTheme.champagneDeep)
                                         .lineLimit(1)
                                 }
@@ -280,7 +280,7 @@ struct DashboardView: View {
                 }
                 if items.count > 3 {
                     Text("+ \(items.count - 3) till")
-                        .font(.system(size: 13, weight: .semibold))
+                        .familjenScaledFont(size: 13, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.navy)
                         .padding(.leading, 44)
                 }
@@ -302,7 +302,7 @@ struct DashboardView: View {
                         sectionTitle("Senast tillagt", subtitle: "Nytt på familjens inköpslista")
                         Spacer()
                         NavigationLink("Visa lista") { ShoppingListView() }
-                            .font(.system(size: 12, weight: .semibold))
+                            .familjenScaledFont(size: 12, weight: .semibold))
                             .foregroundStyle(FamiljenTheme.navy)
                     }
 
@@ -317,10 +317,10 @@ struct DashboardView: View {
                                         .foregroundStyle(FamiljenTheme.muted.opacity(0.8))
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.title)
-                                            .font(.system(size: 14, weight: .semibold))
+                                            .familjenScaledFont(size: 14, weight: .semibold))
                                             .foregroundStyle(FamiljenTheme.ink)
                                         Text(item.createdAt.formatted(.relative(presentation: .named).locale(Locale.current)))
-                                            .font(.system(size: 13))
+                                            .familjenScaledFont(size: 13))
                                             .foregroundStyle(FamiljenTheme.muted)
                                     }
                                     Spacer()
@@ -359,10 +359,10 @@ struct DashboardView: View {
                         CategoryIcon(kind: .birthday, size: 32)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(String(localized: "Födelsedag snart"))
-                                .font(.system(size: 12, weight: .semibold))
+                                .familjenScaledFont(size: 12, weight: .semibold))
                                 .foregroundStyle(FamiljenTheme.ink)
                             Text("\(birthday.title) · \(birthday.startsAt.formatted(.dateTime.locale(Locale.current).day().month(.abbreviated)))")
-                                .font(.system(size: 12))
+                                .familjenScaledFont(size: 12))
                                 .foregroundStyle(FamiljenTheme.muted)
                         }
                         Spacer()
@@ -390,12 +390,12 @@ struct DashboardView: View {
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(String(localized: "Inköpslista"))
-                            .font(.system(size: 16, weight: .semibold))
+                            .familjenScaledFont(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
                         Text(store.shoppingItems.filter { !$0.isChecked }.isEmpty
                              ? "Listan är redo för nästa inköp"
                              : "\(store.shoppingItems.filter { !$0.isChecked }.count) varor kvar att handla")
-                            .font(.system(size: 13, weight: .medium))
+                            .familjenScaledFont(size: 13, weight: .medium))
                             .foregroundStyle(.white.opacity(0.78))
                     }
                     Spacer(minLength: 4)
@@ -429,7 +429,7 @@ struct DashboardView: View {
                 sectionTitle("Kommande tider", subtitle: "Bokade besök och tider")
                 Spacer()
                 NavigationLink("Visa alla") { FamilyCalendarView() }
-                    .font(.system(size: 12, weight: .semibold))
+                    .familjenScaledFont(size: 12, weight: .semibold))
                     .foregroundStyle(FamiljenTheme.navy)
             }
             if model.upcomingAppointments.isEmpty {
@@ -457,7 +457,7 @@ struct DashboardView: View {
                 sectionTitle("Kommande händelser", subtitle: "Resor, skola och familjens aktiviteter")
                 Spacer()
                 NavigationLink("Visa alla") { FamilyCalendarView(initialKind: .event) }
-                    .font(.system(size: 12, weight: .semibold))
+                    .familjenScaledFont(size: 12, weight: .semibold))
                     .foregroundStyle(FamiljenTheme.navy)
             }
             if model.upcomingEvents.isEmpty {
@@ -479,7 +479,7 @@ struct DashboardView: View {
         HStack {
             Spacer()
             Text("FAMILJEN  ·  VARDAGENS GEMENSAMMA PLATS")
-                .font(.system(size: 12, weight: .semibold))
+                .familjenScaledFont(size: 12, weight: .semibold))
                 .tracking(1.25)
                 .foregroundStyle(FamiljenTheme.muted.opacity(0.65))
             Spacer()
@@ -490,10 +490,10 @@ struct DashboardView: View {
     private func sectionTitle(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.system(size: 20, weight: .semibold, design: .serif))
+                .familjenScaledFont(size: 20, weight: .semibold, design: .serif))
                 .foregroundStyle(FamiljenTheme.ink)
             Text(subtitle)
-                .font(.system(size: 14))
+                .familjenScaledFont(size: 14))
                 .foregroundStyle(FamiljenTheme.muted)
         }
     }
@@ -502,9 +502,9 @@ struct DashboardView: View {
         HStack(spacing: 11) {
             VStack(spacing: 1) {
                 Text(item.startsAt.formatted(.dateTime.locale(Locale.current).day()))
-                    .font(.system(size: 18, weight: .semibold, design: .serif))
+                    .familjenScaledFont(size: 18, weight: .semibold, design: .serif))
                 Text(item.startsAt.formatted(.dateTime.locale(Locale.current).month(.abbreviated)).uppercased())
-                    .font(.system(size: 12, weight: .bold))
+                    .familjenScaledFont(size: 12, weight: .bold))
                     .tracking(0.6)
             }
             .foregroundStyle(FamiljenTheme.navy)
@@ -512,28 +512,28 @@ struct DashboardView: View {
             .background(FamiljenTheme.sand.opacity(0.48), in: RoundedRectangle(cornerRadius: 11))
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .familjenScaledFont(size: 16, weight: .semibold))
                     .foregroundStyle(FamiljenTheme.ink)
                     .lineLimit(1)
                 Text(item.kind.displayName + " · " + item.startsAt.formatted(.dateTime.locale(Locale.current).weekday(.wide).hour().minute()))
-                    .font(.system(size: 14, weight: .medium))
+                    .familjenScaledFont(size: 14, weight: .medium))
                     .foregroundStyle(FamiljenTheme.muted)
                 if item.isForEveryone {
                     Text(String(localized: "Gäller hela familjen"))
-                        .font(.system(size: 14, weight: .semibold))
+                        .familjenScaledFont(size: 14, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                 } else {
                     let names = members.filter { item.memberIDs.contains($0.id) }.map(\.displayName)
                     if !names.isEmpty {
                         Text("Gäller: " + names.joined(separator: " · "))
-                            .font(.system(size: 14, weight: .semibold))
+                            .familjenScaledFont(size: 14, weight: .semibold))
                             .foregroundStyle(FamiljenTheme.muted)
                     }
                 }
                 if let responsibleID = item.responsibleMemberID,
                    let responsible = members.first(where: { $0.id == responsibleID }) {
                     Text("Ansvarig: \(responsible.displayName)")
-                        .font(.system(size: 13))
+                        .familjenScaledFont(size: 13))
                         .foregroundStyle(FamiljenTheme.muted)
                 }
             }
@@ -551,7 +551,7 @@ struct DashboardView: View {
                 .frame(width: 34, height: 34)
                 .background(FamiljenTheme.sand.opacity(0.5), in: Circle())
             Text(text)
-                .font(.system(size: 12))
+                .familjenScaledFont(size: 12))
                 .foregroundStyle(FamiljenTheme.muted)
             Spacer(minLength: 0)
         }
@@ -592,7 +592,7 @@ private struct DashboardItemDetailView: View {
                                 .tracking(1.1)
                                 .foregroundStyle(FamiljenTheme.champagneDeep)
                             Text(item.title)
-                                .font(.system(size: 25, weight: .semibold, design: .serif))
+                                .familjenScaledFont(size: 25, weight: .semibold, design: .serif))
                                 .foregroundStyle(FamiljenTheme.ink)
                         }
                     }

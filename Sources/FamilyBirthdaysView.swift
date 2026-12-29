@@ -24,6 +24,8 @@ struct FamilyBirthdaysView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 16)
                 .padding(.bottom, 36)
+                .frame(maxWidth: 900)
+                .frame(maxWidth: .infinity)
             }
             .background(FamiljenTheme.paper.ignoresSafeArea())
             .navigationTitle("Födelsedagar")

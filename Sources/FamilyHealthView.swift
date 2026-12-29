@@ -8,6 +8,7 @@ private enum HealthArea: String, CaseIterable, Identifiable {
     case information = "Hälsoinformation"
 
     var id: String { rawValue }
+    var title: String { String(localized: rawValue) }
 }
 
 private enum HealthEditorRoute: Identifiable {
@@ -119,7 +120,7 @@ struct FamilyHealthView: View {
     private var areaPicker: some View {
         Picker("Hälsoområde", selection: $selectedArea) {
             ForEach(HealthArea.allCases) { area in
-                Text(area.rawValue).tag(area)
+                Text(area.title).tag(area)
             }
         }
         .pickerStyle(.menu)

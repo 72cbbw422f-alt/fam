@@ -109,6 +109,8 @@ struct FamilySettingsView: View {
                 Text("Om Familjen")
             }
         }
+        .frame(maxWidth: 900)
+        .frame(maxWidth: .infinity)
         .scrollContentBackground(.hidden)
         .background(FamiljenTheme.paper)
         .navigationTitle("Inställningar")

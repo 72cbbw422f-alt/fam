@@ -117,3 +117,26 @@ Invitation links must not grant access merely because a URL was opened. Acceptan
 - No child Apple Account requirement.
 - No custom backend or third-party authentication unless CloudKit proves insufficient and the product owner approves a different architecture.
 - No IPA packaging, TestFlight upload or merge to `main` as part of this planning work.
+
+
+## Additional implementation findings — 2026-12-29
+
+A second source audit identified repository-level work that must precede a reliable CloudKit adapter:
+
+- `FamilyRepository` currently exposes synchronous mutation methods and synchronous in-memory collection getters. CloudKit operations are asynchronous and can fail after a network round trip. A remote adapter must not pretend a remote save succeeded synchronously or expose optimistic state as committed state without an explicit pending/error model.
+- `FamilyCalendarViewModel` and `ShoppingListViewModel` contain empty `startRealtimeIfNeeded()` / `stopRealtime()` methods. They are placeholders, not functioning subscriptions.
+- View models currently call the repository mutation methods and then inspect a shared `persistenceError` string. This is adequate for the local adapter but is too coarse for remote errors, permission failures, offline queues and per-operation retry.
+- The factory currently always returns `LocalFamilyStore.shared`. There is no account/session state or repository selection based on CloudKit availability.
+- `FamilyMember.linkedUserID` is a UUID optional. It cannot safely represent a CloudKit participant identity; add a separate stable participant mapping rather than overloading this field.
+- The repository surface is broad: calendar occurrences, shopping, gifts, notifications, health data and messages all need a deliberate shared/private classification. In particular, health records marked personal must not accidentally become visible to every CKShare participant just because they share a family root.
+
+### Required repository refactor before remote writes
+
+1. Introduce explicit async repository commands returning typed success/failure results; avoid a single mutable `persistenceError` as the contract for remote operations.
+2. Introduce a published/read model with sync state (local pending, syncing, synced, failed) and last successful server change token/time.
+3. Keep local persistence as an offline cache and queue mutations with stable operation IDs so retries are idempotent.
+4. Implement remote change fetching and subscription lifecycle; view-model realtime methods must start and stop a real subscription/observation task.
+5. Define field-level privacy classification before mapping models to CloudKit records. Personal health data requires a private per-participant location or a separate explicit sharing control; it must not be put into the shared zone by default.
+6. Add tests for network failure, permission denial, duplicate retry, concurrent edits, account switching, share revocation and migration interruption.
+
+No production CloudKit code should be added until this repository contract and health-data privacy model are settled. The current local beta must remain functional while the remote path is developed behind a feature/configuration boundary.

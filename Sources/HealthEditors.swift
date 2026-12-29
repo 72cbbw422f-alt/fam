@@ -44,25 +44,25 @@ struct HealthRecordEditorView: View {
     var body: some View {
         Form {
             persistenceErrorSection
-            Section("Ärende") {
-                TextField("Rubrik", text: $title)
-                Picker("Typ", selection: $type) {
+            Section("Health item") {
+                TextField("Title", text: $title)
+                Picker("Type", selection: $type) {
                     ForEach(HealthRecordType.allCases) { value in
                         Text(value.title).tag(value)
                     }
                 }
                 memberPicker
-                DatePicker("Datum och tid", selection: $startsAt)
+                DatePicker("Date and time", selection: $startsAt)
                 Picker("Status", selection: $status) {
-                    Text("Planerat").tag(HealthRecordStatus.planned)
-                    Text("Inväntar svar").tag(HealthRecordStatus.awaiting)
-                    Text("Genomfört").tag(HealthRecordStatus.completed)
-                    Text("Avbokat").tag(HealthRecordStatus.cancelled)
+                    Text("Planned").tag(HealthRecordStatus.planned)
+                    Text("Awaiting response").tag(HealthRecordStatus.awaiting)
+                    Text("Completed").tag(HealthRecordStatus.completed)
+                    Text("Cancelled").tag(HealthRecordStatus.cancelled)
                 }
             }
 
-            Section("Vårdkontakt") {
-                TextField("Vårdgivare", text: $provider)
+            Section("Healthcare contact") {
+                TextField("Healthcare provider", text: $provider)
                 HealthPlaceSearchField(
                     location: $location,
                     address: $address,
@@ -71,44 +71,44 @@ struct HealthRecordEditorView: View {
                 )
             }
 
-            Section("Anteckningar") {
+            Section("Notes") {
                 TextEditor(text: $notes)
                     .frame(minHeight: 100)
             }
 
-            Section("Påminnelser") {
-                Toggle("En vecka före", isOn: $remindOneWeek)
-                Toggle("En dag före", isOn: $remindOneDay)
-                Toggle("Samma dag", isOn: $remindSameDay)
+            Section("Reminders") {
+                Toggle("One week before", isOn: $remindOneWeek)
+                Toggle("One day before", isOn: $remindOneDay)
+                Toggle("Same day", isOn: $remindSameDay)
             }
 
-            Section("Integritet") {
+            Section("Privacy") {
                 visibilityPicker
             }
 
             if original != nil {
                 Section {
-                    Button("Ta bort ärende", role: .destructive) {
+                    Button("Delete health item", role: .destructive) {
                         if let original { store.deleteHealthRecord(original.id) }
                         if store.persistenceError == nil { dismiss() }
                     }
                 }
             }
         }
-        .navigationTitle(original == nil || original?.title.isEmpty == true ? "Nytt hälsoärende" : "Redigera ärende")
+        .navigationTitle(original == nil || original?.title.isEmpty == true ? "New health item" : "Edit health item")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Avbryt") { dismiss() }
+                Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Spara", action: save).disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
+                Button("Save", action: save).disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
             }
         }
     }
 
     private var memberPicker: some View {
-        Picker("Gäller", selection: $memberID) {
+        Picker("For", selection: $memberID) {
             ForEach(store.members) { member in
                 Text(member.displayName).tag(Optional(member.id))
             }
@@ -116,9 +116,9 @@ struct HealthRecordEditorView: View {
     }
 
     private var visibilityPicker: some View {
-        Picker("Synlighet", selection: $visibility) {
-            Text("Privat").tag(HealthVisibility.personal)
-            Text("Visa sammanfattning").tag(HealthVisibility.sharedSummary)
+        Picker("Visibility", selection: $visibility) {
+            Text("Private").tag(HealthVisibility.personal)
+            Text("Show summary").tag(HealthVisibility.sharedSummary)
         }
     }
 
@@ -195,59 +195,59 @@ struct HealthPrescriptionEditorView: View {
     var body: some View {
         Form {
             persistenceErrorSection
-            Section("Läkemedel") {
-                TextField("Läkemedlets namn", text: $medicationName)
+            Section("Medication") {
+                TextField("Medication name", text: $medicationName)
                 memberPicker
-                Toggle("Ange receptets giltighet", isOn: $hasValidityDate)
-                if hasValidityDate { DatePicker("Giltigt till", selection: $validityDate, displayedComponents: .date) }
-                TextField("Uttag kvar", text: $remainingRepeats).keyboardType(.numberPad)
+                Toggle("Set prescription validity", isOn: $hasValidityDate)
+                if hasValidityDate { DatePicker("Valid until", selection: $validityDate, displayedComponents: .date) }
+                TextField("Refills remaining", text: $remainingRepeats).keyboardType(.numberPad)
             }
 
-            Section("Receptförnyelse") {
-                Toggle("Påminn om förnyelse", isOn: $hasRenewalDate)
-                if hasRenewalDate { DatePicker("Förnya senast", selection: $renewalDate, displayedComponents: .date) }
+            Section("Prescription renewal") {
+                Toggle("Remind me to renew", isOn: $hasRenewalDate)
+                if hasRenewalDate { DatePicker("Renew by", selection: $renewalDate, displayedComponents: .date) }
                 Picker("Status", selection: $renewalStatus) {
-                    Text("Behövs inte").tag(PrescriptionRenewalStatus.notRequired)
-                    Text("Behöver förnyas").tag(PrescriptionRenewalStatus.due)
-                    Text("Förnyelse begärd").tag(PrescriptionRenewalStatus.requested)
-                    Text("Förnyat").tag(PrescriptionRenewalStatus.renewed)
+                    Text("Not required").tag(PrescriptionRenewalStatus.notRequired)
+                    Text("Renewal due").tag(PrescriptionRenewalStatus.due)
+                    Text("Renewal requested").tag(PrescriptionRenewalStatus.requested)
+                    Text("Renewed").tag(PrescriptionRenewalStatus.renewed)
                 }
             }
 
-            Section("Anteckningar och integritet") {
+            Section("Notes and privacy") {
                 TextEditor(text: $notes).frame(minHeight: 80)
                 visibilityPicker
             }
 
             if original != nil {
                 Section {
-                    Button("Ta bort recept", role: .destructive) {
+                    Button("Delete prescription", role: .destructive) {
                         if let original { store.deleteHealthPrescription(original.id) }
                         if store.persistenceError == nil { dismiss() }
                     }
                 }
             }
         }
-        .navigationTitle(original == nil ? "Nytt recept" : "Redigera recept")
+        .navigationTitle(original == nil ? "New prescription" : "Edit prescription")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Spara", action: save).disabled(medicationName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
+                Button("Save", action: save).disabled(medicationName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
             }
         }
     }
 
     private var memberPicker: some View {
-        Picker("Gäller", selection: $memberID) {
+        Picker("For", selection: $memberID) {
             ForEach(store.members) { Text($0.displayName).tag(Optional($0.id)) }
         }
     }
 
     private var visibilityPicker: some View {
-        Picker("Synlighet", selection: $visibility) {
-            Text("Privat").tag(HealthVisibility.personal)
-            Text("Visa sammanfattning").tag(HealthVisibility.sharedSummary)
+        Picker("Visibility", selection: $visibility) {
+            Text("Private").tag(HealthVisibility.personal)
+            Text("Show summary").tag(HealthVisibility.sharedSummary)
         }
     }
 
@@ -306,38 +306,38 @@ struct MedicationPickupEditorView: View {
     var body: some View {
         Form {
             persistenceErrorSection
-            Section("Uthämtning") {
-                TextField("Läkemedel", text: $medicationName)
+            Section("Medication collection") {
+                TextField("Medication", text: $medicationName)
                 memberPicker
-                Picker("Kopplat recept", selection: $prescriptionID) {
-                    Text("Inget kopplat").tag(UUID?.none)
+                Picker("Linked prescription", selection: $prescriptionID) {
+                    Text("None linked").tag(UUID?.none)
                     ForEach(availablePrescriptions) { value in
                         Text(value.medicationName).tag(Optional(value.id))
                     }
                 }
-                DatePicker("Hämta senast", selection: $dueAt, displayedComponents: .date)
+                DatePicker("Collect by", selection: $dueAt, displayedComponents: .date)
                 Picker("Status", selection: $status) {
-                    Text("Ska hämtas").tag(MedicationPickupStatus.planned)
-                    Text("Uthämtat").tag(MedicationPickupStatus.collected)
-                    Text("Avbrutet").tag(MedicationPickupStatus.cancelled)
+                    Text("To be collected").tag(MedicationPickupStatus.planned)
+                    Text("Collected").tag(MedicationPickupStatus.collected)
+                    Text("Cancelled").tag(MedicationPickupStatus.cancelled)
                 }
             }
-            Section("Integritet") { visibilityPicker }
+            Section("Privacy") { visibilityPicker }
             if original != nil {
                 Section {
-                    Button("Ta bort uthämtningsärende", role: .destructive) {
+                    Button("Delete collection item", role: .destructive) {
                         if let original { store.deleteMedicationPickup(original.id) }
                         if store.persistenceError == nil { dismiss() }
                     }
                 }
             }
         }
-        .navigationTitle(original == nil ? "Ny uthämtning" : "Redigera uthämtning")
+        .navigationTitle(original == nil ? "New collection" : "Edit collection")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Spara", action: save).disabled(medicationName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
+                Button("Save", action: save).disabled(medicationName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
             }
         }
         .onChange(of: memberID) { _, newValue in
@@ -353,15 +353,15 @@ struct MedicationPickupEditorView: View {
     }
 
     private var memberPicker: some View {
-        Picker("Gäller", selection: $memberID) {
+        Picker("For", selection: $memberID) {
             ForEach(store.members) { Text($0.displayName).tag(Optional($0.id)) }
         }
     }
 
     private var visibilityPicker: some View {
-        Picker("Synlighet", selection: $visibility) {
-            Text("Privat").tag(HealthVisibility.personal)
-            Text("Visa sammanfattning").tag(HealthVisibility.sharedSummary)
+        Picker("Visibility", selection: $visibility) {
+            Text("Private").tag(HealthVisibility.personal)
+            Text("Show summary").tag(HealthVisibility.sharedSummary)
         }
     }
 
@@ -414,44 +414,44 @@ struct HealthInformationEditorView: View {
     var body: some View {
         Form {
             persistenceErrorSection
-            Section("Hälsoinformation") {
+            Section("Health information") {
                 memberPicker
-                Picker("Typ", selection: $type) {
+                Picker("Type", selection: $type) {
                     ForEach(HealthInformationType.allCases) { Text($0.title).tag($0) }
                 }
-                TextField("Rubrik", text: $title)
+                TextField("Title", text: $title)
                 TextEditor(text: $details).frame(minHeight: 100)
             }
-            Section("Integritet") { visibilityPicker }
+            Section("Privacy") { visibilityPicker }
             if original != nil {
                 Section {
-                    Button("Ta bort information", role: .destructive) {
+                    Button("Delete information", role: .destructive) {
                         if let original { store.deleteHealthProfileInformation(original.id) }
                         if store.persistenceError == nil { dismiss() }
                     }
                 }
             }
         }
-        .navigationTitle(original == nil ? "Ny information" : "Redigera information")
+        .navigationTitle(original == nil ? "New information" : "Edit information")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Spara", action: save).disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
+                Button("Save", action: save).disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
             }
         }
     }
 
     private var memberPicker: some View {
-        Picker("Gäller", selection: $memberID) {
+        Picker("For", selection: $memberID) {
             ForEach(store.members) { Text($0.displayName).tag(Optional($0.id)) }
         }
     }
 
     private var visibilityPicker: some View {
-        Picker("Synlighet", selection: $visibility) {
-            Text("Privat").tag(HealthVisibility.personal)
-            Text("Visa sammanfattning").tag(HealthVisibility.sharedSummary)
+        Picker("Visibility", selection: $visibility) {
+            Text("Private").tag(HealthVisibility.personal)
+            Text("Show summary").tag(HealthVisibility.sharedSummary)
         }
     }
 
@@ -497,42 +497,42 @@ struct HealthReminderEditorView: View {
     var body: some View {
         Form {
             persistenceErrorSection
-            Section("Påminnelse") {
-                TextField("Vad ska du bli påmind om?", text: $title)
+            Section("Reminder") {
+                TextField("What should you be reminded about?", text: $title)
                 memberPicker
-                DatePicker("Datum och tid", selection: $firesAt)
-                Toggle("Aktiv", isOn: $isEnabled)
+                DatePicker("Date and time", selection: $firesAt)
+                Toggle("Active", isOn: $isEnabled)
             }
-            Section("Integritet") { visibilityPicker }
+            Section("Privacy") { visibilityPicker }
             if original != nil {
                 Section {
-                    Button("Ta bort påminnelse", role: .destructive) {
+                    Button("Delete reminder", role: .destructive) {
                         if let original { store.deleteHealthReminder(original.id) }
                         if store.persistenceError == nil { dismiss() }
                     }
                 }
             }
         }
-        .navigationTitle(original == nil ? "Ny påminnelse" : "Redigera påminnelse")
+        .navigationTitle(original == nil ? "New reminder" : "Edit reminder")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Spara", action: save).disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
+                Button("Save", action: save).disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || memberID == nil)
             }
         }
     }
 
     private var memberPicker: some View {
-        Picker("Gäller", selection: $memberID) {
+        Picker("For", selection: $memberID) {
             ForEach(store.members) { Text($0.displayName).tag(Optional($0.id)) }
         }
     }
 
     private var visibilityPicker: some View {
-        Picker("Synlighet", selection: $visibility) {
-            Text("Privat").tag(HealthVisibility.personal)
-            Text("Visa sammanfattning").tag(HealthVisibility.sharedSummary)
+        Picker("Visibility", selection: $visibility) {
+            Text("Private").tag(HealthVisibility.personal)
+            Text("Show summary").tag(HealthVisibility.sharedSummary)
         }
     }
 

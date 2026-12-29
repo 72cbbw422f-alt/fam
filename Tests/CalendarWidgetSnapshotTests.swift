@@ -110,8 +110,11 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         )
 
         XCTAssertEqual(snapshot.events.count, CalendarWidgetSnapshot.maximumEvents)
-        XCTAssertEqual(snapshot.todayEvents.count, 27)
-        XCTAssertEqual(snapshot.tomorrowEvents.map(\.title), ["Imorgon 0", "Imorgon 1", "Imorgon 2"])
+        XCTAssertEqual(snapshot.events.filter { calendar.isDate($0.startsAt, inSameDayAs: now) }.count, 27)
+        XCTAssertEqual(
+            snapshot.events.filter { calendar.isDate($0.startsAt, inSameDayAs: tomorrowStart) }.map(\.title),
+            ["Imorgon 0", "Imorgon 1", "Imorgon 2"]
+        )
     }
 
     func testSnapshotRoundTripsThroughJSON() throws {

@@ -123,8 +123,8 @@ final class LocalReminderSchedulerTests: XCTestCase {
 
         let candidates = LocalReminderScheduler.makeCandidates(for: [item], now: now)
 
-        XCTAssertEqual(candidates.map(\\.offset), [3_600, 0])
-        XCTAssertEqual(Set(candidates.map(\\.id)).count, candidates.count)
+        XCTAssertEqual(candidates.map(\.offset), [3_600, 0])
+        XCTAssertEqual(Set(candidates.map(\.id)).count, candidates.count)
         XCTAssertTrue(candidates.allSatisfy { $0.fireDate > now })
     }
 
@@ -132,7 +132,7 @@ final class LocalReminderSchedulerTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let items = (0..<40).map { index in
             FamilyItem(
-                id: UUID(), familyID: UUID(), title: "Aktivitet \\(index)",
+                id: UUID(), familyID: UUID(), title: "Aktivitet \(index)",
                 details: nil, startsAt: now.addingTimeInterval(10_000 + Double(index)),
                 endsAt: nil, kind: .event, memberID: nil,
                 isRecurringYearly: false, reminderOffsets: [3_600, 1_800]
@@ -148,8 +148,8 @@ final class LocalReminderSchedulerTests: XCTestCase {
                 return $0.item.id.uuidString < $1.item.id.uuidString
             }
             return $0.offset < $1.offset
-        }.map(\\.id)
-        XCTAssertEqual(candidates.map(\\.id), sortedIDs)
+        }.map(\.id)
+        XCTAssertEqual(candidates.map(\.id), sortedIDs)
     }
 
 }

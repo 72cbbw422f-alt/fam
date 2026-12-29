@@ -25,8 +25,8 @@ enum CalendarWidgetSnapshotWriter {
             guard !privateCalendarIDs.contains(item.id) else { return nil }
             guard item.kind == .healthVisit else { return item }
             guard let linkedRecords = recordsByCalendarID[item.id]?
-                .map(\.1)
-                .filter({ $0.familyID == item.familyID }),
+                .map { $0.1 }
+                .filter { $0.familyID == item.familyID },
                   !linkedRecords.isEmpty else { return nil }
             // If inconsistent duplicate links exist, a private record always wins.
             guard linkedRecords.allSatisfy({ $0.visibility == .sharedSummary }) else { return nil }
@@ -39,7 +39,7 @@ enum CalendarWidgetSnapshotWriter {
             safeItem.location = nil
             safeItem.latitude = nil
             safeItem.longitude = nil
-            safeItem.memberIDs = Array(Set(linkedRecords.map(\.memberID)))
+            safeItem.memberIDs = Array(Set(linkedRecords.map(\.memberID))).sorted { $0.uuidString < $1.uuidString }
             safeItem.isForEveryone = false
             safeItem.responsibleMemberID = nil
             safeItem.reminderOffsets = nil

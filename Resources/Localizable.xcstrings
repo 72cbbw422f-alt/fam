@@ -2928,6 +2928,22 @@
           }
         }
       }
+    },
+    "+%d till": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%d till"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%d more"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

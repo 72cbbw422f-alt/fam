@@ -880,6 +880,17 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let gifts = snapshot.christmasGifts ?? []
         let messages = snapshot.messages ?? []
 
+        let calendar = Calendar.current
+        func occurrenceKey(seriesID: UUID, date: Date) -> String {
+            "\(seriesID.uuidString)-\(Int(calendar.startOfDay(for: date).timeIntervalSince1970))"
+        }
+        let skippedOccurrenceKeys = skipped.map {
+            occurrenceKey(seriesID: $0.seriesID, date: $0.occurrenceDate)
+        }
+        let overrideOccurrenceKeys = overrides.map {
+            occurrenceKey(seriesID: $0.seriesID, date: $0.occurrenceDate)
+        }
+
         let recordIDs = Set(records.map(\.id))
         let prescriptionIDs = Set(prescriptions.map(\.id))
         let pickupIDs = Set(pickups.map(\.id))
@@ -894,6 +905,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               reminderIDs.count == reminders.count,
               ideaIDs.count == ideas.count,
               giftIDs.count == gifts.count,
+              Set(skippedOccurrenceKeys).count == skippedOccurrenceKeys.count,
+              Set(overrideOccurrenceKeys).count == overrideOccurrenceKeys.count,
+              Set(skippedOccurrenceKeys).isDisjoint(with: Set(overrideOccurrenceKeys)),
               skipped.allSatisfy({ itemIDs.contains($0.seriesID) }),
               overrides.allSatisfy({ override in
                   itemIDs.contains(override.seriesID) &&

@@ -53,7 +53,7 @@ final class NotificationsViewModel: ObservableObject {
             return HealthCenterEntry(
                 id: "health-record-\(record.id.uuidString)",
                 title: record.title,
-                subtitle: "Hälsoärende · \(names[record.memberID] ?? "Familjemedlem")",
+                subtitle: String(localized: "Hälsoärende") + " · " + (names[record.memberID] ?? String(localized: "Familjemedlem")),
                 date: record.startsAt,
                 symbol: "cross.case"
             )
@@ -64,8 +64,8 @@ final class NotificationsViewModel: ObservableObject {
                   reminder.firesAt > now else { return nil }
             return HealthCenterEntry(
                 id: "health-reminder-\(reminder.id.uuidString)",
-                title: "Hälsopåminnelse",
-                subtitle: "\(names[reminder.memberID] ?? "Familjemedlem") · Uppföljning",
+                title: String(localized: "Hälsopåminnelse"),
+                subtitle: (names[reminder.memberID] ?? String(localized: "Familjemedlem")) + " · " + String(localized: "Uppföljning"),
                 date: reminder.firesAt,
                 symbol: "bell.badge"
             )

@@ -47,6 +47,8 @@ targets:
       - path: WidgetExtension
       - path: Shared
       - path: Sources/Domain/FamilyModels.swift
+    resources:
+      - path: Resources
     info:
       path: build/FamiljenWidget-Info.plist
       properties:

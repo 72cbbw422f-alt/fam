@@ -21,7 +21,7 @@ struct HealthRecordNotificationDetailView: View {
                     } else {
                         VStack(alignment: .leading, spacing: 10) {
                             Label(entry.title, systemImage: entry.symbol)
-                                .familjenScaledFont(size: 23, weight: .semibold, design: .serif))
+                                .familjenScaledFont(size: 23, weight: .semibold, design: .serif)
                                 .foregroundStyle(FamiljenTheme.ink)
                             Text(entry.subtitle)
                                 .font(.subheadline)
@@ -67,11 +67,11 @@ struct HealthRecordNotificationDetailView: View {
                 CategoryIcon(kind: record.type == .appointment ? .healthVisit : .event, size: 58)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(record.type.title.uppercased())
-                        .familjenScaledFont(size: 11, weight: .bold))
+                        .familjenScaledFont(size: 11, weight: .bold)
                         .tracking(1.3)
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                     Text(record.title)
-                        .familjenScaledFont(size: 25, weight: .semibold, design: .serif))
+                        .familjenScaledFont(size: 25, weight: .semibold, design: .serif)
                         .foregroundStyle(FamiljenTheme.ink)
                     Text("\(record.status.title) · \(memberName(record.memberID))")
                         .font(.subheadline)

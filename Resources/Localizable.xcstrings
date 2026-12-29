@@ -5824,6 +5824,278 @@
           }
         }
       }
+    },
+    "Add item …": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till vara …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add item …"
+          }
+        }
+      }
+    },
+    "This list is personal and stored separately from the family shopping list.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listan är personlig och sparas separat från familjens vanliga inköpslista."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This list is personal and stored separately from the family shopping list."
+          }
+        }
+      }
+    },
+    "Add gift idea": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till presentidé"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add gift idea"
+          }
+        }
+      }
+    },
+    "No gift ideas yet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga presentidéer ännu"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No gift ideas yet"
+          }
+        }
+      }
+    },
+    "Add the first idea": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till första idén"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the first idea"
+          }
+        }
+      }
+    },
+    "What is the gift?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad är presenten?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is the gift?"
+          }
+        }
+      }
+    },
+    "This list is stored locally on this iPhone. Shared updates between two phones require iCloud sharing to be enabled.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listan sparas lokalt på den här iPhonen. Gemensam uppdatering mellan två telefoner kräver att iCloud-delning aktiveras."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This list is stored locally on this iPhone. Shared updates between two phones require iCloud sharing to be enabled."
+          }
+        }
+      }
+    },
+    "Add Christmas gift": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till julklapp"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Christmas gift"
+          }
+        }
+      }
+    },
+    "A Christmas without duplicate gifts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jul utan dubbelköp"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Christmas without duplicate gifts"
+          }
+        }
+      }
+    },
+    "Keep ideas, recipients and responsibilities in one place.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samla idéer, mottagare och ansvar på ett ställe."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep ideas, recipients and responsibilities in one place."
+          }
+        }
+      }
+    },
+    "Your Christmas gift list is empty": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Julklappslistan är tom"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Christmas gift list is empty"
+          }
+        }
+      }
+    },
+    "Add the first gift and choose who will receive it and who will buy it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till första presenten och välj vem som ska få den och vem som ordnar inköpet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the first gift and choose who will receive it and who will buy it."
+          }
+        }
+      }
+    },
+    "Add the first Christmas gift": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till första julklappen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the first Christmas gift"
+          }
+        }
+      }
+    },
+    "What needs to be bought?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad ska köpas?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What needs to be bought?"
+          }
+        }
+      }
+    },
+    "Who will receive it?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vem ska få den?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who will receive it?"
+          }
+        }
+      }
+    },
+    "Not decided": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte bestämt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not decided"
+          }
+        }
+      }
+    },
+    "Size, link or other information": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storlek, länk eller annan information"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size, link or other information"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

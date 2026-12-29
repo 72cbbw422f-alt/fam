@@ -170,7 +170,7 @@ struct FamilyCalendarView: View {
     @State private var pendingDeletion: FamilyItem?
     @State private var showDeleteConfirmation = false
 
-    private var swedishLocale: Locale { Locale(identifier: "sv_SE") }
+    private var displayLocale: Locale { .current }
 
     private var visibleItems: [FamilyItem] {
         let peopleFiltered = FamilyCalendarViewModel.filteredItems(model.items, selectedMemberIDs: selectedMemberIDs)
@@ -206,12 +206,12 @@ struct FamilyCalendarView: View {
     }
 
     private var monthWeekdayLabels: [String] {
-        ["Må", "Ti", "On", "To", "Fr", "Lö", "Sö"]
+        { var calendar = Calendar(identifier: .iso8601); calendar.locale = .current; return Array(calendar.shortStandaloneWeekdaySymbols.dropFirst().map { String($0.prefix(2)) } + [String(calendar.shortStandaloneWeekdaySymbols[0].prefix(2))]) }()
     }
 
     private var monthWeekRows: [[Date?]] {
         var iso = Calendar(identifier: .iso8601)
-        iso.locale = Locale(identifier: "sv_SE")
+        iso.locale = .current
         guard let first = monthDays.first else { return [] }
         let weekday = iso.component(.weekday, from: first)
         let leading = (weekday - iso.firstWeekday + 7) % 7
@@ -226,9 +226,9 @@ struct FamilyCalendarView: View {
     private func weekNumber(for row: [Date?]) -> String {
         guard let date = row.compactMap({ $0 }).first else { return "" }
         var iso = Calendar(identifier: .iso8601)
-        iso.locale = Locale(identifier: "sv_SE")
+        iso.locale = .current
         let thursday = iso.date(byAdding: .day, value: 3, to: date) ?? date
-        return "v. " + String(iso.component(.weekOfYear, from: thursday))
+        return String(localized: "v. ") + String(iso.component(.weekOfYear, from: thursday))
     }
 
     private var monthCalendarSection: some View {
@@ -243,7 +243,7 @@ struct FamilyCalendarView: View {
                     }
                     .accessibilityLabel("Föregående månad")
                     Spacer()
-                    Text(displayedMonth.formatted(.dateTime.locale(swedishLocale).month(.wide).year()).capitalized)
+                    Text(displayedMonth.formatted(.dateTime.locale(displayLocale).month(.wide).year()).capitalized)
                         .font(.system(size: 17, weight: .semibold, design: .serif))
                         .foregroundStyle(FamiljenTheme.ink)
                     Spacer()
@@ -314,7 +314,7 @@ struct FamilyCalendarView: View {
             selectedCalendarDate = isSelected ? nil : day
         } label: {
             VStack(spacing: 2) {
-                Text(day.formatted(.dateTime.locale(swedishLocale).day()))
+                Text(day.formatted(.dateTime.locale(displayLocale).day()))
                     .font(.system(size: 14, weight: isSelected || isToday || hasItems ? .bold : .medium))
                     .foregroundStyle(isSelected ? .white : FamiljenTheme.ink)
                 if hasItems {
@@ -341,7 +341,7 @@ struct FamilyCalendarView: View {
         }
         .buttonStyle(.borderless)
         .contentShape(Circle())
-        .accessibilityLabel(day.formatted(.dateTime.locale(swedishLocale).weekday(.wide).day().month(.wide)))
+        .accessibilityLabel(day.formatted(.dateTime.locale(displayLocale).weekday(.wide).day().month(.wide)))
         .accessibilityHint(hasItems ? "Har aktiviteter. Tryck för att visa dagens aktiviteter." : "Tryck för att filtrera på dagen.")
     }
 
@@ -353,9 +353,9 @@ struct FamilyCalendarView: View {
 
     private func calendarSectionTitle(for date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "Idag · " + date.formatted(.dateTime.locale(swedishLocale).day().month(.wide)) }
-        if calendar.isDateInTomorrow(date) { return "Imorgon · " + date.formatted(.dateTime.locale(swedishLocale).day().month(.wide)) }
-        return date.formatted(.dateTime.locale(swedishLocale).weekday(.wide).day().month(.wide)).capitalized
+        if calendar.isDateInToday(date) { return String(localized: "Idag · ") + date.formatted(.dateTime.locale(displayLocale).day().month(.wide)) }
+        if calendar.isDateInTomorrow(date) { return String(localized: "Imorgon · ") + date.formatted(.dateTime.locale(displayLocale).day().month(.wide)) }
+        return date.formatted(.dateTime.locale(displayLocale).weekday(.wide).day().month(.wide)).capitalized
     }
 
     @ViewBuilder
@@ -738,8 +738,8 @@ struct FamilyCalendarView: View {
     private func calendarRow(_ item: FamilyItem) -> some View {
         HStack(spacing: 13) {
             VStack(spacing: 2) {
-                Text(item.startsAt.formatted(.dateTime.locale(swedishLocale).day())).font(.title2.weight(.semibold))
-                Text(item.startsAt.formatted(.dateTime.locale(swedishLocale).month(.abbreviated)).uppercased()).font(.system(size: 11, weight: .bold))
+                Text(item.startsAt.formatted(.dateTime.locale(displayLocale).day())).font(.title2.weight(.semibold))
+                Text(item.startsAt.formatted(.dateTime.locale(displayLocale).month(.abbreviated)).uppercased()).font(.system(size: 11, weight: .bold))
             }
             .foregroundStyle(FamiljenTheme.navy).frame(width: 42)
             VStack(alignment: .leading, spacing: 4) {
@@ -751,7 +751,7 @@ struct FamilyCalendarView: View {
                             .accessibilityLabel("Återkommer: \(item.recurrenceFrequency.title)")
                     }
                     Text("·")
-                    Text(item.startsAt.formatted(.dateTime.locale(swedishLocale).weekday(.wide).hour().minute()))
+                    Text(item.startsAt.formatted(.dateTime.locale(displayLocale).weekday(.wide).hour().minute()))
                 }
                 .font(.system(size: 14, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
                 if item.isForEveryone {
@@ -1088,7 +1088,7 @@ private struct FamilyCalendarItemDetailView: View {
     let members: [FamilyMember]
     @Environment(\.dismiss) private var dismiss
 
-    private var swedishLocale: Locale { Locale(identifier: "sv_SE") }
+    private var displayLocale: Locale { Locale(identifier: "sv_SE") }
 
     private var peopleText: String {
         if item.isForEveryone { return "Hela familjen" }
@@ -1119,7 +1119,7 @@ private struct FamilyCalendarItemDetailView: View {
                         }
                     }
 
-                    detailCard("Datum", value: item.startsAt.formatted(.dateTime.locale(swedishLocale).weekday(.wide).day().month(.wide).year()).capitalized, symbol: "calendar")
+                    detailCard("Datum", value: item.startsAt.formatted(.dateTime.locale(displayLocale).weekday(.wide).day().month(.wide).year()).capitalized, symbol: "calendar")
                     detailCard("Tid", value: timeDescription, symbol: "clock")
                     detailCard("Gäller", value: peopleText, symbol: "person.2")
 
@@ -1176,9 +1176,9 @@ private struct FamilyCalendarItemDetailView: View {
     }
 
     private var timeDescription: String {
-        let start = item.startsAt.formatted(.dateTime.locale(swedishLocale).hour().minute())
+        let start = item.startsAt.formatted(.dateTime.locale(displayLocale).hour().minute())
         guard let end = item.endsAt else { return start }
-        return "\(start)–\(end.formatted(.dateTime.locale(swedishLocale).hour().minute()))"
+        return "\(start)–\(end.formatted(.dateTime.locale(displayLocale).hour().minute()))"
     }
 
     private func detailCard(_ title: String, value: String, symbol: String) -> some View {

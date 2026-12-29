@@ -154,16 +154,16 @@ enum LocalReminderScheduler {
             case .calendar(let value):
                 fireDate = value.fireDate
                 if [.healthVisit, .dentist, .medication].contains(value.item.kind) {
-                    content.title = "Hälsopåminnelse från Familjen"
-                    content.body = "Du har ett kommande hälsoärende."
+                    content.title = String(localized: "Hälsopåminnelse från Familjen")
+                    content.body = String(localized: "Du har ett kommande hälsoärende.")
                 } else {
-                    content.title = "Påminnelse: \(reminderLabel(for: value.offset))"
+                    content.title = String(localized: "Påminnelse:") + " " + reminderLabel(for: value.offset)
                     content.body = "\(value.item.title) · \(value.item.startsAt.formatted(.dateTime.hour().minute()))"
                 }
             case .health(let value):
                 fireDate = value.reminder.firesAt
-                content.title = "Hälsopåminnelse från Familjen"
-                content.body = "Du har ett hälsoärende att följa upp."
+                content.title = String(localized: "Hälsopåminnelse från Familjen")
+                content.body = String(localized: "Du har ett hälsoärende att följa upp.")
             }
             content.sound = .default
 
@@ -205,12 +205,12 @@ enum LocalReminderScheduler {
 
     private static func reminderLabel(for offset: Int) -> String {
         switch offset {
-        case 7 * 24 * 60 * 60: return "om en vecka"
-        case 24 * 60 * 60: return "imorgon"
-        case 60 * 60: return "om en timme"
-        case 15 * 60: return "om 15 minuter"
-        case 0: return "nu"
-        default: return "snart"
+        case 7 * 24 * 60 * 60: return String(localized: "om en vecka")
+        case 24 * 60 * 60: return String(localized: "imorgon")
+        case 60 * 60: return String(localized: "om en timme")
+        case 15 * 60: return String(localized: "om 15 minuter")
+        case 0: return String(localized: "nu")
+        default: return String(localized: "snart")
         }
     }
 

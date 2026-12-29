@@ -895,7 +895,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               ideaIDs.count == ideas.count,
               giftIDs.count == gifts.count,
               skipped.allSatisfy({ itemIDs.contains($0.seriesID) }),
-              overrides.allSatisfy({ itemIDs.contains($0.seriesID) && $0.item.familyID == family.id }),
+              overrides.allSatisfy({ override in
+                  itemIDs.contains(override.seriesID) &&
+                  override.item.familyID == family.id &&
+                  override.item.memberIDs.allSatisfy { memberIDs.contains($0) } &&
+                  (override.item.responsibleMemberID.map { memberIDs.contains($0) } ?? true)
+              }),
               records.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
               prescriptions.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
               pickups.allSatisfy({ pickup in

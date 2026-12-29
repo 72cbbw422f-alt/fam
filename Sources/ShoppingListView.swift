@@ -221,6 +221,8 @@ struct ShoppingListView: View {
         }
         .scrollContentBackground(.hidden)
         .background(FamiljenTheme.paper)
+        .frame(maxWidth: 1000)
+        .frame(maxWidth: .infinity)
         .navigationTitle(model.listTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

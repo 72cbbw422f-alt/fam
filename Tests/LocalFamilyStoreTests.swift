@@ -1672,6 +1672,42 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertFalse(reloaded.items.contains { $0.id == healthCalendarID })
     }
 
+    func testSnapshotWithGiftIdeaLinkedToNonBirthdayItemIsRejected() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let owner = try XCTUnwrap(store.members.first)
+        let eventID = UUID()
+        store.saveCalendarItem(
+            id: eventID, title: "Vanligt evenemang", details: nil, startsAt: .now,
+            kind: .event, memberIDs: [owner.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        store.addGiftIdea(memberID: owner.id, birthdayItemID: eventID, title: "Bok", note: nil)
+        XCTAssertTrue(store.giftIdeas.isEmpty)
+
+        // Inject a malformed relationship to exercise persisted-snapshot validation.
+        let fileURL = directory.appendingPathComponent("snapshot.json")
+        let originalData = try Data(contentsOf: fileURL)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: originalData) as? [String: Any])
+        let event = try XCTUnwrap((snapshot["items"] as? [[String: Any]])?.first)
+        let idea: [String: Any] = [
+            "id": UUID().uuidString,
+            "member_id": owner.id.uuidString,
+            "birthday_item_id": eventID.uuidString,
+            "title": "Bok",
+            "note": NSNull()
+        ]
+        snapshot["giftIdeas"] = [idea]
+        try JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]).write(to: fileURL)
+
+        let reloaded = LocalFamilyStore(fileURL: fileURL)
+        XCTAssertNil(reloaded.family)
+        XCTAssertNotNil(reloaded.persistenceError)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+        _ = event
+    }
+
     func testDeletingBirthdayItemAlsoDeletesGiftIdeasAndPersistsValidSnapshot() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -898,6 +898,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             occurrenceKey(seriesID: $0.seriesID, date: $0.occurrenceDate)
         }
 
+        let shoppingItemIDs = Set(snapshot.shoppingItems.map(\.id))
+        let notificationIDs = Set(snapshot.notifications.map(\.id))
+        let messageIDs = Set(messages.map(\.id))
         let recordIDs = Set(records.map(\.id))
         let prescriptionIDs = Set(prescriptions.map(\.id))
         let pickupIDs = Set(pickups.map(\.id))
@@ -912,6 +915,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               reminderIDs.count == reminders.count,
               ideaIDs.count == ideas.count,
               giftIDs.count == gifts.count,
+              shoppingItemIDs.count == snapshot.shoppingItems.count,
+              notificationIDs.count == snapshot.notifications.count,
+              messageIDs.count == messages.count,
               Set(skippedOccurrenceKeys).count == skippedOccurrenceKeys.count,
               Set(overrideOccurrenceKeys).count == overrideOccurrenceKeys.count,
               Set(skippedOccurrenceKeys).isDisjoint(with: Set(overrideOccurrenceKeys)),

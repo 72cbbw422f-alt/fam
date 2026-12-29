@@ -28,8 +28,9 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
 
         // Reserve room for tomorrow so a very busy current day cannot make
         // the medium widget incorrectly appear empty for the next day.
-        let todayPriority = eligible.filter { calendar.isDateInToday($0.startsAt) }.prefix(27)
-        let tomorrowPriority = eligible.filter { calendar.isDateInTomorrow($0.startsAt) }.prefix(3)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        let todayPriority = eligible.filter { calendar.isDate($0.startsAt, inSameDayAs: now) }.prefix(27)
+        let tomorrowPriority = eligible.filter { calendar.isDate($0.startsAt, inSameDayAs: tomorrow) }.prefix(3)
         var selectedIDs = Set(todayPriority.map(\.id))
         selectedIDs.formUnion(tomorrowPriority.map(\.id))
         var selected = Array(todayPriority) + Array(tomorrowPriority)

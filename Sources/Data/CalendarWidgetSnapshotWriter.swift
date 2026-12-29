@@ -55,6 +55,20 @@ enum CalendarWidgetSnapshotWriter {
         return visibleCalendarItems(items: familyItems, healthRecords: familyRecords)
     }
 
+    nonisolated static func occurrenceDataForActiveFamily(
+        familyID: UUID?, items: [FamilyItem], skipping: [FamilyOccurrenceException],
+        overrides: [FamilyOccurrenceOverride]
+    ) -> (skipping: [FamilyOccurrenceException], overrides: [FamilyOccurrenceOverride]) {
+        guard let familyID else { return ([], []) }
+        let activeSeriesIDs = Set(items.filter { $0.familyID == familyID }.map(\\.id))
+        return (
+            skipping.filter { activeSeriesIDs.contains($0.seriesID) },
+            overrides.filter {
+                $0.item.familyID == familyID && activeSeriesIDs.contains($0.seriesID)
+            }
+        )
+    }
+
     static func publish(familyID: UUID?, familyName: String?, members: [FamilyMember], items: [FamilyItem],
                         skipping: [FamilyOccurrenceException], overrides: [FamilyOccurrenceOverride],
                         healthRecords: [HealthRecord], now: Date = .now) {
@@ -64,8 +78,11 @@ enum CalendarWidgetSnapshotWriter {
         let visibleItems = Self.itemsForActiveFamily(
             familyID: familyID, items: items, healthRecords: healthRecords
         )
+        let occurrenceData = Self.occurrenceDataForActiveFamily(
+            familyID: familyID, items: items, skipping: skipping, overrides: overrides
+        )
         let projected = DashboardViewModel.project(
-            visibleItems, from: now, skipping: skipping, overrides: overrides
+            visibleItems, from: now, skipping: occurrenceData.skipping, overrides: occurrenceData.overrides
         )
         let snapshot = CalendarWidgetSnapshot.make(
             familyName: familyID == nil ? nil : familyName,

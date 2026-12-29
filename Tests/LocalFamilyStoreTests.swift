@@ -638,6 +638,32 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
+    func testSnapshotWithInvalidOccurrenceOverrideMemberReferenceIsRejected() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let ownerID = try XCTUnwrap(store.members.first?.id)
+        store.saveCalendarItem(
+            id: nil, title: "Återkommande händelse", details: nil, startsAt: .now,
+            kind: .family, memberIDs: [ownerID], isForEveryone: false,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let series = try XCTUnwrap(store.items.first)
+        var invalidOverrideItem = series
+        invalidOverrideItem.memberIDs = [UUID()]
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: series.startsAt, item: invalidOverrideItem
+        )
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+
+        XCTAssertNil(reloaded.family)
+        XCTAssertNotNil(reloaded.persistenceError)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: directory.appendingPathComponent("snapshot.json").path
+        ))
+    }
+
     func testShoppingItemsCannotBeCreatedWithoutAFamily() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

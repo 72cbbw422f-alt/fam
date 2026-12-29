@@ -11,18 +11,18 @@ enum ShoppingCategory: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .fruitVegetables: return "Frukt & grönt"
-        case .dairy: return "Mejeri"
-        case .meatFish: return "Kött & fisk"
-        case .pantry: return "Skafferi"
-        case .frozen: return "Frys"
-        case .household: return "Hushåll"
-        case .candy: return "Godis"
-        case .snacks: return "Chips & snacks"
-        case .beverages: return "Dryck"
-        case .iceCream: return "Glass"
-        case .bakery: return "Fika & sötsaker"
-        case .other: return "Övrigt"
+        case .fruitVegetables: return String(localized: "Frukt & grönt")
+        case .dairy: return String(localized: "Mejeri")
+        case .meatFish: return String(localized: "Kött & fisk")
+        case .pantry: return String(localized: "Skafferi")
+        case .frozen: return String(localized: "Frys")
+        case .household: return String(localized: "Hushåll")
+        case .candy: return String(localized: "Godis")
+        case .snacks: return String(localized: "Chips & snacks")
+        case .beverages: return String(localized: "Dryck")
+        case .iceCream: return String(localized: "Glass")
+        case .bakery: return String(localized: "Fika & sötsaker")
+        case .other: return String(localized: "Övrigt")
         }
     }
     var symbol: String {
@@ -81,9 +81,9 @@ enum ChristmasGiftStatus: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .idea: return "Idé"
-        case .planned: return "Planerad"
-        case .purchased: return "Inköpt"
+        case .idea: return String(localized: "Idé")
+        case .planned: return String(localized: "Planerad")
+        case .purchased: return String(localized: "Inköpt")
         }
     }
 }

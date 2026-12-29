@@ -95,6 +95,8 @@ struct FamilyMoreView: View {
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 36)
+                .frame(maxWidth: 900)
+                .frame(maxWidth: .infinity)
             }
             .background(FamiljenTheme.paper.ignoresSafeArea())
             .navigationBarHidden(true)

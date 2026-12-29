@@ -48,6 +48,41 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: blockingFile, encoding: .utf8), "preserve original")
     }
 
+    func testFailedMemberMutationsRollBackInMemoryState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let originalMembers = store.members
+
+        try FileManager.default.removeItem(at: directory.appendingPathComponent("snapshot.json"))
+        try Data("blocking file".utf8).write(to: directory.appendingPathComponent("snapshot.json"))
+
+        store.addChild(name: "Cleo")
+        XCTAssertEqual(store.members, originalMembers)
+        store.addMember(name: "Villemo")
+        XCTAssertEqual(store.members, originalMembers)
+        store.renameFamily(name: "Nytt namn")
+        XCTAssertEqual(store.family?.name, "Familjen")
+        XCTAssertNotNil(store.persistenceError)
+    }
+
+    func testFailedShoppingMutationsRollBackInMemoryState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addShoppingItem("Mjölk")
+        let originalItems = store.shoppingItems
+
+        try FileManager.default.removeItem(at: directory.appendingPathComponent("snapshot.json"))
+        try Data("blocking file".utf8).write(to: directory.appendingPathComponent("snapshot.json"))
+
+        store.addShoppingItem("Bröd")
+        XCTAssertEqual(store.shoppingItems, originalItems)
+        store.setShoppingItem(originalItems[0].id, checked: true)
+        XCTAssertEqual(store.shoppingItems, originalItems)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testFamilyMemberProfileIconIsBackwardCompatibleAndPersists() throws {
         let familyID = UUID()
         let memberID = UUID()

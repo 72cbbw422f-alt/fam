@@ -1088,7 +1088,7 @@ private struct FamilyCalendarItemDetailView: View {
     let members: [FamilyMember]
     @Environment(\.dismiss) private var dismiss
 
-    private var displayLocale: Locale { Locale(identifier: "sv_SE") }
+    private var displayLocale: Locale { .current }
 
     private var peopleText: String {
         if item.isForEveryone { return "Hela familjen" }

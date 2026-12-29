@@ -1690,13 +1690,14 @@ final class LocalFamilyStoreTests: XCTestCase {
         let fileURL = directory.appendingPathComponent("snapshot.json")
         let originalData = try Data(contentsOf: fileURL)
         var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: originalData) as? [String: Any])
-        let event = try XCTUnwrap((snapshot["items"] as? [[String: Any]])?.first)
         let idea: [String: Any] = [
             "id": UUID().uuidString,
-            "member_id": owner.id.uuidString,
-            "birthday_item_id": eventID.uuidString,
+            "memberID": owner.id.uuidString,
+            "birthdayItemID": eventID.uuidString,
             "title": "Bok",
-            "note": NSNull()
+            "note": NSNull(),
+            "isOrdered": false,
+            "createdAt": Date.now.timeIntervalSince1970
         ]
         snapshot["giftIdeas"] = [idea]
         try JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]).write(to: fileURL)
@@ -1705,7 +1706,6 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertNil(reloaded.family)
         XCTAssertNotNil(reloaded.persistenceError)
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
-        _ = event
     }
 
     func testDeletingBirthdayItemAlsoDeletesGiftIdeasAndPersistsValidSnapshot() throws {

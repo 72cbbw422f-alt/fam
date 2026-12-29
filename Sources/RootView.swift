@@ -53,30 +53,52 @@ private struct FamilyTabShell: View {
     @State private var selectedTab: Tab = .overview
     @State private var overviewNavigationID = UUID()
 
-    var body: some View {
-        VStack(spacing: 0) {
-            Group {
-                switch selectedTab {
-                case .overview:
-                    DashboardView()
-                        .id(overviewNavigationID)
-                case .calendar:
-                    FamilyCalendarView()
-                case .health:
-                    FamilyHealthView()
-                case .birthdays:
-                    FamilyBirthdaysView()
-                case .shopping:
-                    ShoppingListView()
-                case .more:
-                    FamilyMoreView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    @Environment(\\.horizontalSizeClass) private var horizontalSizeClass
 
-            tabBar
+    var body: some View {
+        Group {
+            if horizontalSizeClass == .regular {
+                NavigationSplitView {
+                    List {
+                        ForEach(Tab.allCases, id: \\.rawValue) { tab in
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.16)) {
+                                    if tab == .overview {
+                                        overviewNavigationID = UUID()
+                                    }
+                                    selectedTab = tab
+                                }
+                            } label: {
+                                Label(tab.title, systemImage: tab.symbol)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .listRowBackground(
+                                selectedTab == tab
+                                    ? FamiljenTheme.sand.opacity(0.55)
+                                    : Color.clear
+                            )
+                            .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
+                        }
+                    }
+                    .listStyle(.sidebar)
+                    .navigationTitle("Familjen")
+                    .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 260)
+                } detail: {
+                    selectedContent
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(FamiljenTheme.paper.ignoresSafeArea())
+                }
+            } else {
+                VStack(spacing: 0) {
+                    selectedContent
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    tabBar
+                }
+                .background(FamiljenTheme.paper.ignoresSafeArea())
+            }
         }
-        .background(FamiljenTheme.paper.ignoresSafeArea())
         .tint(FamiljenTheme.navy)
         .onOpenURL { url in
             guard url.scheme == "familjen", url.host == "calendar" else { return }
@@ -86,6 +108,25 @@ private struct FamilyTabShell: View {
         }
         .task {
             await requestNotificationPermissionOnFirstLaunch()
+        }
+    }
+
+    @ViewBuilder
+    private var selectedContent: some View {
+        switch selectedTab {
+        case .overview:
+            DashboardView()
+                .id(overviewNavigationID)
+        case .calendar:
+            FamilyCalendarView()
+        case .health:
+            FamilyHealthView()
+        case .birthdays:
+            FamilyBirthdaysView()
+        case .shopping:
+            ShoppingListView()
+        case .more:
+            FamilyMoreView()
         }
     }
 

@@ -571,6 +571,8 @@ struct FamilyCalendarView: View {
             modelErrorRow
         }
         .listStyle(.plain)
+        .frame(maxWidth: 1100)
+        .frame(maxWidth: .infinity)
     }
 
     private var calendarRoot: AnyView {

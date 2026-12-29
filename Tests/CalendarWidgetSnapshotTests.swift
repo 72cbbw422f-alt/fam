@@ -69,6 +69,25 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.events[1].participantLabel, "Ej tilldelad")
     }
 
+    func testSnapshotDoesNotResolveParticipantNamesFromAnotherFamily() {
+        let eventFamilyID = UUID(), otherFamilyID = UUID(), memberID = UUID(), now = Date()
+        let foreignMember = FamilyMember(
+            id: memberID, familyID: otherFamilyID, displayName: "Privat familjemedlem",
+            role: .child, linkedUserID: nil
+        )
+        let event = item(
+            familyID: eventFamilyID, title: "Familjeaktivitet",
+            date: now.addingTimeInterval(3600), memberIDs: [memberID]
+        )
+
+        let snapshot = CalendarWidgetSnapshot.make(
+            familyName: "Familjen", members: [foreignMember], items: [event], now: now
+        )
+
+        XCTAssertEqual(snapshot.events.first?.memberNames, [])
+        XCTAssertEqual(snapshot.events.first?.participantLabel, "Ej tilldelad")
+    }
+
     func testSnapshotHandlesDuplicateMemberIDsWithoutCrashing() {
         let familyID = UUID(), memberID = UUID(), now = Date()
         let first = FamilyMember(id: memberID, familyID: familyID, displayName: "Alva", role: .child, linkedUserID: nil)

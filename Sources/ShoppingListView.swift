@@ -75,7 +75,7 @@ struct ShoppingListView: View {
                                             .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel(model.favoriteSuggestions.contains { $0.id == suggestion.id } ? "Remove \(suggestion.title) from favorites" : "Save \(suggestion.title) as a favorite")
+                                    .accessibilityLabel(model.favoriteSuggestions.contains { $0.id == suggestion.id } ? "Remove from favorites" : "Save as a favorite")
                                 }
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
@@ -138,7 +138,7 @@ struct ShoppingListView: View {
                                     .frame(width: 34, height: 40)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Remove \(suggestion.title) from favorites")
+                            .accessibilityLabel("Remove from favorites")
                         }
                     }
                 } header: {

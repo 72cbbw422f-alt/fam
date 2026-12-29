@@ -40,10 +40,10 @@ struct FamilyBirthdaysView: View {
             CategoryIcon(kind: .birthday, size: 58)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Familjens dagar")
-                    .font(.system(size: 23, weight: .semibold, design: .serif))
+                    .familjenScaledFont(size: 23, weight: .semibold, design: .serif))
                     .foregroundStyle(FamiljenTheme.ink)
                 Text("Håll koll på födelsedagarna och se vem som fyller år härnäst.")
-                    .font(.system(size: 15))
+                    .familjenScaledFont(size: 15))
                     .foregroundStyle(FamiljenTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -59,7 +59,7 @@ struct FamilyBirthdaysView: View {
             FamilyCalendarView(initialKind: .birthday)
         } label: {
             Label("Lägg till födelsedag", systemImage: "plus")
-                .font(.system(size: 14, weight: .semibold))
+                .familjenScaledFont(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 11)
@@ -84,14 +84,14 @@ struct FamilyBirthdaysView: View {
                         CategoryIcon(kind: .birthday, size: 48)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.title)
-                                .font(.system(size: 18, weight: .semibold))
+                                .familjenScaledFont(size: 18, weight: .semibold))
                                 .foregroundStyle(FamiljenTheme.ink)
                             Text(item.startsAt.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale.current)).capitalized)
-                                .font(.system(size: 14, weight: .medium))
+                                .familjenScaledFont(size: 14, weight: .medium))
                                 .foregroundStyle(FamiljenTheme.navy)
                             if let member = birthdayMember(for: item) {
                                 Text(member.displayName + " · Presentidéer")
-                                    .font(.system(size: 13))
+                                    .familjenScaledFont(size: 13))
                                     .foregroundStyle(FamiljenTheme.muted)
                             }
                         }
@@ -129,25 +129,25 @@ struct FamilyBirthdaysView: View {
                                 CategoryIcon(kind: .birthday, size: 40)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(item.title)
-                                        .font(.system(size: 16, weight: .semibold))
+                                        .familjenScaledFont(size: 16, weight: .semibold))
                                         .foregroundStyle(FamiljenTheme.ink)
                                     Text(item.startsAt.formatted(.dateTime.day().month(.wide).locale(Locale.current)))
-                                        .font(.system(size: 14, weight: .medium))
+                                        .familjenScaledFont(size: 14, weight: .medium))
                                         .foregroundStyle(FamiljenTheme.navy)
                                     if let member = birthdayMember(for: item) {
                                         Text(ageDescription(for: item).map { "\(member.displayName) · fyller \($0) år" } ?? ("Gäller: " + member.displayName))
-                                            .font(.system(size: 13))
+                                            .familjenScaledFont(size: 13))
                                             .foregroundStyle(FamiljenTheme.muted)
                                     } else if item.isForEveryone {
                                         Text("Gäller hela familjen")
-                                            .font(.system(size: 13))
+                                            .familjenScaledFont(size: 13))
                                             .foregroundStyle(FamiljenTheme.muted)
                                     }
                                 }
                                 Spacer(minLength: 0)
                                 VStack(alignment: .trailing, spacing: 5) {
                                     Text(item.startsAt.formatted(.dateTime.weekday(.abbreviated).locale(Locale.current)).capitalized)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .familjenScaledFont(size: 12, weight: .semibold))
                                         .foregroundStyle(FamiljenTheme.champagneDeep)
                                     Image(systemName: "gift")
                                         .font(.system(size: 13, weight: .medium))
@@ -175,16 +175,16 @@ struct FamilyBirthdaysView: View {
     private var emptyCard: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Inga födelsedagar registrerade")
-                .font(.system(size: 17, weight: .semibold))
+                .familjenScaledFont(size: 17, weight: .semibold))
                 .foregroundStyle(FamiljenTheme.ink)
             Text("Lägg till familjens födelsedagar så visas nästa födelsedag och hela listan här.")
-                .font(.system(size: 14))
+                .familjenScaledFont(size: 14))
                 .foregroundStyle(FamiljenTheme.muted)
             NavigationLink {
                 FamilyCalendarView(initialKind: .birthday)
             } label: {
                 Label("Lägg till födelsedag", systemImage: "plus")
-                    .font(.system(size: 14, weight: .semibold))
+                    .familjenScaledFont(size: 14, weight: .semibold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .foregroundStyle(.white)
@@ -199,7 +199,7 @@ struct FamilyBirthdaysView: View {
 
     private var informationNote: some View {
         Label("Ålder visas när födelseåret finns med i den registrerade födelsedagen.", systemImage: "info.circle")
-            .font(.system(size: 12))
+            .familjenScaledFont(size: 12))
             .foregroundStyle(FamiljenTheme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -222,10 +222,10 @@ struct FamilyBirthdaysView: View {
     private func heading(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.system(size: 21, weight: .semibold, design: .serif))
+                .familjenScaledFont(size: 21, weight: .semibold, design: .serif))
                 .foregroundStyle(FamiljenTheme.ink)
             Text(subtitle)
-                .font(.system(size: 13))
+                .familjenScaledFont(size: 13))
                 .foregroundStyle(FamiljenTheme.muted)
         }
     }

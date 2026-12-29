@@ -1254,6 +1254,40 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: snapshotURL), invalidData)
     }
 
+    func testSnapshotWithHealthReminderLinkedToAnotherMembersRecordIsRejected() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let family = try XCTUnwrap(store.family)
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let child = try XCTUnwrap(store.members.first(where: { $0.role == .child }))
+        let record = HealthRecord(
+            familyID: family.id, memberID: owner.id, type: .note,
+            title: "Anteckning", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveHealthRecord(record)
+        store.saveHealthReminder(HealthReminder(
+            familyID: family.id, memberID: owner.id, targetType: .record,
+            targetID: record.id, title: "Följ upp", firesAt: Date(timeIntervalSince1970: 1_800_003_600)
+        ))
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        let originalData = try Data(contentsOf: snapshotURL)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: originalData) as? [String: Any])
+        var reminders = try XCTUnwrap(object["healthReminders"] as? [[String: Any]])
+        XCTAssertEqual(reminders.count, 1)
+        reminders[0]["member_id"] = child.id.uuidString
+        object["healthReminders"] = reminders
+        let invalidData = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        try invalidData.write(to: snapshotURL, options: .atomic)
+
+        let reloaded = LocalFamilyStore(fileURL: snapshotURL)
+
+        XCTAssertNil(reloaded.family)
+        XCTAssertNotNil(reloaded.persistenceError)
+        XCTAssertEqual(try Data(contentsOf: snapshotURL), invalidData)
+    }
+
     func testSnapshotWithForeignFamilyMemberIsRejectedWithoutOverwritingOriginal() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

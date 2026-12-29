@@ -792,10 +792,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               overrides.allSatisfy({ itemIDs.contains($0.seriesID) && $0.item.familyID == family.id }),
               records.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
               prescriptions.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
-              pickups.allSatisfy({
-                  $0.familyID == family.id && memberIDs.contains($0.memberID) &&
-                  ($0.prescriptionID.map { prescriptionID in
-                      prescriptions.contains { $0.id == prescriptionID && $0.memberID == $0.memberID }
+              pickups.allSatisfy({ pickup in
+                  pickup.familyID == family.id && memberIDs.contains(pickup.memberID) &&
+                  (pickup.prescriptionID.map { prescriptionID in
+                      prescriptions.contains {
+                          $0.id == prescriptionID && $0.familyID == family.id &&
+                          $0.memberID == pickup.memberID
+                      }
                   } ?? true)
               }),
               profile.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),

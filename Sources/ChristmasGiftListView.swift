@@ -44,7 +44,7 @@ struct ChristmasGiftListView: View {
                     .background(.white, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 19).stroke(FamiljenTheme.sand.opacity(0.7), lineWidth: 1))
                 }
-                Label("Listan sparas lokalt på den här iPhonen. Gemensam uppdatering mellan två telefoner kräver att iCloud-delning aktiveras.", systemImage: "iphone")
+                Label("This list is stored locally on this iPhone. Shared updates between two phones require iCloud sharing to be enabled.", systemImage: "iphone")
                     .familjenScaledFont(size: 12)
                     .foregroundStyle(FamiljenTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -63,7 +63,7 @@ struct ChristmasGiftListView: View {
                 Button { startNewGift() } label: {
                     Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
                 }
-                .accessibilityLabel("Lägg till julklapp")
+                .accessibilityLabel("Add Christmas gift")
             }
         }
         .sheet(isPresented: $showingEditor) { editor }
@@ -77,10 +77,10 @@ struct ChristmasGiftListView: View {
                 .frame(width: 58, height: 58)
                 .background(FamiljenTheme.champagne.opacity(0.2), in: RoundedRectangle(cornerRadius: 16))
             VStack(alignment: .leading, spacing: 4) {
-                Text("Jul utan dubbelköp")
+                Text("A Christmas without duplicate gifts")
                     .familjenScaledFont(size: 21, weight: .semibold, design: .serif)
                     .foregroundStyle(FamiljenTheme.ink)
-                Text("Samla idéer, mottagare och ansvar på ett ställe.")
+                Text("Keep ideas, recipients and responsibilities in one place.")
                     .familjenScaledFont(size: 14)
                     .foregroundStyle(FamiljenTheme.muted)
             }
@@ -104,14 +104,14 @@ struct ChristmasGiftListView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Julklappslistan är tom")
+            Text("Your Christmas gift list is empty")
                 .familjenScaledFont(size: 18, weight: .semibold, design: .serif)
                 .foregroundStyle(FamiljenTheme.ink)
-            Text("Lägg till första presenten och välj vem som ska få den och vem som ordnar inköpet.")
+            Text("Add the first gift and choose who will receive it and who will buy it.")
                 .familjenScaledFont(size: 14)
                 .foregroundStyle(FamiljenTheme.muted)
             Button { startNewGift() } label: {
-                Label("Lägg till första julklappen", systemImage: "plus")
+                Label("Add the first Christmas gift", systemImage: "plus")
                     .familjenScaledFont(size: 14, weight: .semibold)
             }
             .padding(.top, 5)
@@ -172,8 +172,8 @@ struct ChristmasGiftListView: View {
         NavigationStack {
             Form {
                 Section("Presenten") {
-                    TextField("Vad ska köpas?", text: $title)
-                    TextField("Vem ska få den?", text: $recipient)
+                    TextField("What needs to be bought?", text: $title)
+                    TextField("Who will receive it?", text: $recipient)
                         .textInputAutocapitalization(.words)
                     if !store.members.isEmpty {
                         Text("Snabbval")
@@ -189,7 +189,7 @@ struct ChristmasGiftListView: View {
                 }
                 Section("Ansvar") {
                     Picker("Vem ordnar den?", selection: $responsibleMemberID) {
-                        Text("Inte bestämt").tag(UUID?.none)
+                        Text("Not decided").tag(UUID?.none)
                         ForEach(store.members.filter { $0.role != .child }) { member in
                             Text(member.displayName).tag(Optional(member.id))
                         }
@@ -206,7 +206,7 @@ struct ChristmasGiftListView: View {
                     }
                 }
                 Section("Anteckning") {
-                    TextField("Storlek, länk eller annan information", text: $note, axis: .vertical)
+                    TextField("Size, link or other information", text: $note, axis: .vertical)
                         .lineLimit(2...4)
                 }
             }

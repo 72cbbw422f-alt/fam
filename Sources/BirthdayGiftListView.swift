@@ -32,11 +32,11 @@ struct BirthdayGiftListView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("Presentidéer")
-                                .font(.system(size: 21, weight: .semibold, design: .serif))
+                                .familjenScaledFont(size: 21, weight: .semibold, design: .serif))
                                 .foregroundStyle(FamiljenTheme.ink)
                             Spacer()
                             Text("\(openCount) kvar")
-                                .font(.system(size: 12, weight: .semibold))
+                                .familjenScaledFont(size: 12, weight: .semibold))
                                 .foregroundStyle(FamiljenTheme.muted)
                         }
                         VStack(spacing: 0) {
@@ -54,11 +54,11 @@ struct BirthdayGiftListView: View {
                 }
                 if orderedCount > 0 {
                     Label("\(orderedCount) presenter ordnade", systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 13, weight: .medium))
+                        .familjenScaledFont(size: 13, weight: .medium))
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                 }
                 Text("Listan är personlig och sparas separat från familjens vanliga inköpslista.")
-                    .font(.system(size: 12))
+                    .familjenScaledFont(size: 12))
                     .foregroundStyle(FamiljenTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -98,10 +98,10 @@ struct BirthdayGiftListView: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Till \(member.displayName)")
-                    .font(.system(size: 22, weight: .semibold, design: .serif))
+                    .familjenScaledFont(size: 22, weight: .semibold, design: .serif))
                     .foregroundStyle(FamiljenTheme.ink)
                 Text(birthday.startsAt.formatted(.dateTime.day().month(.wide).locale(Locale.current)).capitalized)
-                    .font(.system(size: 14, weight: .medium))
+                    .familjenScaledFont(size: 14, weight: .medium))
                     .foregroundStyle(FamiljenTheme.navy)
             }
             Spacer(minLength: 0)
@@ -117,14 +117,14 @@ struct BirthdayGiftListView: View {
                 .font(.system(size: 27))
                 .foregroundStyle(FamiljenTheme.champagneDeep)
             Text("Inga presentidéer ännu")
-                .font(.system(size: 18, weight: .semibold, design: .serif))
+                .familjenScaledFont(size: 18, weight: .semibold, design: .serif))
                 .foregroundStyle(FamiljenTheme.ink)
             Text("Skriv upp sådant \(member.displayName) önskar sig eller idéer ni vill komma ihåg.")
-                .font(.system(size: 14))
+                .familjenScaledFont(size: 14))
                 .foregroundStyle(FamiljenTheme.muted)
             Button { startNewIdea() } label: {
                 Label("Lägg till första idén", systemImage: "plus")
-                    .font(.system(size: 14, weight: .semibold))
+                    .familjenScaledFont(size: 14, weight: .semibold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .foregroundStyle(.white)
@@ -159,17 +159,17 @@ struct BirthdayGiftListView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(idea.title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .familjenScaledFont(size: 15, weight: .semibold))
                         .foregroundStyle(idea.isOrdered ? FamiljenTheme.muted : FamiljenTheme.ink)
                         .strikethrough(idea.isOrdered)
                     if let note = idea.note, !note.isEmpty {
                         Text(note)
-                            .font(.system(size: 13))
+                            .familjenScaledFont(size: 13))
                             .foregroundStyle(FamiljenTheme.muted)
                     }
                     if idea.isOrdered {
                         Text("Ordnad")
-                            .font(.system(size: 11, weight: .semibold))
+                            .familjenScaledFont(size: 11, weight: .semibold))
                             .foregroundStyle(FamiljenTheme.champagneDeep)
                     }
                 }

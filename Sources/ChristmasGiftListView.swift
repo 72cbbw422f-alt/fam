@@ -95,7 +95,7 @@ struct ChristmasGiftListView: View {
         VStack(alignment: .leading, spacing: 5) {
             Image(systemName: symbol).foregroundStyle(FamiljenTheme.champagneDeep)
             Text(value).font(.system(size: 21, weight: .semibold, design: .rounded)).foregroundStyle(FamiljenTheme.ink)
-            Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
+            Text(label).familjenScaledFont(size: 11, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)

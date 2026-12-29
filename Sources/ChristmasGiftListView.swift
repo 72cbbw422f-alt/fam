@@ -52,6 +52,8 @@ struct ChristmasGiftListView: View {
             .padding(.horizontal, 18)
             .padding(.top, 16)
             .padding(.bottom, 36)
+            .frame(maxWidth: 850)
+            .frame(maxWidth: .infinity)
         }
         .background(FamiljenTheme.paper.ignoresSafeArea())
         .navigationTitle("Julklappslista")

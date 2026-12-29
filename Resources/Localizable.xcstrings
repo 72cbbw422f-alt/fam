@@ -6624,6 +6624,86 @@
           }
         }
       }
+    },
+    "Kommande hälsa": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommande hälsa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming health"
+          }
+        }
+      }
+    },
+    "Visa sammanfattning av hälsoärendet": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa sammanfattning av hälsoärendet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View health item summary"
+          }
+        }
+      }
+    },
+    "Hämtar notiser …": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hämtar notiser …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading notifications …"
+          }
+        }
+      }
+    },
+    "Familjemedlem": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Familjemedlem"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Family member"
+          }
+        }
+      }
+    },
+    "Hälsopåminnelse": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hälsopåminnelse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health reminder"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

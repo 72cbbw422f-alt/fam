@@ -197,7 +197,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 skippedOccurrences.removeAll { $0.seriesID == id }
                 occurrenceOverrides.removeAll { $0.seriesID == id }
             }
-            if let healthIndex = healthRecords.firstIndex(where: { $0.calendarItemID == id }) {
+            if let healthIndex = healthRecords.firstIndex(where: { $0.calendarItemID == id && $0.familyID == family.id }) {
                 if kind == .healthVisit, let memberID = validMemberIDs.first {
                     healthRecords[healthIndex].title = clean
                     healthRecords[healthIndex].startsAt = startsAt
@@ -247,7 +247,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         skippedOccurrences.removeAll { $0.seriesID == item.id }
         occurrenceOverrides.removeAll { $0.seriesID == item.id }
         // A calendar deletion cancels the linked health appointment but keeps its history.
-        for index in healthRecords.indices where healthRecords[index].calendarItemID == item.id {
+        for index in healthRecords.indices where healthRecords[index].familyID == family.id && healthRecords[index].calendarItemID == item.id {
             healthRecords[index].calendarItemID = nil
             healthRecords[index].status = .cancelled
             healthRecords[index].updatedAt = .now
@@ -314,27 +314,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func setShoppingItem(_ id: UUID, checked: Bool) {
-        guard let index = shoppingItems.firstIndex(where: { $0.id == id }) else { return }
+        guard let family, let index = shoppingItems.firstIndex(where: { $0.id == id && $0.listID == family.id }) else { return }
         shoppingItems[index].isChecked = checked
         saveToDisk()
     }
 
     func deleteShoppingItem(_ id: UUID) {
+        guard let family, shoppingItems.contains(where: { $0.id == id && $0.listID == family.id }) else { return }
         let previous = shoppingItems
-        shoppingItems.removeAll { $0.id == id }
+        shoppingItems.removeAll { $0.id == id && $0.listID == family.id }
         if !saveToDisk() { shoppingItems = previous }
     }
 
     func clearCompletedShoppingItems() {
+        guard let family else { return }
         let previous = shoppingItems
-        shoppingItems.removeAll(where: \.isChecked)
+        shoppingItems.removeAll { $0.listID == family.id && $0.isChecked }
         if !saveToDisk() { shoppingItems = previous }
     }
 
     func clearAllShoppingItems() {
-        guard !shoppingItems.isEmpty else { return }
+        guard let family, shoppingItems.contains(where: { $0.listID == family.id }) else { return }
         let previous = shoppingItems
-        shoppingItems.removeAll()
+        shoppingItems.removeAll { $0.listID == family.id }
         if !saveToDisk() { shoppingItems = previous }
     }
 
@@ -513,16 +515,17 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteHealthRecord(_ id: UUID) {
+        guard let family, healthRecords.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
         let previousRecords = healthRecords
         let previousItems = items
         let previousReminders = healthReminders
         let linkedCalendarID = healthRecords.first(where: { $0.id == id })?.calendarItemID
-        healthRecords.removeAll { $0.id == id }
+        healthRecords.removeAll { $0.id == id && $0.familyID == family.id }
         if let linkedCalendarID {
-            items.removeAll { $0.id == linkedCalendarID }
+            items.removeAll { $0.id == linkedCalendarID && $0.familyID == family.id }
         }
         // Record-specific reminders must not outlive the health record they describe.
-        healthReminders.removeAll { $0.targetType == .record && $0.targetID == id }
+        healthReminders.removeAll { $0.familyID == family.id && $0.targetType == .record && $0.targetID == id }
         if !saveToDisk() {
             healthRecords = previousRecords
             items = previousItems
@@ -560,15 +563,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteHealthPrescription(_ id: UUID) {
+        guard let family, healthPrescriptions.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
         let previousPrescriptions = healthPrescriptions
         let previousPickups = medicationPickups
         let previousReminders = healthReminders
-        healthPrescriptions.removeAll { $0.id == id }
+        healthPrescriptions.removeAll { $0.id == id && $0.familyID == family.id }
         // Preserve pickup history; detach it from the deleted prescription.
-        for index in medicationPickups.indices where medicationPickups[index].prescriptionID == id {
+        for index in medicationPickups.indices where medicationPickups[index].familyID == family.id && medicationPickups[index].prescriptionID == id {
             medicationPickups[index].prescriptionID = nil
         }
-        healthReminders.removeAll { $0.targetType == .prescriptionRenewal && $0.targetID == id }
+        healthReminders.removeAll { $0.familyID == family.id && $0.targetType == .prescriptionRenewal && $0.targetID == id }
         if !saveToDisk() {
             healthPrescriptions = previousPrescriptions
             medicationPickups = previousPickups
@@ -609,10 +613,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteMedicationPickup(_ id: UUID) {
+        guard let family, medicationPickups.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
         let previousPickups = medicationPickups
         let previousReminders = healthReminders
-        medicationPickups.removeAll { $0.id == id }
-        healthReminders.removeAll { $0.targetType == .medicationPickup && $0.targetID == id }
+        medicationPickups.removeAll { $0.id == id && $0.familyID == family.id }
+        healthReminders.removeAll { $0.familyID == family.id && $0.targetType == .medicationPickup && $0.targetID == id }
         if !saveToDisk() {
             medicationPickups = previousPickups
             healthReminders = previousReminders
@@ -638,8 +643,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteHealthProfileInformation(_ id: UUID) {
+        guard let family, healthProfileInformation.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
         let previous = healthProfileInformation
-        healthProfileInformation.removeAll { $0.id == id }
+        healthProfileInformation.removeAll { $0.id == id && $0.familyID == family.id }
         if !saveToDisk() { healthProfileInformation = previous }
     }
 
@@ -679,8 +685,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteHealthReminder(_ id: UUID) {
+        guard let family, healthReminders.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
         let previous = healthReminders
-        healthReminders.removeAll { $0.id == id }
+        healthReminders.removeAll { $0.id == id && $0.familyID == family.id }
         if !saveToDisk() { healthReminders = previous }
     }
 

@@ -760,7 +760,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 (snapshot.medicationPickups ?? []).isEmpty &&
                 (snapshot.healthProfileInformation ?? []).isEmpty &&
                 (snapshot.healthReminders ?? []).isEmpty &&
-                snapshot.shoppingItems.isEmpty && (snapshot.messages ?? []).isEmpty
+                snapshot.shoppingItems.isEmpty &&
+                (snapshot.favoriteShoppingItemTitles ?? []).isEmpty &&
+                snapshot.notifications.isEmpty && (snapshot.messages ?? []).isEmpty
         }
 
         let members = snapshot.members
@@ -788,7 +790,21 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let gifts = snapshot.christmasGifts ?? []
         let messages = snapshot.messages ?? []
 
-        guard skipped.allSatisfy({ itemIDs.contains($0.seriesID) }),
+        let recordIDs = Set(records.map(\\.id))
+        let prescriptionIDs = Set(prescriptions.map(\\.id))
+        let pickupIDs = Set(pickups.map(\\.id))
+        let profileIDs = Set(profile.map(\\.id))
+        let reminderIDs = Set(reminders.map(\\.id))
+        let ideaIDs = Set(ideas.map(\\.id))
+        let giftIDs = Set(gifts.map(\\.id))
+        guard recordIDs.count == records.count,
+              prescriptionIDs.count == prescriptions.count,
+              pickupIDs.count == pickups.count,
+              profileIDs.count == profile.count,
+              reminderIDs.count == reminders.count,
+              ideaIDs.count == ideas.count,
+              giftIDs.count == gifts.count,
+              skipped.allSatisfy({ itemIDs.contains($0.seriesID) }),
               overrides.allSatisfy({ itemIDs.contains($0.seriesID) && $0.item.familyID == family.id }),
               records.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
               prescriptions.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
@@ -813,16 +829,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let pickupIDs = Set(pickups.map(\\.id))
         guard records.allSatisfy({ record in
             record.calendarItemID.map { calendarID in
-                items.contains { $0.id == calendarID && $0.kind == .healthVisit }
+                items.contains {
+                    $0.id == calendarID && $0.kind == .healthVisit &&
+                    $0.memberIDs.contains(record.memberID)
+                }
             } ?? true
         }),
         pickups.allSatisfy({ $0.prescriptionID.map { prescriptionIDs.contains($0) } ?? true }),
         reminders.allSatisfy({ reminder in
             switch reminder.targetType {
-            case .record: return reminder.targetID.map { healthRecordIDs.contains($0) } ?? false
-            case .prescriptionRenewal: return reminder.targetID.map { prescriptionIDs.contains($0) } ?? false
-            case .medicationPickup: return reminder.targetID.map { pickupIDs.contains($0) } ?? false
-            case .custom: return true
+            case .record:
+                return reminder.targetID.map { targetID in
+                    records.contains { $0.id == targetID && $0.memberID == reminder.memberID }
+                } ?? false
+            case .prescriptionRenewal:
+                return reminder.targetID.map { targetID in
+                    prescriptions.contains { $0.id == targetID && $0.memberID == reminder.memberID }
+                } ?? false
+            case .medicationPickup:
+                return reminder.targetID.map { targetID in
+                    pickups.contains { $0.id == targetID && $0.memberID == reminder.memberID }
+                } ?? false
+            case .custom:
+                return reminder.targetID == nil
             }
         }) else { return false }
 

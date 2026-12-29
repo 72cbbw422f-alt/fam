@@ -21,12 +21,12 @@ struct HealthRecordNotificationDetailView: View {
                     } else {
                         VStack(alignment: .leading, spacing: 10) {
                             Label(entry.title, systemImage: entry.symbol)
-                                .font(.system(size: 23, weight: .semibold, design: .serif))
+                                .familjenScaledFont(size: 23, weight: .semibold, design: .serif))
                                 .foregroundStyle(FamiljenTheme.ink)
                             Text(entry.subtitle)
                                 .font(.subheadline)
                                 .foregroundStyle(FamiljenTheme.muted)
-                            Label(entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Locale(identifier: "sv_SE"))), systemImage: "calendar")
+                            Label(entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Locale.current)), systemImage: "calendar")
                                 .font(.subheadline)
                             Text("Det här är en neutral sammanfattning. Öppna Hälsa för att hantera de registrerade uppgifterna.")
                                 .font(.footnote)
@@ -67,11 +67,11 @@ struct HealthRecordNotificationDetailView: View {
                 CategoryIcon(kind: record.type == .appointment ? .healthVisit : .event, size: 58)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(record.type.title.uppercased())
-                        .font(.system(size: 11, weight: .bold))
+                        .familjenScaledFont(size: 11, weight: .bold))
                         .tracking(1.3)
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                     Text(record.title)
-                        .font(.system(size: 25, weight: .semibold, design: .serif))
+                        .familjenScaledFont(size: 25, weight: .semibold, design: .serif))
                         .foregroundStyle(FamiljenTheme.ink)
                     Text("\(record.status.title) · \(memberName(record.memberID))")
                         .font(.subheadline)
@@ -79,7 +79,7 @@ struct HealthRecordNotificationDetailView: View {
                 }
             }
 
-            detailCard("Datum och tid", value: record.startsAt.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Locale(identifier: "sv_SE"))), symbol: "calendar")
+            detailCard("Datum och tid", value: record.startsAt.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Locale.current)), symbol: "calendar")
             if let provider = nonEmpty(record.provider) {
                 detailCard("Vårdgivare", value: provider, symbol: "person")
             }

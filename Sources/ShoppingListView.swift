@@ -162,7 +162,7 @@ struct ShoppingListView: View {
                     }
                 } header: {
                     Label(category.title, systemImage: category.symbol)
-                        .font(.system(size: 14, weight: .semibold))
+                        .familjenScaledFont(size: 14, weight: .semibold))
                 }
             }
 
@@ -207,14 +207,14 @@ struct ShoppingListView: View {
                         }
                         .accessibilityLabel("Alternativ för handlade varor")
                     }
-                    .font(.system(size: 14, weight: .semibold))
+                    .familjenScaledFont(size: 14, weight: .semibold))
                 }
             }
 
             if let error = model.errorMessage ?? FamilyStore.shared.persistenceError {
                 Section {
                     Text(error)
-                        .font(.system(size: 14))
+                        .familjenScaledFont(size: 14))
                         .foregroundStyle(.red)
                 }
             }
@@ -316,7 +316,7 @@ struct ShoppingListView: View {
                     .foregroundStyle(item.isChecked ? FamiljenTheme.navy : FamiljenTheme.muted)
 
                 Text(item.title)
-                    .font(.system(size: 16, weight: .medium))
+                    .familjenScaledFont(size: 16, weight: .medium))
                     .foregroundStyle(item.isChecked ? FamiljenTheme.muted : FamiljenTheme.ink)
                     .strikethrough(item.isChecked)
                     .lineLimit(2)

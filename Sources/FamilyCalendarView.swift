@@ -63,7 +63,7 @@ private struct PlaceSearchField: View {
             HStack(spacing: 9) {
                 Image(systemName: "mappin.and.ellipse")
                     .foregroundStyle(FamiljenTheme.champagneDeep)
-                TextField("Sök plats eller adress", text: $text)
+                TextField("Search place or address", text: $text)
                     .textContentType(.fullStreetAddress)
                     .autocorrectionDisabled()
                     .onChange(of: text) { _, value in
@@ -84,7 +84,7 @@ private struct PlaceSearchField: View {
                             .foregroundStyle(FamiljenTheme.muted)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Rensa plats")
+                    .accessibilityLabel("Clear location")
                 }
             }
 
@@ -142,7 +142,7 @@ private struct PlaceSearchField: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: 13))
                 .overlay(RoundedRectangle(cornerRadius: 13).stroke(FamiljenTheme.sand, lineWidth: 1))
             } else {
-                Text("Börja skriva så får du platsförslag från Apple Kartor.")
+                Text("Start typing to see place suggestions from Apple Maps.")
                     .font(.caption)
                     .foregroundStyle(FamiljenTheme.muted)
             }
@@ -290,7 +290,7 @@ struct FamilyCalendarView: View {
                 }
                 .simultaneousGesture(DragGesture(minimumDistance: 12))
                 if selectedCalendarDate != nil {
-                    Button("Visa hela listan") { selectedCalendarDate = nil }
+                    Button("Show full list") { selectedCalendarDate = nil }
                         .familjenScaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(FamiljenTheme.navy)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -342,7 +342,7 @@ struct FamilyCalendarView: View {
         .buttonStyle(.borderless)
         .contentShape(Circle())
         .accessibilityLabel(day.formatted(.dateTime.locale(displayLocale).weekday(.wide).day().month(.wide)))
-        .accessibilityHint(hasItems ? "Har aktiviteter. Tryck för att visa dagens aktiviteter." : "Tryck för att filtrera på dagen.")
+        .accessibilityHint(hasItems ? "Has events. Tap to show this day’s events." : "Tap to filter by day.")
     }
 
     private func changeDisplayedMonth(by offset: Int) {
@@ -380,13 +380,13 @@ struct FamilyCalendarView: View {
             Button {
                 openCalendarItem(item)
             } label: {
-                Label("Redigera", systemImage: "pencil")
+                Label("Edit", systemImage: "pencil")
             }
             Button(role: .destructive) {
                 pendingDeletion = item
                 showDeleteConfirmation = true
             } label: {
-                Label("Radera", systemImage: "trash")
+                Label("Delete", systemImage: "trash")
             }
         }
         .swipeActions {
@@ -394,10 +394,10 @@ struct FamilyCalendarView: View {
                 pendingDeletion = item
                 showDeleteConfirmation = true
             } label: {
-                Label("Ta bort", systemImage: "trash")
+                Label("Remove", systemImage: "trash")
             }
         }
-        .accessibilityHint("Tryck för information. Håll ned för att redigera eller radera.")
+        .accessibilityHint("Tap for details. Touch and hold to edit or delete.")
     }
 
     private func openCalendarItem(_ item: FamilyItem) {
@@ -439,7 +439,7 @@ struct FamilyCalendarView: View {
             .contentMargins(.horizontal, 0)
 
             if !model.members.isEmpty {
-                Text("Visa personer")
+                Text("Show people")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(FamiljenTheme.muted)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -517,7 +517,7 @@ struct FamilyCalendarView: View {
                 editingItem = nil
                 showingEditor = true
             } label: {
-                Label("Lägg till", systemImage: "plus")
+                Label("Add", systemImage: "plus")
             }
             .buttonStyle(.borderedProminent)
             .tint(FamiljenTheme.navy)
@@ -589,7 +589,7 @@ struct FamilyCalendarView: View {
                 .toolbar { calendarToolbar }
                 .overlay {
                     if model.isLoading && model.items.isEmpty {
-                        ProgressView("Hämtar kalendern …")
+                        ProgressView("Loading calendar…")
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -616,22 +616,22 @@ struct FamilyCalendarView: View {
 
     var body: some View {
         styledCalendarRoot
-        .confirmationDialog("Redigera återkommande aktivitet?", isPresented: $showEditScopeConfirmation, presenting: pendingEdit) { item in
-            Button("Bara detta tillfälle") {
+        .confirmationDialog("Edit recurring event?", isPresented: $showEditScopeConfirmation, presenting: pendingEdit) { item in
+            Button("This occurrence only") {
                 editingSingleOccurrence = true
                 editingItem = item
                 showingEditor = true
             }
-            Button("Hela serien") {
+            Button("Entire series") {
                 editingSingleOccurrence = false
                 editingItem = model.items.first(where: { $0.id == item.id }) ?? item
                 showingEditor = true
             }
-            Button("Avbryt", role: .cancel) { pendingEdit = nil }
+            Button("Cancel", role: .cancel) { pendingEdit = nil }
         } message: { _ in
-            Text("Välj om ändringen ska gälla det här datumet eller alla framtida tillfällen i serien.")
+            Text("Choose whether the change applies only to this date or to all future occurrences in the series.")
         }
-        .confirmationDialog("Ta bort aktivitet?", isPresented: $showDeleteConfirmation, presenting: pendingDeletion) { item in
+        .confirmationDialog("Delete event?", isPresented: $showDeleteConfirmation, presenting: pendingDeletion) { item in
             if item.recurrenceFrequency != .none || item.isRecurringYearly {
                 Button("Bara detta tillfälle", role: .destructive) {
                     Task { await model.skipOccurrence(item) }
@@ -640,11 +640,11 @@ struct FamilyCalendarView: View {
                     Task { await model.delete(item) }
                 }
             } else {
-                Button("Ta bort aktivitet", role: .destructive) {
+                Button("Delete event", role: .destructive) {
                     Task { await model.delete(item) }
                 }
             }
-            Button("Avbryt", role: .cancel) { pendingDeletion = nil }
+            Button("Cancel", role: .cancel) { pendingDeletion = nil }
         } message: { item in
             Text(item.recurrenceFrequency != .none || item.isRecurringYearly
                  ? "Du kan ta bort bara det här datumet eller hela den återkommande serien."
@@ -841,28 +841,28 @@ private struct FamilyItemEditor: View {
         NavigationStack {
             Form {
                 if !(item == nil && initialKind == .birthday) {
-                Section("Fyll i från bild") {
+                Section("Fill in from image") {
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                        Label("Välj skärmdump eller bild", systemImage: "text.viewfinder")
+                        Label("Choose screenshot or image", systemImage: "text.viewfinder")
                     }
                     .disabled(isReadingImage)
                     if isReadingImage {
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text("Läser text från bilden …").font(.caption).foregroundStyle(.secondary)
+                            Text("Reading text from image…").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if let importMessage {
                         Text(importMessage).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text("Bilden läses på den här iPhone-enheten. Kontrollera alltid uppgifterna innan du sparar.")
+                    Text("The image is processed on this iPhone. Always check the details before saving.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 }
-                Section(kind == .birthday ? "Födelsedag" : "Aktivitet") {
-                    TextField(kind == .birthday ? "Vems födelsedag?" : "Rubrik", text: $title)
+                Section(kind == .birthday ? "Birthday" : "Event") {
+                    TextField(kind == .birthday ? "Whose birthday?" : "Title", text: $title)
                     if kind == .birthday {
-                        Text("Välj personen och födelsedatumet. Familjen visar sedan födelsedagen automatiskt varje år.")
+                        Text("Choose the person and birth date. Familjen will then show the birthday automatically every year.")
                             .font(.caption)
                             .foregroundStyle(FamiljenTheme.muted)
                     }
@@ -899,12 +899,12 @@ private struct FamilyItemEditor: View {
                     .padding(.vertical, 4)
                     }
                     if kind == .birthday {
-                        DatePicker("Födelsedatum", selection: $startsAt, displayedComponents: [.date])
+                        DatePicker("Birth date", selection: $startsAt, displayedComponents: [.date])
                     } else {
-                        DatePicker("Datum och tid", selection: $startsAt, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("Date and time", selection: $startsAt, displayedComponents: [.date, .hourAndMinute])
                     }
                     if !singleOccurrence {
-                        Picker("Upprepning", selection: $recurrenceFrequency) { ForEach(FamilyRecurrenceFrequency.allCases) { frequency in Text(frequency.title).tag(frequency) } }
+                        Picker("Repeat", selection: $recurrenceFrequency) { ForEach(FamilyRecurrenceFrequency.allCases) { frequency in Text(frequency.title).tag(frequency) } }
                         Text(recurrenceFrequency == .none
                              ? "Aktiviteten visas bara en gång."
                              : kind == .birthday
@@ -912,33 +912,33 @@ private struct FamilyItemEditor: View {
                                 : "Aktiviteten upprepas: \(recurrenceFrequency.title.lowercased()).")
                             .font(.caption).foregroundStyle(.secondary)
                     } else {
-                        Text("Ändringen gäller bara det här tillfället. Övriga datum i serien påverkas inte.")
+                        Text("This change applies only to this occurrence. Other dates in the series are not affected.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     if kind != .birthday {
                         PlaceSearchField(text: $location, latitude: $latitude, longitude: $longitude)
-                        TextField("Anteckningar (valfritt)", text: $details, axis: .vertical).lineLimit(2...5)
+                        TextField("Notes (optional)", text: $details, axis: .vertical).lineLimit(2...5)
                     }
                 }
                 if kind != .birthday {
                 Section {
-                    Text("Välj när Familjen ska påminna dig inför aktiviteten. Du kan välja flera alternativ.")
+                    Text("Choose when Familjen should remind you about this event. You can select multiple options.")
                         .font(.caption)
                         .foregroundStyle(FamiljenTheme.muted)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
-                        reminderChoice("En vecka före", offset: 7 * 24 * 60 * 60, symbol: "calendar")
-                        reminderChoice("En dag före", offset: 24 * 60 * 60, symbol: "sun.max")
-                        reminderChoice("En timme före", offset: 60 * 60, symbol: "clock")
-                        reminderChoice("15 minuter före", offset: 15 * 60, symbol: "timer")
-                        reminderChoice("Vid start", offset: 0, symbol: "bell")
+                        reminderChoice("One week before", offset: 7 * 24 * 60 * 60, symbol: "calendar")
+                        reminderChoice("One day before", offset: 24 * 60 * 60, symbol: "sun.max")
+                        reminderChoice("One hour before", offset: 60 * 60, symbol: "clock")
+                        reminderChoice("15 minutes before", offset: 15 * 60, symbol: "timer")
+                        reminderChoice("At start", offset: 0, symbol: "bell")
                     }
                 } header: {
-                    Text("Påminnelser")
+                    Text("Reminders")
                 }
                 }
-                Section(kind == .birthday ? "Vem fyller år?" : "Vem gäller det?") {
+                Section(kind == .birthday ? "Who has a birthday?" : "Who is this for?") {
                     if kind != .birthday {
-                        Toggle("Hela familjen", isOn: $isForEveryone)
+                        Toggle("The whole family", isOn: $isForEveryone)
                             .tint(FamiljenTheme.navy)
                             .onChange(of: isForEveryone) { _, enabled in
                                 if enabled { selectedMemberIDs.removeAll() }
@@ -973,12 +973,12 @@ private struct FamilyItemEditor: View {
                             .accessibilityAddTraits(selectedMemberIDs.contains(member.id) ? .isSelected : [])
                         }
                     }
-                    Text(kind == .birthday ? "Välj personen som fyller år." : "Du kan välja flera personer. Lämna alla om händelsen ännu inte har tilldelats någon.")
+                    Text(kind == .birthday ? "Choose the person whose birthday it is." : "You can choose multiple people. Leave everyone unselected if the event has not been assigned yet.")
                         .font(.caption).foregroundStyle(FamiljenTheme.muted)
                 }
-                Section("Ansvarig") {
-                    Picker("Ansvarig vuxen", selection: $responsibleSelection) {
-                        Text("Ingen ansvarig").tag("")
+                Section("Responsible person") {
+                    Picker("Responsible adult", selection: $responsibleSelection) {
+                        Text("No one assigned").tag("")
                         ForEach(members.filter { $0.role != .child }) { member in
                             Text(member.displayName).tag(member.id.uuidString)
                         }
@@ -995,12 +995,12 @@ private struct FamilyItemEditor: View {
             .onChange(of: kind) { _, newKind in
                 if newKind == .birthday { recurrenceFrequency = .yearly }
             }
-            .navigationTitle(item == nil ? (kind == .birthday ? "Ny födelsedag" : "Ny aktivitet") : (kind == .birthday ? "Redigera födelsedag" : "Redigera aktivitet"))
+            .navigationTitle(item == nil ? (kind == .birthday ? "New birthday" : "New event") : (kind == .birthday ? "Edit birthday" : "Edit event"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Avbryt") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Spara") { Task { await save() } }
+                    Button("Save") { Task { await save() } }
                         .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSaving)
                 }
             }
@@ -1091,9 +1091,9 @@ private struct FamilyCalendarItemDetailView: View {
     private var displayLocale: Locale { .current }
 
     private var peopleText: String {
-        if item.isForEveryone { return "Hela familjen" }
+        if item.isForEveryone { return "The whole family" }
         let names = members.filter { item.memberIDs.contains($0.id) }.map(\.displayName)
-        return names.isEmpty ? "Inte tilldelad" : names.joined(separator: " · ")
+        return names.isEmpty ? "Unassigned" : names.joined(separator: " · ")
     }
 
     private var locationTitle: String? {
@@ -1119,17 +1119,17 @@ private struct FamilyCalendarItemDetailView: View {
                         }
                     }
 
-                    detailCard("Datum", value: item.startsAt.formatted(.dateTime.locale(displayLocale).weekday(.wide).day().month(.wide).year()).capitalized, symbol: "calendar")
-                    detailCard("Tid", value: timeDescription, symbol: "clock")
-                    detailCard("Gäller", value: peopleText, symbol: "person.2")
+                    detailCard("Date", value: item.startsAt.formatted(.dateTime.locale(displayLocale).weekday(.wide).day().month(.wide).year()).capitalized, symbol: "calendar")
+                    detailCard("Time", value: timeDescription, symbol: "clock")
+                    detailCard("For", value: peopleText, symbol: "person.2")
 
                     if let responsibleID = item.responsibleMemberID,
                        let responsible = members.first(where: { $0.id == responsibleID }) {
-                        detailCard("Ansvarig", value: responsible.displayName, symbol: "person.crop.circle.badge.checkmark")
+                        detailCard("Responsible", value: responsible.displayName, symbol: "person.crop.circle.badge.checkmark")
                     }
 
                     if let locationTitle {
-                        detailCard("Plats", value: locationTitle, symbol: "mappin.and.ellipse")
+                        detailCard("Location", value: locationTitle, symbol: "mappin.and.ellipse")
                     }
 
                     if let latitude = item.latitude, let longitude = item.longitude,
@@ -1140,7 +1140,7 @@ private struct FamilyCalendarItemDetailView: View {
                     if let details = item.details?.trimmingCharacters(in: .whitespacesAndNewlines),
                        !details.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("Anteckningar", systemImage: "note.text")
+                            Label("Notes", systemImage: "note.text")
                                 .familjenScaledFont(size: 13, weight: .semibold)
                                 .foregroundStyle(FamiljenTheme.champagneDeep)
                             Text(details)
@@ -1153,21 +1153,21 @@ private struct FamilyCalendarItemDetailView: View {
                     }
 
                     if let offsets = item.reminderOffsets, !offsets.isEmpty {
-                        detailCard("Påminnelser", value: reminderSummary(offsets), symbol: "bell")
+                        detailCard("Reminders", value: reminderSummary(offsets), symbol: "bell")
                     }
 
                     if item.recurrenceFrequency != .none {
-                        detailCard("Upprepning", value: item.recurrenceFrequency.title, symbol: "repeat")
+                        detailCard("Repeat", value: item.recurrenceFrequency.title, symbol: "repeat")
                     }
                 }
                 .padding(20)
             }
             .background(FamiljenTheme.paper.ignoresSafeArea())
-            .navigationTitle("Aktivitetsdetaljer")
+            .navigationTitle("Event details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Klart") { dismiss() }
+                    Button("Done") { dismiss() }
                         .foregroundStyle(FamiljenTheme.navy)
                 }
             }
@@ -1207,7 +1207,7 @@ private struct FamilyCalendarItemDetailView: View {
         let coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         let region = MKCoordinateRegion(center: coordinate, latitudinalMeters: 850, longitudinalMeters: 850)
         return VStack(alignment: .leading, spacing: 10) {
-            Label("Plats på kartan", systemImage: "map")
+            Label("Location on map", systemImage: "map")
                 .familjenScaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(FamiljenTheme.champagneDeep)
             Map(initialPosition: .region(region)) {
@@ -1222,7 +1222,7 @@ private struct FamilyCalendarItemDetailView: View {
                     MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
                 ])
             } label: {
-                Label("Öppna vägbeskrivning i Apple Kartor", systemImage: "arrow.triangle.turn.up.right.diamond")
+                Label("Get directions in Apple Maps", systemImage: "arrow.triangle.turn.up.right.diamond")
                     .familjenScaledFont(size: 14, weight: .semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)

@@ -112,7 +112,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func renameMember(id: UUID, name: String) {
-        guard let index = members.firstIndex(where: { $0.id == id && $0.role != .owner }) else { return }
+        guard isActiveFamilyMember(id), let index = members.firstIndex(where: { $0.id == id && $0.role != .owner }) else { return }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80 else { return }
         let previous = members[index]
@@ -121,19 +121,19 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func updateMemberSymbol(id: UUID, symbolName: String?) {
-        guard let index = members.firstIndex(where: { $0.id == id }) else { return }
+        guard isActiveFamilyMember(id), let index = members.firstIndex(where: { $0.id == id }) else { return }
         let previous = members[index]
         members[index].symbolName = symbolName
         if !saveToDisk() { members[index] = previous }
     }
 
     func deleteMember(id: UUID) {
-        guard members.contains(where: { $0.id == id && $0.role != .owner }) else { return }
+        guard isActiveFamilyMember(id), members.contains(where: { $0.id == id && $0.role != .owner }) else { return }
         let previousMembers = members
         let previousItems = items
         members.removeAll { $0.id == id }
         // Keep calendar history when a profile is removed; only clear its assignment.
-        for index in items.indices {
+        for index in items.indices where items[index].familyID == family?.id {
             items[index].memberIDs.removeAll { $0 == id }
             if items[index].responsibleMemberID == id {
                 items[index].responsibleMemberID = nil
@@ -177,7 +177,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
-        if let id, let index = items.firstIndex(where: { $0.id == id }) {
+        if let id, let index = items.firstIndex(where: { $0.id == id && $0.familyID == family.id }) {
             let previousSeriesStart = items[index].startsAt
             let previousFrequency = items[index].recurrenceFrequency
             items[index].title = clean
@@ -237,6 +237,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteItem(_ item: FamilyItem) {
+        guard let family, item.familyID == family.id,
+              items.contains(where: { $0.id == item.id && $0.familyID == family.id }) else { return }
         let previousItems = items
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
@@ -284,7 +286,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func skipOccurrence(of item: FamilyItem) {
-        guard let series = items.first(where: { $0.id == item.id }),
+        guard let family, item.familyID == family.id,
+              let series = items.first(where: { $0.id == item.id && $0.familyID == family.id }),
               series.recurrenceFrequency != .none || series.isRecurringYearly else {
             deleteItem(item)
             return
@@ -454,7 +457,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveHealthRecord(_ record: HealthRecord) {
         guard let family, record.familyID == family.id,
-              members.contains(where: { $0.id == record.memberID }) else { return }
+              isActiveFamilyMember(record.memberID) else { return }
         let title = record.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160 else { return }
         let hasLatitude = record.latitude != nil
@@ -489,7 +492,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 longitude: updated.longitude,
                 recurrenceFrequency: FamilyRecurrenceFrequency.none
             )
-            if let itemIndex = items.firstIndex(where: { $0.id == calendarID }) {
+            if let itemIndex = items.firstIndex(where: { $0.id == calendarID && $0.familyID == family.id }) {
                 items[itemIndex] = calendarItem
             } else {
                 items.append(calendarItem)
@@ -498,7 +501,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             items.removeAll { $0.id == calendarID }
             updated.calendarItemID = nil
         }
-        if let index = healthRecords.firstIndex(where: { $0.id == record.id }) {
+        if let index = healthRecords.firstIndex(where: { $0.id == record.id && $0.familyID == family.id }) {
             healthRecords[index] = updated
         } else {
             healthRecords.append(updated)
@@ -529,7 +532,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveHealthPrescription(_ prescription: HealthPrescription) {
         guard let family, prescription.familyID == family.id,
-              members.contains(where: { $0.id == prescription.memberID }) else { return }
+              isActiveFamilyMember(prescription.memberID) else { return }
         let name = prescription.medicationName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 160,
               prescription.remainingRepeats.map({ $0 >= 0 }) ?? true else { return }
@@ -539,7 +542,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.updatedAt = .now
         let previousPrescriptions = healthPrescriptions
         let previousReminders = healthReminders
-        if let index = healthPrescriptions.firstIndex(where: { $0.id == prescription.id }) {
+        if let index = healthPrescriptions.firstIndex(where: { $0.id == prescription.id && $0.familyID == family.id }) {
             healthPrescriptions[index] = updated
         } else {
             healthPrescriptions.append(updated)
@@ -575,12 +578,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveMedicationPickup(_ pickup: MedicationPickup) {
         guard let family, pickup.familyID == family.id,
-              members.contains(where: { $0.id == pickup.memberID }) else { return }
+              isActiveFamilyMember(pickup.memberID) else { return }
         let name = pickup.medicationName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 160 else { return }
         if let prescriptionID = pickup.prescriptionID {
             guard healthPrescriptions.contains(where: {
-                $0.id == prescriptionID && $0.memberID == pickup.memberID
+                $0.id == prescriptionID && $0.familyID == family.id && $0.memberID == pickup.memberID
             }) else { return }
         }
         var updated = pickup
@@ -588,7 +591,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.updatedAt = .now
         let previousPickups = medicationPickups
         let previousReminders = healthReminders
-        if let index = medicationPickups.firstIndex(where: { $0.id == pickup.id }) {
+        if let index = medicationPickups.firstIndex(where: { $0.id == pickup.id && $0.familyID == family.id }) {
             medicationPickups[index] = updated
         } else {
             medicationPickups.append(updated)
@@ -618,7 +621,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveHealthProfileInformation(_ information: HealthProfileInformation) {
         guard let family, information.familyID == family.id,
-              members.contains(where: { $0.id == information.memberID }) else { return }
+              isActiveFamilyMember(information.memberID) else { return }
         let title = information.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160 else { return }
         var updated = information
@@ -626,7 +629,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.details = Self.cleaned(updated.details, limit: 4000)
         updated.updatedAt = .now
         let previous = healthProfileInformation
-        if let index = healthProfileInformation.firstIndex(where: { $0.id == information.id }) {
+        if let index = healthProfileInformation.firstIndex(where: { $0.id == information.id && $0.familyID == family.id }) {
             healthProfileInformation[index] = updated
         } else {
             healthProfileInformation.append(updated)
@@ -642,20 +645,20 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveHealthReminder(_ reminder: HealthReminder) {
         guard let family, reminder.familyID == family.id,
-              members.contains(where: { $0.id == reminder.memberID }) else { return }
+              isActiveFamilyMember(reminder.memberID) else { return }
         let linkedTargetIsValid: Bool
         switch reminder.targetType {
         case .record:
             linkedTargetIsValid = reminder.targetID.map { targetID in
-                healthRecords.contains { $0.id == targetID && $0.memberID == reminder.memberID }
+                healthRecords.contains { $0.id == targetID && $0.familyID == family.id && $0.memberID == reminder.memberID }
             } ?? false
         case .prescriptionRenewal:
             linkedTargetIsValid = reminder.targetID.map { targetID in
-                healthPrescriptions.contains { $0.id == targetID && $0.memberID == reminder.memberID }
+                healthPrescriptions.contains { $0.id == targetID && $0.familyID == family.id && $0.memberID == reminder.memberID }
             } ?? false
         case .medicationPickup:
             linkedTargetIsValid = reminder.targetID.map { targetID in
-                medicationPickups.contains { $0.id == targetID && $0.memberID == reminder.memberID }
+                medicationPickups.contains { $0.id == targetID && $0.familyID == family.id && $0.memberID == reminder.memberID }
             } ?? false
         case .custom:
             linkedTargetIsValid = true
@@ -667,7 +670,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.title = title
         updated.updatedAt = .now
         let previous = healthReminders
-        if let index = healthReminders.firstIndex(where: { $0.id == reminder.id }) {
+        if let index = healthReminders.firstIndex(where: { $0.id == reminder.id && $0.familyID == family.id }) {
             healthReminders[index] = updated
         } else {
             healthReminders.append(updated)
@@ -689,8 +692,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         firesAt: Date?,
         visibility: HealthVisibility
     ) {
+        guard let family else { return }
         if let index = healthReminders.firstIndex(where: {
-            $0.targetType == targetType && $0.targetID == targetID
+            $0.familyID == family.id && $0.targetType == targetType && $0.targetID == targetID
         }) {
             guard let firesAt else {
                 healthReminders.remove(at: index)
@@ -704,7 +708,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             healthReminders[index].updatedAt = .now
         } else if let firesAt {
             healthReminders.append(HealthReminder(
-                familyID: family?.id ?? UUID(), memberID: memberID,
+                familyID: family.id, memberID: memberID,
                 targetType: targetType, targetID: targetID, title: title,
                 firesAt: firesAt, isEnabled: true, visibility: visibility
             ))

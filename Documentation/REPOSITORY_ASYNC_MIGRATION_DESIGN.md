@@ -152,3 +152,15 @@ Use two iPhones signed into different Apple Accounts:
 - No claim of two-device messaging or synchronization is valid until the physical-device acceptance tests pass.
 - Existing local behavior must remain functional throughout migration.
 - No build number change, IPA packaging, TestFlight upload or merge to `main` is part of this design task.
+
+
+## Phase A progress — 2026-12-29
+
+The first domain-only step has been implemented without changing the existing `FamilyRepository` contract or any view-model behavior:
+
+- Added `Sources/Domain/RepositorySyncTypes.swift` with operation-scoped `RepositoryFailure`, `RepositoryMutationReceipt`, `RepositorySyncDisposition` and `RepositorySyncState`.
+- Added `Tests/RepositorySyncTypesTests.swift` covering stable operation IDs/revisions, comparable operation failures and distinct synchronization states.
+- The receipt accepts an explicit operation ID so a future command/outbox implementation can preserve the same identity across retries.
+- The types are currently groundwork only. They are not wired into the local store, UI, an outbox or CloudKit; no synchronization behavior has changed.
+- Both files were fetched back from the active branch after commit for source verification. XCTest has not been executed because this environment has no Xcode toolchain.
+- Commits: `479c6bb0ff1bb47aaffd0e92878f88868caaf65e` and `729d9ad3c7c9385ef757a300c00e3af2e34ad88c`.

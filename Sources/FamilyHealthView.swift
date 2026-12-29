@@ -74,6 +74,8 @@ struct FamilyHealthView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
                 .padding(.bottom, 38)
+                .frame(maxWidth: 900)
+                .frame(maxWidth: .infinity)
             }
             .background(FamiljenTheme.paper.ignoresSafeArea())
             .navigationTitle("Hälsa")

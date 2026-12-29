@@ -1173,4 +1173,34 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(reloadedAgain.favoriteShoppingItemTitles, ["Mjölk"])
     }
 
+
+    func testForeignFamilyCalendarItemCannotDeleteOrSkipActiveFamilyItem() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Familjeaktivitet", details: nil, startsAt: start,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let activeItem = try XCTUnwrap(store.items.first)
+        let foreignItem = FamilyItem(
+            id: activeItem.id, familyID: UUID(), title: "Främmande post",
+            details: nil, startsAt: start, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        store.deleteItem(foreignItem)
+        store.skipOccurrence(of: foreignItem)
+
+        XCTAssertEqual(store.items, [activeItem])
+        XCTAssertTrue(store.skippedOccurrences.isEmpty)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.items, [activeItem])
+        XCTAssertTrue(reloaded.skippedOccurrences.isEmpty)
+    }
+
 }

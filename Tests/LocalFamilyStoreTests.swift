@@ -664,6 +664,36 @@ final class LocalFamilyStoreTests: XCTestCase {
         ))
     }
 
+    func testSnapshotWithSkippedAndOverriddenOccurrenceIsRejected() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.saveCalendarItem(
+            id: nil, title: "Återkommande", details: nil, startsAt: .now,
+            kind: .family, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let series = try XCTUnwrap(store.items.first)
+        store.skipOccurrence(of: series)
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: series.startsAt, item: series
+        )
+        let fileURL = directory.appendingPathComponent("snapshot.json")
+        let originalData = try Data(contentsOf: fileURL)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: originalData) as? [String: Any])
+        let encodedOverride = try JSONEncoder().encode(override)
+        let overrideObject = try XCTUnwrap(JSONSerialization.jsonObject(with: encodedOverride) as? [String: Any])
+        snapshot["occurrenceOverrides"] = [overrideObject]
+        try JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]).write(to: fileURL)
+
+        let reloaded = LocalFamilyStore(fileURL: fileURL)
+
+        XCTAssertNil(reloaded.family)
+        XCTAssertNotNil(reloaded.persistenceError)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+    }
+
+
     func testShoppingItemsCannotBeCreatedWithoutAFamily() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

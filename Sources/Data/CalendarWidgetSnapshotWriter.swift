@@ -60,7 +60,7 @@ enum CalendarWidgetSnapshotWriter {
         overrides: [FamilyOccurrenceOverride]
     ) -> (skipping: [FamilyOccurrenceException], overrides: [FamilyOccurrenceOverride]) {
         guard let familyID else { return ([], []) }
-        let activeSeriesIDs = Set(items.filter { $0.familyID == familyID }.map(\\.id))
+        let activeSeriesIDs = Set(items.filter { $0.familyID == familyID }.map(\.id))
         return (
             skipping.filter { activeSeriesIDs.contains($0.seriesID) },
             overrides.filter {

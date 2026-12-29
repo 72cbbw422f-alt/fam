@@ -144,6 +144,55 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(decoded, snapshot)
     }
 
+    func testWidgetOccurrenceDataIsScopedToActiveFamily() {
+        let activeFamilyID = UUID(), otherFamilyID = UUID()
+        let activeSeries = item(
+            familyID: activeFamilyID, title: "Aktiv serie",
+            date: Date().addingTimeInterval(86_400), memberIDs: []
+        )
+        let otherSeries = item(
+            familyID: otherFamilyID, title: "Annan serie",
+            date: Date().addingTimeInterval(172_800), memberIDs: []
+        )
+        let activeException = FamilyOccurrenceException(
+            seriesID: activeSeries.id, occurrenceDate: activeSeries.startsAt
+        )
+        let otherException = FamilyOccurrenceException(
+            seriesID: otherSeries.id, occurrenceDate: otherSeries.startsAt
+        )
+        let activeOverrideItem = item(
+            familyID: activeFamilyID, title: "Flyttad aktiv",
+            date: Date().addingTimeInterval(259_200), memberIDs: []
+        )
+        let otherOverrideItem = item(
+            familyID: otherFamilyID, title: "Flyttad annan",
+            date: Date().addingTimeInterval(345_600), memberIDs: []
+        )
+        let activeOverride = FamilyOccurrenceOverride(
+            seriesID: activeSeries.id, occurrenceDate: activeSeries.startsAt, item: activeOverrideItem
+        )
+        let foreignOverride = FamilyOccurrenceOverride(
+            seriesID: otherSeries.id, occurrenceDate: otherSeries.startsAt, item: otherOverrideItem
+        )
+
+        let scoped = CalendarWidgetSnapshotWriter.occurrenceDataForActiveFamily(
+            familyID: activeFamilyID,
+            items: [activeSeries, otherSeries],
+            skipping: [activeException, otherException],
+            overrides: [activeOverride, foreignOverride]
+        )
+
+        XCTAssertEqual(scoped.skipping, [activeException])
+        XCTAssertEqual(scoped.overrides, [activeOverride])
+
+        let cleared = CalendarWidgetSnapshotWriter.occurrenceDataForActiveFamily(
+            familyID: nil, items: [activeSeries, otherSeries],
+            skipping: [activeException, otherException], overrides: [activeOverride, foreignOverride]
+        )
+        XCTAssertTrue(cleared.skipping.isEmpty)
+        XCTAssertTrue(cleared.overrides.isEmpty)
+    }
+
     func testWidgetPublisherOnlyProjectsActiveFamilyAndClearsWhenNoFamily() {
         let activeFamilyID = UUID(), otherFamilyID = UUID()
         let activeItem = item(

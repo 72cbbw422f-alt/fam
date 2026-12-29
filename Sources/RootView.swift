@@ -167,7 +167,7 @@ private struct FamilyTabShell: View {
                             .font(.system(size: 23, weight: selectedTab == tab ? .semibold : .regular))
                             .frame(height: 27)
                         Text(tab.title)
-                            .familjenScaledFont(size: 11, weight: selectedTab == tab ? .semibold : .medium))
+                            .familjenScaledFont(size: 11, weight: selectedTab == tab ? .semibold : .medium)
                             .lineLimit(1)
                             .minimumScaleFactor(0.76)
                             .allowsTightening(true)

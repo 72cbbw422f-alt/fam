@@ -1443,4 +1443,70 @@ final class LocalFamilyStoreTests: XCTestCase {
         })
     }
 
+
+    func testDeletingMemberRemovesOwnedHealthDataAndPreservesSharedCalendarHistory() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let family = try XCTUnwrap(store.family)
+        let child = try XCTUnwrap(store.members.first { $0.role == .child })
+        let owner = try XCTUnwrap(store.members.first { $0.role == .owner })
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let record = HealthRecord(
+            familyID: family.id, memberID: child.id, type: .appointment,
+            title: "Barnmottagning", startsAt: date
+        )
+        store.saveHealthRecord(record)
+        let prescription = HealthPrescription(
+            familyID: family.id, memberID: child.id, medicationName: "Medicin",
+            renewalDueAt: date, renewalStatus: .due
+        )
+        store.saveHealthPrescription(prescription)
+        let pickup = MedicationPickup(
+            familyID: family.id, memberID: child.id, prescriptionID: prescription.id,
+            medicationName: "Medicin", dueAt: date
+        )
+        store.saveMedicationPickup(pickup)
+        let profile = HealthProfileInformation(
+            familyID: family.id, memberID: child.id, type: .allergy, title: "Pollen"
+        )
+        store.saveHealthProfileInformation(profile)
+        store.saveHealthReminder(HealthReminder(
+            familyID: family.id, memberID: child.id, targetType: .custom,
+            title: "Egen påminnelse", firesAt: date
+        ))
+        let sharedItemID = UUID()
+        store.saveCalendarItem(
+            id: sharedItemID, title: "Familjeaktivitet", details: nil, startsAt: date,
+            kind: .event, memberIDs: [child.id, owner.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let healthCalendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertFalse(store.members.contains { $0.id == child.id })
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertTrue(store.healthPrescriptions.isEmpty)
+        XCTAssertTrue(store.medicationPickups.isEmpty)
+        XCTAssertTrue(store.healthProfileInformation.isEmpty)
+        XCTAssertFalse(store.healthReminders.contains { $0.memberID == child.id })
+        XCTAssertFalse(store.items.contains { $0.id == healthCalendarID })
+        let sharedItem = try XCTUnwrap(store.items.first { $0.id == sharedItemID })
+        XCTAssertEqual(sharedItem.memberIDs, [owner.id])
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertNil(reloaded.persistenceError)
+        XCTAssertFalse(reloaded.members.contains { $0.id == child.id })
+        XCTAssertTrue(reloaded.healthRecords.isEmpty)
+        XCTAssertTrue(reloaded.healthPrescriptions.isEmpty)
+        XCTAssertTrue(reloaded.medicationPickups.isEmpty)
+        XCTAssertTrue(reloaded.healthProfileInformation.isEmpty)
+        XCTAssertFalse(reloaded.healthReminders.contains { $0.memberID == child.id })
+        XCTAssertTrue(reloaded.items.contains { $0.id == sharedItemID })
+        XCTAssertFalse(reloaded.items.contains { $0.id == healthCalendarID })
+    }
+
 }

@@ -32,6 +32,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     private let fileURL: URL
     private var persistenceBlockedByCorruption = false
 
+    private func isActiveFamilyMember(_ memberID: UUID?) -> Bool {
+        guard let family, let memberID else { return false }
+        return members.contains { $0.id == memberID && $0.familyID == family.id }
+    }
+
     private convenience init() {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         self.init(fileURL: directory.appendingPathComponent("familjen-local-data.json"))
@@ -162,7 +167,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
         var seenMemberIDs = Set<UUID>()
         let validMemberIDs = memberIDs.filter { memberID in
-            members.contains(where: { $0.id == memberID }) && seenMemberIDs.insert(memberID).inserted
+            isActiveFamilyMember(memberID) && seenMemberIDs.insert(memberID).inserted
         }
         let validResponsibleID = members.first(where: {
             $0.id == responsibleMemberID && $0.role != .child
@@ -254,7 +259,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
-        guard items.contains(where: { $0.id == seriesID }) else { return }
+        guard let family, items.contains(where: { $0.id == seriesID && $0.familyID == family.id }),\n              item.familyID == family.id else { return }
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
         let calendar = Calendar.current
@@ -388,7 +393,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanRecipient.isEmpty, cleanRecipient.count <= 100,
               !cleanTitle.isEmpty, cleanTitle.count <= 160 else { return }
-        let validResponsibleID = members.first(where: { $0.id == responsibleMemberID })?.id
+        let validResponsibleID = members.first(where: { $0.id == responsibleMemberID && $0.familyID == family?.id })?.id
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         christmasGifts.append(ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
             note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID))
@@ -406,7 +411,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.title = title
         let cleanNote = gift.note?.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.note = cleanNote?.isEmpty == true ? nil : cleanNote
-        updated.responsibleMemberID = members.first(where: { $0.id == gift.responsibleMemberID })?.id
+        updated.responsibleMemberID = members.first(where: { $0.id == gift.responsibleMemberID && $0.familyID == family?.id })?.id
         christmasGifts[index] = updated
         if !saveToDisk() { christmasGifts[index] = previous }
     }
@@ -418,7 +423,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) {
-        guard let senderID = members.first(where: { $0.role == .owner })?.id else { return }
+        guard let family, let senderID = members.first(where: { $0.familyID == family.id && $0.role == .owner })?.id else { return }
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 4000 else { return }
         messages.append(FamilyMessage(id: UUID(), conversationID: conversationID,

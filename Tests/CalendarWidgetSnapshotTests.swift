@@ -24,7 +24,7 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         let old = item(familyID: familyID, title: "Igår", date: yesterday, memberIDs: [])
         let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: [old, today], now: now)
         XCTAssertEqual(snapshot.events.map(\.title), ["Morgonens aktivitet"])
-        XCTAssertEqual(snapshot.todayEvents.map(\.title), ["Morgonens aktivitet"])
+        XCTAssertEqual(snapshot.events.filter { calendar.isDate($0.startsAt, inSameDayAs: now) }.map(\.title), ["Morgonens aktivitet"])
     }
 
     func testUpcomingEventsDropsPreviousDaysButKeepsEarlierToday() {

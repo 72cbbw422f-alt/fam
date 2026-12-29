@@ -1203,4 +1203,30 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.skippedOccurrences.isEmpty)
     }
 
+
+    func testSnapshotWithForeignFamilyMemberIsRejectedWithoutOverwritingOriginal() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        let originalData = try Data(contentsOf: snapshotURL)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: originalData) as? [String: Any])
+        var members = try XCTUnwrap(object["members"] as? [[String: Any]])
+        var child = try XCTUnwrap(members.first(where: { ($0["display_name"] as? String) == "Cleo" }))
+        child["family_id"] = UUID().uuidString
+        members = members.map { ($0["display_name"] as? String) == "Cleo" ? child : $0 }
+        object["members"] = members
+        let invalidData = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        try invalidData.write(to: snapshotURL, options: .atomic)
+
+        let reloaded = LocalFamilyStore(fileURL: snapshotURL)
+
+        XCTAssertNil(reloaded.family)
+        XCTAssertNotNil(reloaded.persistenceError)
+        reloaded.createFamily(name: "Ny familj", ownerName: "Niklas")
+        XCTAssertNil(reloaded.family)
+        XCTAssertEqual(try Data(contentsOf: snapshotURL), invalidData)
+    }
+
 }

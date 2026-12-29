@@ -8,7 +8,15 @@ private enum HealthArea: String, CaseIterable, Identifiable {
     case information = "Hälsoinformation"
 
     var id: String { rawValue }
-    var title: String { String(localized: rawValue) }
+    var title: String {
+        switch self {
+        case .overview: return String(localized: "Översikt")
+        case .appointments: return String(localized: "Vårdbesök")
+        case .medication: return String(localized: "Recept & läkemedel")
+        case .followUps: return String(localized: "Uppföljningar")
+        case .information: return String(localized: "Hälsoinformation")
+        }
+    }
 }
 
 private enum HealthEditorRoute: Identifiable {

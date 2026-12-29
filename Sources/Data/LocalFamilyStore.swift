@@ -935,7 +935,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               }),
               profile.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
               reminders.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
-              ideas.allSatisfy({ memberIDs.contains($0.memberID) && itemIDs.contains($0.birthdayItemID) }),
+              ideas.allSatisfy({ idea in
+                   memberIDs.contains(idea.memberID) &&
+                   items.contains { $0.id == idea.birthdayItemID && $0.familyID == family.id && $0.kind == .birthday }
+               }),
               gifts.allSatisfy({ $0.responsibleMemberID.map { memberIDs.contains($0) } ?? true }),
               snapshot.shoppingItems.allSatisfy({ $0.listID == family.id }),
               messages.allSatisfy({ memberIDs.contains($0.senderID) }) else { return false }

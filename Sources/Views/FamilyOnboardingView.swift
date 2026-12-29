@@ -102,6 +102,8 @@ struct FamilyOnboardingView: View {
                     }
                     .padding(.horizontal, 26)
                     .padding(.top, max(geometry.safeAreaInsets.top + 18, 28))
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
                     .padding(.bottom, 28)
                     .frame(minHeight: geometry.size.height, alignment: .top)
                 }

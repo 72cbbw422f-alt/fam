@@ -110,10 +110,10 @@ struct FamilyHealthView: View {
             CategoryIcon(kind: .healthVisit, size: 54)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Familjens hälsa")
-                    .font(.system(size: 23, weight: .semibold, design: .serif))
+                    .familjenScaledFont(size: 23, weight: .semibold, design: .serif))
                     .foregroundStyle(FamiljenTheme.ink)
                 Text("Vårdbesök, recept och uppföljningar samlade på ett ställe.")
-                    .font(.system(size: 14))
+                    .familjenScaledFont(size: 14))
                     .foregroundStyle(FamiljenTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -290,7 +290,7 @@ struct FamilyHealthView: View {
 
     private var privacyNote: some View {
         Label("Privata poster visas inte i den gemensamma översikten. Synlighetsval sparas med varje post. Individuell inloggning och behörighetskontroll mellan personer är ännu inte aktiv i local-first-versionen.", systemImage: "lock.shield")
-            .font(.system(size: 12))
+            .familjenScaledFont(size: 12))
             .foregroundStyle(FamiljenTheme.muted)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 2)
@@ -341,8 +341,8 @@ struct FamilyHealthView: View {
     private func metricCard(_ value: String, label: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Image(systemName: symbol).foregroundStyle(FamiljenTheme.champagneDeep)
-            Text(value).font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(FamiljenTheme.ink)
-            Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
+            Text(value).familjenScaledFont(size: 24, weight: .semibold, design: .serif)).foregroundStyle(FamiljenTheme.ink)
+            Text(label).familjenScaledFont(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
@@ -352,15 +352,15 @@ struct FamilyHealthView: View {
 
     private func sectionHeader(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 20, weight: .semibold, design: .serif)).foregroundStyle(FamiljenTheme.ink)
-            Text(subtitle).font(.system(size: 13)).foregroundStyle(FamiljenTheme.muted)
+            Text(title).familjenScaledFont(size: 20, weight: .semibold, design: .serif)).foregroundStyle(FamiljenTheme.ink)
+            Text(subtitle).familjenScaledFont(size: 13)).foregroundStyle(FamiljenTheme.muted)
         }
     }
 
     private func actionButton(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.system(size: 14, weight: .semibold))
+                .familjenScaledFont(size: 14, weight: .semibold))
                 .foregroundStyle(FamiljenTheme.navy)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -372,8 +372,8 @@ struct FamilyHealthView: View {
 
     private func emptyCard(_ title: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
-            Text(detail).font(.system(size: 13)).foregroundStyle(FamiljenTheme.muted)
+            Text(title).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
+            Text(detail).familjenScaledFont(size: 13)).foregroundStyle(FamiljenTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(15)
@@ -384,13 +384,13 @@ struct FamilyHealthView: View {
         HStack(alignment: .top, spacing: 11) {
             CategoryIcon(kind: item.type == .appointment ? .healthVisit : .event, size: 38)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
+                Text(item.title).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
                 Text("\(item.type.title) · \(memberName(item.memberID))")
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
+                    .familjenScaledFont(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
                 Text(item.startsAt.formatted(.dateTime.day().month(.wide).year().hour().minute().locale(Locale(identifier: "sv_SE"))))
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(FamiljenTheme.navy)
+                    .familjenScaledFont(size: 13, weight: .semibold)).foregroundStyle(FamiljenTheme.navy)
                 if let location = item.location, !location.isEmpty {
-                    Text(location).font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                    Text(location).familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
                 }
             }
             Spacer(minLength: 0)
@@ -404,18 +404,18 @@ struct FamilyHealthView: View {
         HStack(alignment: .top, spacing: 11) {
             Image(systemName: "pills.fill").font(.system(size: 20)).foregroundStyle(FamiljenTheme.champagneDeep).frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.medicationName).font(.system(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
-                Text(memberName(item.memberID)).font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                Text(item.medicationName).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
+                Text(memberName(item.memberID)).familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
                 if let date = item.renewalDueAt {
                     Text("Förnya: \(date.formatted(.dateTime.day().month(.abbreviated).year()))")
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.navy)
+                        .familjenScaledFont(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.navy)
                 }
                 Text("Uttag kvar: \(item.remainingRepeats.map { String($0) } ?? "Ej angivet")")
-                    .font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                    .familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer(minLength: 0)
             Text(item.renewalStatus == .due ? "Förnya" : item.renewalStatus == .requested ? "Begärt" : "Recept")
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(FamiljenTheme.navy)
+                .familjenScaledFont(size: 11, weight: .semibold)).foregroundStyle(FamiljenTheme.navy)
         }
         .padding(.vertical, 12)
         .contentShape(Rectangle())
@@ -425,13 +425,13 @@ struct FamilyHealthView: View {
         HStack(spacing: 11) {
             Image(systemName: "bag").font(.system(size: 20)).foregroundStyle(FamiljenTheme.champagneDeep).frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.medicationName).font(.system(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
+                Text(item.medicationName).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
                 Text("\(memberName(item.memberID)) · Hämta senast \(item.dueAt.formatted(.dateTime.day().month(.abbreviated)))")
-                    .font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                    .familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer()
             Text(item.status == .collected ? "Hämtat" : "Att hämta")
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(FamiljenTheme.navy)
+                .familjenScaledFont(size: 11, weight: .semibold)).foregroundStyle(FamiljenTheme.navy)
         }
         .padding(.vertical, 12)
         .contentShape(Rectangle())
@@ -442,11 +442,11 @@ struct FamilyHealthView: View {
             Image(systemName: item.type == .allergy ? "allergens" : "heart.text.square")
                 .font(.system(size: 20)).foregroundStyle(FamiljenTheme.champagneDeep).frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
+                Text(item.title).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
                 Text("\(item.type.title) · \(memberName(item.memberID))")
-                    .font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                    .familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
                 if let details = item.details, !details.isEmpty {
-                    Text(details).font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted).lineLimit(2)
+                    Text(details).familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted).lineLimit(2)
                 }
             }
             Spacer(minLength: 0)
@@ -460,9 +460,9 @@ struct FamilyHealthView: View {
         HStack(spacing: 11) {
             Image(systemName: "bell").foregroundStyle(FamiljenTheme.champagneDeep).frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
+                Text(item.title).familjenScaledFont(size: 14, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
                 Text("\(memberName(item.memberID)) · \(item.firesAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()))")
-                    .font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                    .familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer()
         }
@@ -471,7 +471,7 @@ struct FamilyHealthView: View {
 
     private func visibilityLabel(_ visibility: HealthVisibility) -> some View {
         Text(visibility.title)
-            .font(.system(size: 10, weight: .medium))
+            .familjenScaledFont(size: 10, weight: .medium))
             .foregroundStyle(FamiljenTheme.muted)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)

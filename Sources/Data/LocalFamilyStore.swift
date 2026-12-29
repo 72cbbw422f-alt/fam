@@ -59,7 +59,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     func createFamily(name: String, ownerName: String) {
         let cleanFamilyName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanOwnerName = ownerName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard family == nil,
+        guard family == nil, !persistenceBlockedByCorruption,
               !cleanFamilyName.isEmpty, cleanFamilyName.count <= 80,
               !cleanOwnerName.isEmpty, cleanOwnerName.count <= 80 else { return }
         let family = Family(id: UUID(), name: cleanFamilyName)

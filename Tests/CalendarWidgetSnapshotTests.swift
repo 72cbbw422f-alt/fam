@@ -89,6 +89,31 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.events.last?.title, "Event 30")
     }
 
+    func testBusyTodayDoesNotCrowdOutTomorrowFromWidgetSnapshot() {
+        var calendar = Calendar.current
+        calendar.timeZone = .current
+        let now = calendar.date(from: Calendar.current.dateComponents([.year, .month, .day], from: .now))!
+            .addingTimeInterval(8 * 3600)
+        let familyID = UUID()
+        let todayItems = (0..<35).map { index in
+            item(familyID: familyID, title: "Idag \(index)",
+                date: now.addingTimeInterval(Double(index + 1) * 60), memberIDs: [])
+        }
+        let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        let tomorrowItems = (0..<3).map { index in
+            item(familyID: familyID, title: "Imorgon \(index)",
+                date: tomorrowStart.addingTimeInterval(Double(9 + index) * 3600), memberIDs: [])
+        }
+
+        let snapshot = CalendarWidgetSnapshot.make(
+            familyName: nil, members: [], items: todayItems + tomorrowItems, now: now
+        )
+
+        XCTAssertEqual(snapshot.events.count, CalendarWidgetSnapshot.maximumEvents)
+        XCTAssertEqual(snapshot.todayEvents.count, 27)
+        XCTAssertEqual(snapshot.tomorrowEvents.map(\.title), ["Imorgon 0", "Imorgon 1", "Imorgon 2"])
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let now = Date()
         let snapshot = CalendarWidgetSnapshot.make(familyName: "Testfamiljen", members: [],

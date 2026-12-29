@@ -63,6 +63,8 @@ struct FamilyMembersView: View {
             if let infoMessage { Section { Text(infoMessage).font(.footnote).foregroundStyle(.green) } }
             if let errorMessage { Section { Text(errorMessage).font(.footnote).foregroundStyle(.red) } }
         }
+        .frame(maxWidth: 900)
+        .frame(maxWidth: .infinity)
         .scrollContentBackground(.hidden).background(FamiljenTheme.paper)
         .navigationTitle("Familjen").navigationBarTitleDisplayMode(.inline)
         .task { loadMembers() }

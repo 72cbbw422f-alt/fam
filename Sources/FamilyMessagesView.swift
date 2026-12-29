@@ -40,6 +40,8 @@ struct FamilyMessagesView: View {
                 }
             }
             .padding(18)
+            .frame(maxWidth: 900)
+            .frame(maxWidth: .infinity)
         }
         .background(FamiljenTheme.paper.ignoresSafeArea())
         .navigationTitle("Meddelanden")

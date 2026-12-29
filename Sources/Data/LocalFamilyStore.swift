@@ -82,7 +82,25 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         healthProfileInformation = []
         healthReminders = []
         messages = []
-        saveToDisk()
+        if !saveToDisk() {
+            // Do not expose a newly created family as persisted when the first write failed.
+            self.family = nil
+            members = []
+            items = []
+            skippedOccurrences = []
+            occurrenceOverrides = []
+            shoppingItems = []
+            favoriteShoppingItemTitles = []
+            giftIdeas = []
+            christmasGifts = []
+            notifications = []
+            healthRecords = []
+            healthPrescriptions = []
+            medicationPickups = []
+            healthProfileInformation = []
+            healthReminders = []
+            messages = []
+        }
     }
 
     func renameFamily(name: String) {

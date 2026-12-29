@@ -1344,4 +1344,38 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: snapshotURL), invalidData)
     }
 
+
+    func testDeletingHealthRecordAlsoDeletesLinkedReminderAndCalendarItem() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let family = try XCTUnwrap(store.family)
+        let owner = try XCTUnwrap(store.members.first)
+        let record = HealthRecord(
+            familyID: family.id, memberID: owner.id, type: .appointment,
+            title: "Läkarbesök", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        store.saveHealthRecord(record)
+        store.saveHealthReminder(HealthReminder(
+            familyID: family.id, memberID: owner.id, targetType: .record,
+            targetID: record.id, title: "Följ upp besöket",
+            firesAt: Date(timeIntervalSince1970: 1_800_003_600)
+        ))
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        XCTAssertEqual(store.healthReminders.count, 1)
+        XCTAssertTrue(store.items.contains { $0.id == calendarID })
+
+        store.deleteHealthRecord(record.id)
+
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertFalse(store.items.contains { $0.id == calendarID })
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.healthRecords.isEmpty)
+        XCTAssertTrue(reloaded.healthReminders.isEmpty)
+        XCTAssertFalse(reloaded.items.contains { $0.id == calendarID })
+    }
+
 }

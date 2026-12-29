@@ -35,7 +35,7 @@ struct ShoppingListView: View {
                                 .foregroundStyle(FamiljenTheme.navy)
                         }
                         .disabled(model.newItemTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isSaving)
-                        .accessibilityLabel("Lägg till vara")
+                        .accessibilityLabel("Add item")
                     }
                     if !model.suggestions.isEmpty {
                         VStack(spacing: 0) {
@@ -75,7 +75,7 @@ struct ShoppingListView: View {
                                             .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel(model.favoriteSuggestions.contains { $0.id == suggestion.id } ? "Ta bort \(suggestion.title) från favoriter" : "Spara \(suggestion.title) som favorit")
+                                    .accessibilityLabel(model.favoriteSuggestions.contains { $0.id == suggestion.id } ? "Remove \(suggestion.title) from favorites" : "Save \(suggestion.title) as a favorite")
                                 }
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
@@ -86,7 +86,7 @@ struct ShoppingListView: View {
                         }
                         .background(.white, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(FamiljenTheme.sand, lineWidth: 1))
-                        .accessibilityLabel("Varuförslag")
+                        .accessibilityLabel("Item suggestions")
                     }
 
                     Menu {
@@ -103,7 +103,7 @@ struct ShoppingListView: View {
                             .padding(.vertical, 8)
                             .background(FamiljenTheme.sand.opacity(0.45), in: Capsule())
                     }
-                    .accessibilityLabel("Välj kategori för ny vara")
+                    .accessibilityLabel("Choose a category for the new item")
                 }
                 .padding(.vertical, 4)
             }
@@ -138,7 +138,7 @@ struct ShoppingListView: View {
                                     .frame(width: 34, height: 40)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Ta bort \(suggestion.title) från favoriter")
+                            .accessibilityLabel("Remove \(suggestion.title) from favorites")
                         }
                     }
                 } header: {
@@ -150,7 +150,7 @@ struct ShoppingListView: View {
                 ContentUnavailableView(
                     "Listan är tom",
                     systemImage: "basket",
-                    description: Text("Lägg till det ni behöver handla. Listan sparas på den här iPhone-enheten tills iCloud-delning är aktiverad.")
+                    description: Text("Add the things you need to buy. The list is stored on this iPhone until iCloud sharing is enabled.")
                 )
                 .listRowBackground(Color.clear)
             }
@@ -205,7 +205,7 @@ struct ShoppingListView: View {
                                 .padding(.horizontal, 6)
                                 .contentShape(Rectangle())
                         }
-                        .accessibilityLabel("Alternativ för handlade varor")
+                        .accessibilityLabel("Purchased item options")
                     }
                     .familjenScaledFont(size: 14, weight: .semibold)
                 }
@@ -239,7 +239,7 @@ struct ShoppingListView: View {
                     Image(systemName: "ellipsis.circle")
                         .foregroundStyle(FamiljenTheme.navy)
                 }
-                .accessibilityLabel("Inköpslistans alternativ")
+                .accessibilityLabel("Shopping list options")
             }
         }
         .confirmationDialog(
@@ -286,7 +286,7 @@ struct ShoppingListView: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(FamiljenTheme.muted)
                     }
-                    .accessibilityLabel("Stäng bekräftelse")
+                    .accessibilityLabel("Close confirmation")
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)

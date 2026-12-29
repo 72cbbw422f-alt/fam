@@ -332,7 +332,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
         guard let family, items.contains(where: { $0.id == seriesID && $0.familyID == family.id }),
-              item.familyID == family.id else { return }
+              item.familyID == family.id,
+              Set(item.memberIDs).count == item.memberIDs.count,
+              item.memberIDs.allSatisfy({ isActiveFamilyMember($0) }),
+              item.responsibleMemberID.map({ responsibleID in
+                  members.contains {
+                      $0.id == responsibleID && $0.familyID == family.id && $0.role != .child
+                  }
+              }) ?? true else { return }
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
         let calendar = Calendar.current

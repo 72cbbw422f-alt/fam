@@ -128,20 +128,66 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func deleteMember(id: UUID) {
-        guard isActiveFamilyMember(id), members.contains(where: { $0.id == id && $0.role != .owner }) else { return }
+        guard let family, isActiveFamilyMember(id),
+              members.contains(where: { $0.id == id && $0.role != .owner }) else { return }
         let previousMembers = members
         let previousItems = items
+        let previousGiftIdeas = giftIdeas
+        let previousChristmasGifts = christmasGifts
+        let previousHealthRecords = healthRecords
+        let previousPrescriptions = healthPrescriptions
+        let previousPickups = medicationPickups
+        let previousHealthProfile = healthProfileInformation
+        let previousHealthReminders = healthReminders
+        let previousMessages = messages
+
         members.removeAll { $0.id == id }
-        // Keep calendar history when a profile is removed; only clear its assignment.
-        for index in items.indices where items[index].familyID == family?.id {
+        // Preserve shared calendar history while removing the deleted member's assignment.
+        for index in items.indices where items[index].familyID == family.id {
             items[index].memberIDs.removeAll { $0 == id }
             if items[index].responsibleMemberID == id {
                 items[index].responsibleMemberID = nil
             }
         }
+        // Health data is member-owned; remove it together with reminders that target it.
+        let removedRecordIDs = Set(healthRecords.filter { $0.familyID == family.id && $0.memberID == id }.map(\\.id))
+        let removedPrescriptionIDs = Set(healthPrescriptions.filter { $0.familyID == family.id && $0.memberID == id }.map(\\.id))
+        let removedPickupIDs = Set(medicationPickups.filter { $0.familyID == family.id && $0.memberID == id }.map(\\.id))
+        let removedCalendarIDs = Set(healthRecords.filter {
+            $0.familyID == family.id && $0.memberID == id
+        }.compactMap(\\.calendarItemID))
+        healthRecords.removeAll { $0.familyID == family.id && $0.memberID == id }
+        healthPrescriptions.removeAll { $0.familyID == family.id && $0.memberID == id }
+        medicationPickups.removeAll { $0.familyID == family.id && $0.memberID == id }
+        healthProfileInformation.removeAll { $0.familyID == family.id && $0.memberID == id }
+        healthReminders.removeAll { reminder in
+            guard reminder.familyID == family.id else { return false }
+            if reminder.memberID == id { return true }
+            switch reminder.targetType {
+            case .record: return reminder.targetID.map { removedRecordIDs.contains($0) } ?? false
+            case .prescriptionRenewal: return reminder.targetID.map { removedPrescriptionIDs.contains($0) } ?? false
+            case .medicationPickup: return reminder.targetID.map { removedPickupIDs.contains($0) } ?? false
+            case .custom: return false
+            }
+        }
+        items.removeAll { $0.familyID == family.id && removedCalendarIDs.contains($0.id) }
+        giftIdeas.removeAll { $0.memberID == id }
+        for index in christmasGifts.indices where christmasGifts[index].responsibleMemberID == id {
+            christmasGifts[index].responsibleMemberID = nil
+        }
+        messages.removeAll { $0.senderID == id }
+
         if !saveToDisk() {
             members = previousMembers
             items = previousItems
+            giftIdeas = previousGiftIdeas
+            christmasGifts = previousChristmasGifts
+            healthRecords = previousHealthRecords
+            healthPrescriptions = previousPrescriptions
+            medicationPickups = previousPickups
+            healthProfileInformation = previousHealthProfile
+            healthReminders = previousHealthReminders
+            messages = previousMessages
         }
     }
 

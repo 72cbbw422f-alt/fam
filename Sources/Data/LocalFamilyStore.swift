@@ -767,8 +767,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
         let members = snapshot.members
         let items = snapshot.items
-        let memberIDs = Set(members.filter { $0.familyID == family.id }.map(\\.id))
-        let itemIDs = Set(items.filter { $0.familyID == family.id }.map(\\.id))
+        let memberIDs = Set(members.filter { $0.familyID == family.id }.map(\.id))
+        let itemIDs = Set(items.filter { $0.familyID == family.id }.map(\.id))
         guard members.allSatisfy({ $0.familyID == family.id }),
               items.allSatisfy({ $0.familyID == family.id }),
               memberIDs.count == members.count,
@@ -790,13 +790,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let gifts = snapshot.christmasGifts ?? []
         let messages = snapshot.messages ?? []
 
-        let recordIDs = Set(records.map(\\.id))
-        let prescriptionIDs = Set(prescriptions.map(\\.id))
-        let pickupIDs = Set(pickups.map(\\.id))
-        let profileIDs = Set(profile.map(\\.id))
-        let reminderIDs = Set(reminders.map(\\.id))
-        let ideaIDs = Set(ideas.map(\\.id))
-        let giftIDs = Set(gifts.map(\\.id))
+        let recordIDs = Set(records.map(\.id))
+        let prescriptionIDs = Set(prescriptions.map(\.id))
+        let pickupIDs = Set(pickups.map(\.id))
+        let profileIDs = Set(profile.map(\.id))
+        let reminderIDs = Set(reminders.map(\.id))
+        let ideaIDs = Set(ideas.map(\.id))
+        let giftIDs = Set(gifts.map(\.id))
         guard recordIDs.count == records.count,
               prescriptionIDs.count == prescriptions.count,
               pickupIDs.count == pickups.count,
@@ -824,9 +824,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               snapshot.shoppingItems.allSatisfy({ $0.listID == family.id }),
               messages.allSatisfy({ memberIDs.contains($0.senderID) }) else { return false }
 
-        let healthRecordIDs = Set(records.map(\\.id))
-        let prescriptionIDs = Set(prescriptions.map(\\.id))
-        let pickupIDs = Set(pickups.map(\\.id))
+        let healthRecordIDs = recordIDs
         guard records.allSatisfy({ record in
             record.calendarItemID.map { calendarID in
                 items.contains {

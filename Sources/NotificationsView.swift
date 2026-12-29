@@ -90,6 +90,8 @@ struct NotificationsView: View {
                 Section { Text(error).font(.footnote).foregroundStyle(.red) }
             }
         }
+        .frame(maxWidth: 900)
+        .frame(maxWidth: .infinity)
         .scrollContentBackground(.hidden)
         .background(FamiljenTheme.paper)
         .navigationTitle("Notiser")

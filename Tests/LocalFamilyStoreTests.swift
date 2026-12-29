@@ -668,7 +668,6 @@ final class LocalFamilyStoreTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         store.createFamily(name: "Familjen", ownerName: "Niklas")
         store.addChild(name: "Cleo")
-        let seriesID = UUID()
         let childID = try XCTUnwrap(store.members.first(where: { $0.role == .child })?.id)
         store.saveCalendarItem(
             id: nil, title: "Återkommande händelse", details: nil, startsAt: .now,
@@ -685,7 +684,6 @@ final class LocalFamilyStoreTests: XCTestCase {
 
         XCTAssertTrue(store.occurrenceOverrides.isEmpty)
         XCTAssertNotNil(LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json")).family)
-        _ = seriesID
     }
 
     func testSnapshotWithSkippedAndOverriddenOccurrenceIsRejected() throws {

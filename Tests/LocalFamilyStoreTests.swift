@@ -1509,4 +1509,33 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertFalse(reloaded.items.contains { $0.id == healthCalendarID })
     }
 
+    func testDeletingBirthdayItemAlsoDeletesGiftIdeasAndPersistsValidSnapshot() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let family = try XCTUnwrap(store.family)
+        let owner = try XCTUnwrap(store.members.first)
+        let birthdayID = UUID()
+        store.saveCalendarItem(
+            id: birthdayID, title: "Cleo fyller år", details: nil,
+            startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            kind: .birthday, memberIDs: [owner.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let birthday = try XCTUnwrap(store.items.first { $0.id == birthdayID })
+        store.addGiftIdea(
+            memberID: owner.id, birthdayItemID: birthdayID,
+            title: "Bok", note: nil
+        )
+        XCTAssertFalse(store.giftIdeas.isEmpty)
+
+        store.deleteItem(birthday)
+
+        XCTAssertFalse(store.items.contains { $0.id == birthdayID })
+        XCTAssertFalse(store.giftIdeas.contains { $0.birthdayItemID == birthdayID })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertNil(reloaded.persistenceError)
+        XCTAssertFalse(reloaded.giftIdeas.contains { $0.birthdayItemID == birthdayID })
+    }
+
 }

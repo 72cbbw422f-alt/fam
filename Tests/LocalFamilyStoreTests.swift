@@ -29,6 +29,25 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: snapshotURL.path))
     }
 
+    func testCreateFamilyRollsBackInMemoryStateWhenInitialPersistenceFails() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenCreateFailure-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let blockingFile = directory.appendingPathComponent("not-a-directory")
+        try Data("preserve original".utf8).write(to: blockingFile)
+        let store = LocalFamilyStore(fileURL: blockingFile.appendingPathComponent("snapshot.json"))
+
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        XCTAssertNil(store.family)
+        XCTAssertTrue(store.members.isEmpty)
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: blockingFile, encoding: .utf8), "preserve original")
+    }
+
     func testFamilyMemberProfileIconIsBackwardCompatibleAndPersists() throws {
         let familyID = UUID()
         let memberID = UUID()

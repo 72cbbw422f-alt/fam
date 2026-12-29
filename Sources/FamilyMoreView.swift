@@ -120,8 +120,8 @@ struct FamilyMoreView: View {
         HStack(spacing: 13) {
             icon(symbol, color: FamiljenTheme.navy)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
-                Text(subtitle).familjenScaledFont(size: 13)).foregroundStyle(FamiljenTheme.muted)
+                Text(title).familjenScaledFont(size: 15, weight: .semibold).foregroundStyle(FamiljenTheme.ink)
+                Text(subtitle).familjenScaledFont(size: 13).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer()
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(FamiljenTheme.muted)

@@ -83,7 +83,7 @@ struct CapabilityDiagnosticsView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
-                Text(subtitle).font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                Text(subtitle).familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
                 Text(result.label)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(result.color)

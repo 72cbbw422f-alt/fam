@@ -47,15 +47,23 @@ enum CalendarWidgetSnapshotWriter {
         }
     }
 
+    nonisolated static func itemsForActiveFamily(familyID: UUID?, items: [FamilyItem],
+                                                   healthRecords: [HealthRecord]) -> [FamilyItem] {
+        guard let familyID else { return [] }
+        let familyItems = items.filter { $0.familyID == familyID }
+        let familyRecords = healthRecords.filter { $0.familyID == familyID }
+        return visibleCalendarItems(items: familyItems, healthRecords: familyRecords)
+    }
+
     static func publish(familyID: UUID?, familyName: String?, members: [FamilyMember], items: [FamilyItem],
                         skipping: [FamilyOccurrenceException], overrides: [FamilyOccurrenceOverride],
                         healthRecords: [HealthRecord], now: Date = .now) {
         // A missing active family must clear the shared widget snapshot rather than
         // leave the previous household's information visible.
         let scopedMembers = familyID.map { id in members.filter { $0.familyID == id } } ?? []
-        let scopedItems = familyID.map { id in items.filter { $0.familyID == id } } ?? []
-        let scopedHealthRecords = familyID.map { id in healthRecords.filter { $0.familyID == id } } ?? []
-        let visibleItems = Self.visibleCalendarItems(items: scopedItems, healthRecords: scopedHealthRecords)
+        let visibleItems = Self.itemsForActiveFamily(
+            familyID: familyID, items: items, healthRecords: healthRecords
+        )
         let projected = DashboardViewModel.project(
             visibleItems, from: now, skipping: skipping, overrides: overrides
         )

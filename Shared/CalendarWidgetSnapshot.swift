@@ -19,13 +19,27 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
             }
         }
         let calendar = Calendar.current
-        let projected = items
+        let eligible = items
             .filter {
                 [.birthday, .event, .healthVisit, .school, .activity, .trip, .celebration, .family, .work].contains($0.kind)
                     && ($0.startsAt >= now || calendar.isDate($0.startsAt, inSameDayAs: now))
             }
             .sorted { $0.startsAt < $1.startsAt }
-            .prefix(maximumEvents)
+
+        // Reserve room for tomorrow so a very busy current day cannot make
+        // the medium widget incorrectly appear empty for the next day.
+        let todayPriority = eligible.filter { calendar.isDateInToday($0.startsAt) }.prefix(27)
+        let tomorrowPriority = eligible.filter { calendar.isDateInTomorrow($0.startsAt) }.prefix(3)
+        var selectedIDs = Set(todayPriority.map(\.id))
+        selectedIDs.formUnion(tomorrowPriority.map(\.id))
+        var selected = Array(todayPriority) + Array(tomorrowPriority)
+        for item in eligible where selected.count < maximumEvents && !selectedIDs.contains(item.id) {
+            selected.append(item)
+            selectedIDs.insert(item.id)
+        }
+        selected.sort { $0.startsAt < $1.startsAt }
+
+        let projected = selected
             .map { item in
                 CalendarWidgetEvent(
                     id: item.id, title: item.title, startsAt: item.startsAt,

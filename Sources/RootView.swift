@@ -29,12 +29,12 @@ private struct FamilyTabShell: View {
 
         var title: String {
             switch self {
-            case .overview: return "Översikt"
-            case .calendar: return "Kalender"
-            case .health: return "Hälsa"
-            case .birthdays: return "Födelsedagar"
-            case .shopping: return "Inköpslista"
-            case .more: return "Mer"
+            case .overview: return String(localized: "Översikt")
+            case .calendar: return String(localized: "Kalender")
+            case .health: return String(localized: "Hälsa")
+            case .birthdays: return String(localized: "Födelsedagar")
+            case .shopping: return String(localized: "Inköpslista")
+            case .more: return String(localized: "Mer")
             }
         }
 
@@ -83,7 +83,7 @@ private struct FamilyTabShell: View {
                         }
                     }
                     .listStyle(.sidebar)
-                    .navigationTitle("Familjen")
+                    .navigationTitle(String(localized: "Familjen"))
                     .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 260)
                 } detail: {
                     selectedContent

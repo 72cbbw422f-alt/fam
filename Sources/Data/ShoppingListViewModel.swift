@@ -42,39 +42,41 @@ final class ShoppingListViewModel: ObservableObject {
         guard !title.isEmpty, title.count <= 160, !isSaving else { return }
         isSaving = true
         store.addShoppingItem(title, category: selectedCategory)
-        newItemTitle = ""
-        await load()
+        await finishMutation()
+        if store.persistenceError == nil { newItemTitle = "" }
         isSaving = false
     }
     func addSuggestion(_ suggestion: ShoppingItemSuggestion) async {
         guard !isSaving else { return }
         isSaving = true
         store.addShoppingItem(suggestion.title, category: suggestion.category)
-        selectedCategory = suggestion.category
-        newItemTitle = ""
-        await load()
+        await finishMutation()
+        if store.persistenceError == nil {
+            selectedCategory = suggestion.category
+            newItemTitle = ""
+        }
         isSaving = false
     }
 
     func setFavorite(_ suggestion: ShoppingItemSuggestion, isFavorite: Bool) async {
         store.setShoppingItemFavorite(suggestion.title, isFavorite: isFavorite)
-        await load()
+        await finishMutation()
     }
 
     func setChecked(_ item: ShoppingItem, checked: Bool) async {
         store.setShoppingItem(item.id, checked: checked)
-        await load()
+        await finishMutation()
     }
     func delete(_ item: ShoppingItem) async {
         store.deleteShoppingItem(item.id)
-        await load()
+        await finishMutation()
     }
 
     func clearCompleted() async {
         guard !isSaving else { return }
         isSaving = true
         store.clearCompletedShoppingItems()
-        await load()
+        await finishMutation()
         isSaving = false
     }
 
@@ -82,7 +84,16 @@ final class ShoppingListViewModel: ObservableObject {
         guard !isSaving else { return }
         isSaving = true
         store.clearAllShoppingItems()
-        await load()
+        await finishMutation()
         isSaving = false
+    }
+
+    private func finishMutation() async {
+        if let persistenceError = store.persistenceError {
+            errorMessage = persistenceError
+        } else {
+            errorMessage = nil
+        }
+        await load()
     }
 }

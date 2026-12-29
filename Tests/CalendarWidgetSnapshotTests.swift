@@ -137,6 +137,38 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         ).isEmpty)
     }
 
+    func testSharedHealthVisitWidgetSummaryStripsSensitiveCalendarFields() {
+        let familyID = UUID(), memberID = UUID(), itemID = UUID()
+        var visit = healthVisit(id: itemID, familyID: familyID)
+        visit.title = "Cancerutredning – misstänkt diagnos"
+        visit.details = "Privat klinisk anteckning"
+        visit.location = "Specialistmottagning rum 4"
+        visit.latitude = 61.0
+        visit.longitude = 17.0
+        visit.responsibleMemberID = UUID()
+        visit.reminderOffsets = [86_400]
+
+        let record = HealthRecord(familyID: familyID, memberID: memberID, type: .appointment,
+            title: "Känslig vårdtitel", startsAt: visit.startsAt,
+            provider: "Privat vårdgivare", notes: "Privata anteckningar",
+            visibility: .sharedSummary, calendarItemID: itemID)
+
+        let visible = CalendarWidgetSnapshotWriter.visibleCalendarItems(
+            items: [visit], healthRecords: [record]
+        )
+
+        XCTAssertEqual(visible.count, 1)
+        XCTAssertEqual(visible[0].title, HealthRecordType.appointment.title)
+        XCTAssertNil(visible[0].details)
+        XCTAssertNil(visible[0].location)
+        XCTAssertNil(visible[0].latitude)
+        XCTAssertNil(visible[0].longitude)
+        XCTAssertEqual(visible[0].memberIDs, [memberID])
+        XCTAssertFalse(visible[0].isForEveryone)
+        XCTAssertNil(visible[0].responsibleMemberID)
+        XCTAssertNil(visible[0].reminderOffsets)
+    }
+
     private func healthVisit(id: UUID, familyID: UUID) -> FamilyItem {
         FamilyItem(id: id, familyID: familyID, title: "Vårdbesök", details: nil,
             startsAt: Date().addingTimeInterval(3600), endsAt: nil, kind: .healthVisit,

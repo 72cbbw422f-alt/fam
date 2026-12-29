@@ -53,14 +53,14 @@ private struct FamilyTabShell: View {
     @State private var selectedTab: Tab = .overview
     @State private var overviewNavigationID = UUID()
 
-    @Environment(\\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         Group {
             if horizontalSizeClass == .regular {
                 NavigationSplitView {
                     List {
-                        ForEach(Tab.allCases, id: \\.rawValue) { tab in
+                        ForEach(Tab.allCases, id: \.rawValue) { tab in
                             Button {
                                 withAnimation(.easeInOut(duration: 0.16)) {
                                     if tab == .overview {

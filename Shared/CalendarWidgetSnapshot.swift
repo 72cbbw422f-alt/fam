@@ -11,13 +11,6 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
 
     static func make(familyName: String?, members: [FamilyMember], items: [FamilyItem],
                      now: Date = .now) -> CalendarWidgetSnapshot {
-        // Be defensive against duplicate member records in imported or legacy data.
-        // Keep the first display name instead of trapping during widget publication.
-        let memberNames = members.reduce(into: [UUID: String]()) { result, member in
-            if result[member.id] == nil {
-                result[member.id] = member.displayName
-            }
-        }
         let calendar = Calendar.current
         let eligible = items
             .filter {
@@ -45,7 +38,11 @@ struct CalendarWidgetSnapshot: Codable, Equatable {
                 CalendarWidgetEvent(
                     id: item.id, title: item.title, startsAt: item.startsAt,
                     kindName: item.kind.displayName, symbol: item.kind.symbol,
-                    memberNames: item.memberIDs.compactMap { memberNames[$0] },
+                    // Resolve participants only inside the event's family.
+                    // A stale or cross-family member reference must never leak a name.
+                    memberNames: item.memberIDs.compactMap { memberID in
+                        members.first(where: { $0.id == memberID && $0.familyID == item.familyID })?.displayName
+                    },
                     isForEveryone: item.isForEveryone
                 )
             }

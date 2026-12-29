@@ -5744,6 +5744,86 @@
           }
         }
       }
+    },
+    "Search for a clinic or place": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök mottagning eller plats"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for a clinic or place"
+          }
+        }
+      }
+    },
+    "Retrieving place …": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hämtar plats …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrieving place …"
+          }
+        }
+      }
+    },
+    "Map location is saved for the selected place": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartposition sparas för den valda platsen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map location is saved for the selected place"
+          }
+        }
+      }
+    },
+    "Place suggestions could not be loaded. You can still enter the address manually.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platsförslag kunde inte hämtas. Du kan fortfarande ange adressen manuellt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place suggestions could not be loaded. You can still enter the address manually."
+          }
+        }
+      }
+    },
+    "The place could not be retrieved. Try another suggestion or enter the address manually.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platsen kunde inte hämtas. Prova ett annat förslag eller skriv adressen manuellt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The place could not be retrieved. Try another suggestion or enter the address manually."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

@@ -144,6 +144,28 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(decoded, snapshot)
     }
 
+    func testWidgetPublisherOnlyProjectsActiveFamilyAndClearsWhenNoFamily() {
+        let activeFamilyID = UUID(), otherFamilyID = UUID()
+        let activeItem = item(
+            familyID: activeFamilyID, title: "Aktiv familj",
+            date: Date().addingTimeInterval(3600), memberIDs: []
+        )
+        let otherItem = item(
+            familyID: otherFamilyID, title: "Annan familj",
+            date: Date().addingTimeInterval(7200), memberIDs: []
+        )
+
+        let active = CalendarWidgetSnapshotWriter.itemsForActiveFamily(
+            familyID: activeFamilyID, items: [activeItem, otherItem], healthRecords: []
+        )
+        let cleared = CalendarWidgetSnapshotWriter.itemsForActiveFamily(
+            familyID: nil, items: [activeItem, otherItem], healthRecords: []
+        )
+
+        XCTAssertEqual(active.map(\.id), [activeItem.id])
+        XCTAssertTrue(cleared.isEmpty)
+    }
+
     func testWidgetOnlyIncludesExplicitlySharedLinkedHealthVisits() {
         let familyID = UUID(), memberID = UUID()
         let sharedID = UUID(), privateID = UUID(), orphanID = UUID()

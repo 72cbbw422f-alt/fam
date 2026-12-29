@@ -259,7 +259,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     }
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
-        guard let family, items.contains(where: { $0.id == seriesID && $0.familyID == family.id }),\n              item.familyID == family.id else { return }
+        guard let family, items.contains(where: { $0.id == seriesID && $0.familyID == family.id }),
+              item.familyID == family.id else { return }
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
         let calendar = Calendar.current

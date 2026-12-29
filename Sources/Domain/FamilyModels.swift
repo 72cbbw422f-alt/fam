@@ -84,19 +84,19 @@ enum FamilyItemKind: String, Codable, Hashable, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .appointment: return "Bokning"
-        case .birthday: return "Födelsedag"
-        case .event: return "Evenemang"
-        case .healthVisit: return "Läkarbesök"
-        case .dentist: return "Tandläkare"
-        case .medication: return "Medicin"
-        case .school: return "Skola"
-        case .activity: return "Träning och aktivitet"
-        case .trip: return "Resa och utflykt"
-        case .celebration: return "Fest och firande"
-        case .family: return "Familjehändelse"
-        case .work: return "Arbete"
-        case .shopping: return "Inköp"
+        case .appointment: return String(localized: "Bokning")
+        case .birthday: return String(localized: "Födelsedag")
+        case .event: return String(localized: "Evenemang")
+        case .healthVisit: return String(localized: "Läkarbesök")
+        case .dentist: return String(localized: "Tandläkare")
+        case .medication: return String(localized: "Medicin")
+        case .school: return String(localized: "Skola")
+        case .activity: return String(localized: "Träning och aktivitet")
+        case .trip: return String(localized: "Resa och utflykt")
+        case .celebration: return String(localized: "Fest och firande")
+        case .family: return String(localized: "Familjehändelse")
+        case .work: return String(localized: "Arbete")
+        case .shopping: return String(localized: "Inköp")
         }
     }
 
@@ -124,10 +124,10 @@ enum FamilyRecurrenceFrequency: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .none: return "Upprepa inte"
-        case .weekly: return "Varje vecka"
-        case .monthly: return "Varje månad"
-        case .yearly: return "Varje år"
+        case .none: return String(localized: "Upprepa inte")
+        case .weekly: return String(localized: "Varje vecka")
+        case .monthly: return String(localized: "Varje månad")
+        case .yearly: return String(localized: "Varje år")
         }
     }
 }

@@ -119,11 +119,11 @@ struct BirthdayGiftListView: View {
             Text("No gift ideas yet")
                 .familjenScaledFont(size: 18, weight: .semibold, design: .serif)
                 .foregroundStyle(FamiljenTheme.ink)
-            Text("Skriv upp sådant \(member.displayName) önskar sig eller idéer ni vill komma ihåg.")
+            Text("Keep track of gift wishes and ideas for this family member.")
                 .familjenScaledFont(size: 14)
                 .foregroundStyle(FamiljenTheme.muted)
             Button { startNewIdea() } label: {
-                Label("Lägg till första idén", systemImage: "plus")
+                Label("Add the first idea", systemImage: "plus")
                     .familjenScaledFont(size: 14, weight: .semibold)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)

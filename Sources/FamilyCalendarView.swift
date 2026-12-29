@@ -241,7 +241,7 @@ struct FamilyCalendarView: View {
                         Image(systemName: "chevron.left")
                             .frame(width: 34, height: 34)
                     }
-                    .accessibilityLabel("Föregående månad")
+                    .accessibilityLabel("Previous month")
                     Spacer()
                     Text(displayedMonth.formatted(.dateTime.locale(displayLocale).month(.wide).year()).capitalized)
                         .familjenScaledFont(size: 17, weight: .semibold, design: .serif)
@@ -253,7 +253,7 @@ struct FamilyCalendarView: View {
                         Image(systemName: "chevron.right")
                             .frame(width: 34, height: 34)
                     }
-                    .accessibilityLabel("Nästa månad")
+                    .accessibilityLabel("Next month")
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(FamiljenTheme.navy)
@@ -483,7 +483,7 @@ struct FamilyCalendarView: View {
         } label: {
             Image(systemName: "plus").foregroundStyle(FamiljenTheme.navy)
         }
-        .accessibilityLabel("Lägg till aktivitet")
+        .accessibilityLabel("Add event")
     }
 
     private var emptyTitle: String {
@@ -607,7 +607,7 @@ struct FamilyCalendarView: View {
                             .shadow(color: FamiljenTheme.navy.opacity(0.24), radius: 10, x: 0, y: 5)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Lägg till aktivitet")
+                    .accessibilityLabel("Add event")
                     .padding(.trailing, 20)
                     .padding(.bottom, 104)
                 }
@@ -633,10 +633,10 @@ struct FamilyCalendarView: View {
         }
         .confirmationDialog("Delete event?", isPresented: $showDeleteConfirmation, presenting: pendingDeletion) { item in
             if item.recurrenceFrequency != .none || item.isRecurringYearly {
-                Button("Bara detta tillfälle", role: .destructive) {
+                Button("This occurrence only", role: .destructive) {
                     Task { await model.skipOccurrence(item) }
                 }
-                Button("Hela serien", role: .destructive) {
+                Button("Entire series", role: .destructive) {
                     Task { await model.delete(item) }
                 }
             } else {
@@ -748,25 +748,25 @@ struct FamilyCalendarView: View {
                     Text(item.kind.displayName)
                     if item.recurrenceFrequency != .none || item.isRecurringYearly {
                         Image(systemName: "repeat")
-                            .accessibilityLabel("Återkommer: \(item.recurrenceFrequency.title)")
+                            .accessibilityLabel("Repeats: \(item.recurrenceFrequency.title)")
                     }
                     Text("·")
                     Text(item.startsAt.formatted(.dateTime.locale(displayLocale).weekday(.wide).hour().minute()))
                 }
                 .familjenScaledFont(size: 14, weight: .medium).foregroundStyle(FamiljenTheme.muted)
                 if item.isForEveryone {
-                    Label("Hela familjen", systemImage: "person.3.fill")
+                    Label("The whole family", systemImage: "person.3.fill")
                         .familjenScaledFont(size: 13, weight: .semibold).foregroundStyle(FamiljenTheme.champagneDeep)
                 } else {
                     let names = model.members.filter { item.memberIDs.contains($0.id) }.map(\.displayName)
                     if !names.isEmpty {
-                        Text("Gäller: " + names.joined(separator: " · "))
+                        Text("Applies to: \(names.joined(separator: " · "))")
                             .familjenScaledFont(size: 13, weight: .semibold).foregroundStyle(FamiljenTheme.muted)
                     }
                 }
                 if let responsibleID = item.responsibleMemberID,
                    let responsible = model.members.first(where: { $0.id == responsibleID }) {
-                    Text("Ansvarig: \(responsible.displayName)")
+                    Text("Responsible: \(responsible.displayName)")
                         .familjenScaledFont(size: 12, weight: .medium).foregroundStyle(FamiljenTheme.muted)
                 }
                 if let location = item.location, !location.isEmpty {
@@ -785,7 +785,7 @@ struct FamilyCalendarView: View {
         }
         .padding(.vertical, 8)
         .contentShape(Rectangle())
-        .accessibilityHint("Öppna för att redigera aktiviteten")
+        .accessibilityHint("Open to edit this event")
     }
 }
 

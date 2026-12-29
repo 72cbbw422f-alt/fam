@@ -244,7 +244,7 @@ struct FamilyCalendarView: View {
                     .accessibilityLabel("Föregående månad")
                     Spacer()
                     Text(displayedMonth.formatted(.dateTime.locale(displayLocale).month(.wide).year()).capitalized)
-                        .font(.system(size: 17, weight: .semibold, design: .serif))
+                        .familjenScaledFont(size: 17, weight: .semibold, design: .serif))
                         .foregroundStyle(FamiljenTheme.ink)
                     Spacer()
                     Button {
@@ -261,12 +261,12 @@ struct FamilyCalendarView: View {
                 VStack(spacing: 8) {
                     HStack(spacing: 3) {
                         Text("V")
-                            .font(.system(size: 10, weight: .bold))
+                            .familjenScaledFont(size: 10, weight: .bold))
                             .foregroundStyle(FamiljenTheme.muted)
                             .frame(width: 27)
                         ForEach(Array(monthWeekdayLabels.enumerated()), id: \.offset) { _, label in
                             Text(label)
-                                .font(.system(size: 11, weight: .bold))
+                                .familjenScaledFont(size: 11, weight: .bold))
                                 .foregroundStyle(FamiljenTheme.muted)
                                 .frame(maxWidth: .infinity)
                         }
@@ -274,7 +274,7 @@ struct FamilyCalendarView: View {
                     ForEach(Array(monthWeekRows.enumerated()), id: \.offset) { _, week in
                         HStack(spacing: 3) {
                             Text(weekNumber(for: week))
-                                .font(.system(size: 9, weight: .medium))
+                                .familjenScaledFont(size: 9, weight: .medium))
                                 .foregroundStyle(FamiljenTheme.muted)
                                 .frame(width: 27)
                             ForEach(Array(week.enumerated()), id: \.offset) { _, day in
@@ -291,7 +291,7 @@ struct FamilyCalendarView: View {
                 .simultaneousGesture(DragGesture(minimumDistance: 12))
                 if selectedCalendarDate != nil {
                     Button("Visa hela listan") { selectedCalendarDate = nil }
-                        .font(.system(size: 13, weight: .semibold))
+                        .familjenScaledFont(size: 13, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.navy)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -315,7 +315,7 @@ struct FamilyCalendarView: View {
         } label: {
             VStack(spacing: 2) {
                 Text(day.formatted(.dateTime.locale(displayLocale).day()))
-                    .font(.system(size: 14, weight: isSelected || isToday || hasItems ? .bold : .medium))
+                    .familjenScaledFont(size: 14, weight: isSelected || isToday || hasItems ? .bold : .medium))
                     .foregroundStyle(isSelected ? .white : FamiljenTheme.ink)
                 if hasItems {
                     Capsule()
@@ -709,7 +709,7 @@ struct FamilyCalendarView: View {
 
     private func filterChip(_ title: String, kind: FamilyItemKind?) -> some View {
         Button { selectedKind = kind } label: {
-            Text(title).font(.system(size: 13, weight: .semibold))
+            Text(title).familjenScaledFont(size: 13, weight: .semibold))
                 .padding(.horizontal, 13).padding(.vertical, 8)
                 .foregroundStyle(selectedKind == kind ? .white : FamiljenTheme.ink)
                 .background(selectedKind == kind ? FamiljenTheme.navy : .white, in: Capsule())
@@ -739,11 +739,11 @@ struct FamilyCalendarView: View {
         HStack(spacing: 13) {
             VStack(spacing: 2) {
                 Text(item.startsAt.formatted(.dateTime.locale(displayLocale).day())).font(.title2.weight(.semibold))
-                Text(item.startsAt.formatted(.dateTime.locale(displayLocale).month(.abbreviated)).uppercased()).font(.system(size: 11, weight: .bold))
+                Text(item.startsAt.formatted(.dateTime.locale(displayLocale).month(.abbreviated)).uppercased()).familjenScaledFont(size: 11, weight: .bold))
             }
             .foregroundStyle(FamiljenTheme.navy).frame(width: 42)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
+                Text(item.title).familjenScaledFont(size: 16, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
                 HStack(spacing: 6) {
                     Text(item.kind.displayName)
                     if item.recurrenceFrequency != .none || item.isRecurringYearly {
@@ -753,25 +753,25 @@ struct FamilyCalendarView: View {
                     Text("·")
                     Text(item.startsAt.formatted(.dateTime.locale(displayLocale).weekday(.wide).hour().minute()))
                 }
-                .font(.system(size: 14, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
+                .familjenScaledFont(size: 14, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
                 if item.isForEveryone {
                     Label("Hela familjen", systemImage: "person.3.fill")
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(FamiljenTheme.champagneDeep)
+                        .familjenScaledFont(size: 13, weight: .semibold)).foregroundStyle(FamiljenTheme.champagneDeep)
                 } else {
                     let names = model.members.filter { item.memberIDs.contains($0.id) }.map(\.displayName)
                     if !names.isEmpty {
                         Text("Gäller: " + names.joined(separator: " · "))
-                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(FamiljenTheme.muted)
+                            .familjenScaledFont(size: 13, weight: .semibold)).foregroundStyle(FamiljenTheme.muted)
                     }
                 }
                 if let responsibleID = item.responsibleMemberID,
                    let responsible = model.members.first(where: { $0.id == responsibleID }) {
                     Text("Ansvarig: \(responsible.displayName)")
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
+                        .familjenScaledFont(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
                 }
                 if let location = item.location, !location.isEmpty {
                     Label(location, systemImage: "mappin.and.ellipse")
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
+                        .familjenScaledFont(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
                         .lineLimit(1)
                 }
             }
@@ -1110,11 +1110,11 @@ private struct FamilyCalendarItemDetailView: View {
                         CategoryIcon(kind: item.kind, size: 58)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(item.kind.displayName.uppercased())
-                                .font(.system(size: 11, weight: .bold))
+                                .familjenScaledFont(size: 11, weight: .bold))
                                 .tracking(1.2)
                                 .foregroundStyle(FamiljenTheme.champagneDeep)
                             Text(item.title)
-                                .font(.system(size: 25, weight: .semibold, design: .serif))
+                                .familjenScaledFont(size: 25, weight: .semibold, design: .serif))
                                 .foregroundStyle(FamiljenTheme.ink)
                         }
                     }
@@ -1141,10 +1141,10 @@ private struct FamilyCalendarItemDetailView: View {
                        !details.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("Anteckningar", systemImage: "note.text")
-                                .font(.system(size: 13, weight: .semibold))
+                                .familjenScaledFont(size: 13, weight: .semibold))
                                 .foregroundStyle(FamiljenTheme.champagneDeep)
                             Text(details)
-                                .font(.system(size: 16))
+                                .familjenScaledFont(size: 16))
                                 .foregroundStyle(FamiljenTheme.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -1189,10 +1189,10 @@ private struct FamilyCalendarItemDetailView: View {
                 .frame(width: 25)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 13, weight: .medium))
+                    .familjenScaledFont(size: 13, weight: .medium))
                     .foregroundStyle(FamiljenTheme.muted)
                 Text(value)
-                    .font(.system(size: 16, weight: .medium))
+                    .familjenScaledFont(size: 16, weight: .medium))
                     .foregroundStyle(FamiljenTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1208,7 +1208,7 @@ private struct FamilyCalendarItemDetailView: View {
         let region = MKCoordinateRegion(center: coordinate, latitudinalMeters: 850, longitudinalMeters: 850)
         return VStack(alignment: .leading, spacing: 10) {
             Label("Plats på kartan", systemImage: "map")
-                .font(.system(size: 13, weight: .semibold))
+                .familjenScaledFont(size: 13, weight: .semibold))
                 .foregroundStyle(FamiljenTheme.champagneDeep)
             Map(initialPosition: .region(region)) {
                 Marker(title, coordinate: coordinate)
@@ -1223,7 +1223,7 @@ private struct FamilyCalendarItemDetailView: View {
                 ])
             } label: {
                 Label("Öppna vägbeskrivning i Apple Kartor", systemImage: "arrow.triangle.turn.up.right.diamond")
-                    .font(.system(size: 14, weight: .semibold))
+                    .familjenScaledFont(size: 14, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background(FamiljenTheme.navy, in: RoundedRectangle(cornerRadius: 12))

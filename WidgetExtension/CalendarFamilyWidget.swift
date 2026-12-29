@@ -58,33 +58,33 @@ private struct CalendarFamilyWidgetView: View {
         let todayEvent = snapshot.todayEvents.first
         let displayedEvent = todayEvent ?? snapshot.upcomingEvents.first
         return VStack(alignment: .leading, spacing: 8) {
-            header(todayEvent == nil && displayedEvent != nil ? "NÄSTA" : "IDAG")
+            header(todayEvent == nil && displayedEvent != nil ? String(localized: "NÄSTA") : String(localized: "IDAG"))
             Text(Date.now.formatted(.dateTime.day().month(.abbreviated)))
                 .font(.system(size: 25, weight: .semibold, design: .rounded)).foregroundStyle(navy)
             Spacer(minLength: 0)
             if let next = displayedEvent { eventLine(next, compact: true) }
-            else { Text("Inget planerat ännu").font(.subheadline).foregroundStyle(navy.opacity(0.7)) }
+            else { Text(String(localized: "Inget planerat ännu")).font(.subheadline).foregroundStyle(navy.opacity(0.7)) }
         }.padding(4)
     }
 
     private func medium(_ snapshot: CalendarWidgetSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            header(snapshot.familyName?.uppercased() ?? "FAMILJEN")
+            header(snapshot.familyName?.uppercased() ?? String(localized: "FAMILJEN"))
             HStack(alignment: .top, spacing: 14) {
-                dayColumn(title: "IDAG", events: snapshot.todayEvents)
+                dayColumn(title: String(localized: "IDAG"), events: snapshot.todayEvents)
                 Rectangle().fill(navy.opacity(0.14)).frame(width: 1)
-                dayColumn(title: "IMORGON", events: snapshot.tomorrowEvents)
+                dayColumn(title: String(localized: "IMORGON"), events: snapshot.tomorrowEvents)
             }
         }.padding(4)
     }
 
     private func large(_ snapshot: CalendarWidgetSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            header(snapshot.familyName?.uppercased() ?? "FAMILJEN")
-            Text("Kommande").font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(navy)
+            header(snapshot.familyName?.uppercased() ?? String(localized: "FAMILJEN"))
+            Text(String(localized: "Kommande")).font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(navy)
             if snapshot.upcomingEvents.isEmpty {
                 Spacer()
-                Text("Kalendern är fri. Njut av dagen!").font(.subheadline).foregroundStyle(navy.opacity(0.7))
+                Text(String(localized: "Kalendern är fri. Njut av dagen!")).font(.subheadline).foregroundStyle(navy.opacity(0.7))
                 Spacer()
             } else {
                 ForEach(Array(snapshot.upcomingEvents.prefix(7))) { event in
@@ -100,7 +100,7 @@ private struct CalendarFamilyWidgetView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).font(.caption.weight(.bold)).tracking(1).foregroundStyle(navy.opacity(0.65))
             if events.isEmpty {
-                Text("Inget planerat").font(.caption).foregroundStyle(navy.opacity(0.6))
+                Text(String(localized: "Inget planerat")).font(.caption).foregroundStyle(navy.opacity(0.6))
             } else {
                 ForEach(Array(events.prefix(3))) { event in eventLine(event, compact: true) }
                 if events.count > 3 {
@@ -136,8 +136,8 @@ private struct CalendarFamilyWidgetView: View {
     private var emptySetup: some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: "calendar").font(.title2).foregroundStyle(navy)
-            Text("Familjens kalender").font(.headline).foregroundStyle(navy)
-            Text("Öppna appen för att uppdatera widgeten.").font(.caption).foregroundStyle(navy.opacity(0.7))
+            Text(String(localized: "Familjens kalender")).font(.headline).foregroundStyle(navy)
+            Text(String(localized: "Öppna appen för att uppdatera widgeten.")).font(.caption).foregroundStyle(navy.opacity(0.7))
         }.padding(4)
     }
 }

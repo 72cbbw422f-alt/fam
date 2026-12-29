@@ -43,9 +43,20 @@ jobs:
       - name: Resolve Swift packages
         run: xcodebuild -resolvePackageDependencies -project Familjen.xcodeproj -scheme Familjen
 
-      - name: Run unit tests
+      - name: Run unit tests (iPhone)
         run: |
           DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ { print $2; exit }')"
+          test -n "$DEVICE_ID"
+          xcodebuild \
+            -project Familjen.xcodeproj \
+            -scheme Familjen \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Run unit tests (iPad)
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPad/ { print $2; exit }')"
           test -n "$DEVICE_ID"
           xcodebuild \
             -project Familjen.xcodeproj \

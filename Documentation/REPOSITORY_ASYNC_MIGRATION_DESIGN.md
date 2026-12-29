@@ -1,0 +1,154 @@
+# Repository and View-Model Migration Design
+
+Status: design proposal based on source audit at commit `4be103012893c62ff405be20ef0f326dbbf8b963`. This document does not claim CloudKit integration or cross-device synchronization.
+
+## Purpose
+
+Define a safe migration path from the current synchronous, local-only repository contract to a local-first asynchronous repository that can later support CloudKit family sharing across separate Apple Accounts.
+
+## Verified current state
+
+- `FamilyRepository` is `@MainActor`, exposes synchronous collection getters and synchronous mutation methods.
+- `FamilyRepositoryFactory.makeDefault()` always returns `LocalFamilyStore.shared`.
+- `LocalFamilyStore` persists a JSON snapshot in Application Support and publishes local changes through Combine.
+- `DashboardViewModel`, `FamilyCalendarViewModel` and `ShoppingListViewModel` expose async `load()` methods, but read repository state synchronously. Calendar and shopping mutations are also synchronous repository calls followed by a reload.
+- Calendar and shopping `startRealtimeIfNeeded()` / `stopRealtime()` methods are empty.
+- Current write success is inferred by checking a shared `persistenceError` string after mutation. This is not sufficient for concurrent or remote operations: a shared mutable error can be stale, overwritten, or unrelated to the operation being awaited.
+- Health data includes personal visibility and is currently stored in the same local family snapshot. It must not be copied into a family-shared CloudKit zone by default.
+
+## Target contract
+
+Do not replace the repository wholesale in one change. Introduce a versioned migration in small compilable steps.
+
+### 1. Typed operation results
+
+Every mutation should return an operation-specific result rather than relying on a global error property.
+
+Recommended shape:
+
+```swift
+enum RepositoryFailure: Error, Sendable {
+    case notConfigured
+    case permissionDenied
+    case unavailable
+    case conflict
+    case validation(String)
+    case persistence(String)
+    case unknown(String)
+}
+
+struct RepositoryMutationReceipt: Sendable {
+    let operationID: UUID
+    let localRevision: Int64
+    let syncDisposition: SyncDisposition
+}
+
+enum SyncDisposition: Sendable {
+    case localOnly
+    case queued
+    case synchronized
+}
+```
+
+The concrete result can be `Result<RepositoryMutationReceipt, RepositoryFailure>`. The stable operation ID must be created before enqueueing and reused on retry so a retry cannot create a duplicate message, calendar item, or shopping mutation.
+
+### 2. Read model and sync state
+
+Keep UI reads as published snapshots rather than forcing every SwiftUI view to await a remote fetch.
+
+Expose a single immutable repository snapshot (or narrowly scoped feature snapshots) with:
+- family and feature collections;
+- local revision;
+- current sync state: local-only, pending, syncing, synchronized, or failed;
+- last successful server synchronization date;
+- a user-safe sync error when relevant.
+
+The local cache remains immediately readable offline. CloudKit is a transport and shared persistence layer, not a reason to block the UI on network availability.
+
+### 3. Commands and lifecycle
+
+Mutations become async commands with typed results. Examples:
+- `createFamily`, `renameFamily`, `addMember`, `deleteMember`;
+- calendar create/update/delete and occurrence exception commands;
+- shopping add/check/delete/clear/favorite commands;
+- message send/read commands.
+
+Repository lifecycle should provide explicit start/stop observation. The app or feature owner starts observation once and cancels it deterministically when no longer needed. Repeated starts must be idempotent. Remote change notifications must trigger a fetch/reconcile operation; a Combine publisher alone does not provide CloudKit synchronization.
+
+### 4. Local-first write sequence
+
+1. Validate input and access against the current local snapshot.
+2. Generate a stable operation ID.
+3. Apply the mutation to the local cache and persist it transactionally.
+4. Publish the new local snapshot as pending.
+5. Enqueue the operation for remote delivery.
+6. On success, mark the operation synchronized and advance the server revision/token.
+7. On transient failure, retain it for retry with backoff.
+8. On permanent permission/validation failure, surface a typed failure and reconcile or roll back the optimistic local change according to the command's defined policy.
+
+Do not silently treat local persistence as proof that another device has received the change.
+
+### 5. CloudKit boundaries
+
+- Personal database: account-specific private information and the owner's private family data.
+- Shared database: only records intentionally shared through a family CKShare.
+- Shared records must be scoped by the CloudKit share/zone identity, not merely by a local family UUID.
+- Keep a separate stable mapping between app family/member IDs and authenticated CloudKit participant identity. Do not repurpose `FamilyMember.linkedUserID` as CloudKit identity.
+- Child profiles can remain app-level family members without Apple Accounts.
+- Member removal must revoke share access and reconcile local cached shared data; removing a UI member record alone is insufficient.
+- Invitations must be accepted and resolved through CloudKit share metadata before a participant is treated as an authorized member.
+
+## Data classification
+
+| Data | Default classification | CloudKit destination |
+| --- | --- | --- |
+| Family name, adult/child display profiles | Family-shared | Shared zone after explicit family sharing |
+| Shared calendar items and occurrence changes | Family-shared | Shared zone |
+| Shopping list and favorites | Family-shared | Shared zone |
+| Family messages | Family-shared | Shared zone, with participant authorization |
+| Gift ideas and Christmas gifts | Family-shared | Shared zone |
+| Personal health records and notes | Personal/private | Private database only |
+| Prescriptions, medication pickups and personal health profile | Personal/private | Private database only |
+| Health reminders | Private by default | Private database; separately shared only through an explicit, narrow sharing decision |
+| Notifications | Derived/local unless explicitly designed otherwise | Rebuild per participant; do not blindly sync device notification state |
+
+The current model's `visibility` property must be enforced at the persistence boundary, not just hidden in dashboard projections.
+
+## Migration phases
+
+### Phase A — Contract and test seam
+- Introduce typed result and sync-state domain types.
+- Add an async protocol alongside the existing protocol, or migrate one feature at a time behind an adapter.
+- Keep `LocalFamilyStore` as the deterministic local implementation.
+- Add fake repository tests for delayed completion, failure, cancellation, duplicate retry and change observation.
+- Do not add CloudKit entitlements or container configuration yet.
+
+### Phase B — Feature migration
+- Migrate shopping first because its command surface is comparatively small.
+- Migrate calendar next, preserving recurrence, skipped occurrences, overrides, reminders and health-calendar privacy behavior.
+- Migrate messages only after message identity, sender membership, read state and delivery semantics are defined.
+- Migrate member and family administration after share/role rules are implemented.
+
+### Phase C — CloudKit adapter
+- Verify the Apple Developer team, bundle identifiers, iCloud capability and actual CloudKit container before adding entitlements.
+- Implement private and shared database adapters, CKShare invitation acceptance, subscriptions/change tokens, conflict handling and share revocation.
+- Keep the local adapter selectable for tests and previews.
+
+### Phase D — Acceptance tests on two physical devices
+Use two iPhones signed into different Apple Accounts:
+1. Owner creates a family and invites the second account.
+2. Invitee accepts; both devices resolve the same shared family.
+3. Calendar, shopping and message changes appear on the other device.
+4. Offline edits queue and later reconcile without duplicates.
+5. Concurrent edits produce deterministic conflict handling.
+6. Permission revocation removes shared access.
+7. Personal health data remains private unless explicitly shared.
+8. Account switching does not leak cached family or personal data.
+
+## Current blockers and guardrails
+
+- No CloudKit container, iCloud entitlement, authenticated account mapping, invitation flow or remote sync has been verified in the repository at the audited commit.
+- No CloudKit code should be enabled until the actual Apple Developer container and capability configuration are confirmed.
+- No claim of two-device messaging or synchronization is valid until the physical-device acceptance tests pass.
+- Existing local behavior must remain functional throughout migration.
+- No build number change, IPA packaging, TestFlight upload or merge to `main` is part of this design task.

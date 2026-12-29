@@ -104,7 +104,7 @@ private struct CalendarFamilyWidgetView: View {
             } else {
                 ForEach(Array(events.prefix(3))) { event in eventLine(event, compact: true) }
                 if events.count > 3 {
-                    Text("+\(events.count - 3) till").font(.caption2.weight(.medium)).foregroundStyle(navy.opacity(0.6))
+                    Text(String.localizedStringWithFormat(NSLocalizedString("+%d till", comment: "Additional events in calendar widget"), events.count - 3)).font(.caption2.weight(.medium)).foregroundStyle(navy.opacity(0.6))
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)

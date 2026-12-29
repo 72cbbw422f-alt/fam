@@ -638,7 +638,7 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
-    func testSnapshotWithInvalidOccurrenceOverrideMemberReferenceIsRejected() throws {
+    func testOccurrenceOverrideWithInvalidMemberReferenceIsRejectedBeforePersistence() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }
         store.createFamily(name: "Familjen", ownerName: "Niklas")
@@ -651,17 +651,41 @@ final class LocalFamilyStoreTests: XCTestCase {
         let series = try XCTUnwrap(store.items.first)
         var invalidOverrideItem = series
         invalidOverrideItem.memberIDs = [UUID()]
+
         store.saveOccurrenceOverride(
             seriesID: series.id, occurrenceDate: series.startsAt, item: invalidOverrideItem
         )
 
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
         let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertNotNil(reloaded.family)
+        XCTAssertNil(reloaded.persistenceError)
+        XCTAssertTrue(reloaded.occurrenceOverrides.isEmpty)
+    }
 
-        XCTAssertNil(reloaded.family)
-        XCTAssertNotNil(reloaded.persistenceError)
-        XCTAssertTrue(FileManager.default.fileExists(
-            atPath: directory.appendingPathComponent("snapshot.json").path
-        ))
+    func testOccurrenceOverrideWithChildAsResponsibleMemberIsRejected() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let seriesID = UUID()
+        let childID = try XCTUnwrap(store.members.first(where: { $0.role == .child })?.id)
+        store.saveCalendarItem(
+            id: nil, title: "Återkommande händelse", details: nil, startsAt: .now,
+            kind: .family, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let series = try XCTUnwrap(store.items.first)
+        var invalidOverrideItem = series
+        invalidOverrideItem.responsibleMemberID = childID
+
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: series.startsAt, item: invalidOverrideItem
+        )
+
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertNotNil(LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json")).family)
+        _ = seriesID
     }
 
     func testSnapshotWithSkippedAndOverriddenOccurrenceIsRejected() throws {

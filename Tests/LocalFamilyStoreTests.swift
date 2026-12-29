@@ -1672,6 +1672,24 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertFalse(reloaded.items.contains { $0.id == healthCalendarID })
     }
 
+    func testSnapshotWithDuplicateShoppingItemIDsIsRejected() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addShoppingItem("Mjölk")
+        let fileURL = directory.appendingPathComponent("snapshot.json")
+        let originalData = try Data(contentsOf: fileURL)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: originalData) as? [String: Any])
+        let first = try XCTUnwrap((snapshot["shoppingItems"] as? [[String: Any]])?.first)
+        snapshot["shoppingItems"] = [first, first]
+        try JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]).write(to: fileURL)
+
+        let reloaded = LocalFamilyStore(fileURL: fileURL)
+        XCTAssertNil(reloaded.family)
+        XCTAssertNotNil(reloaded.persistenceError)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+    }
+
     func testSnapshotWithGiftIdeaLinkedToNonBirthdayItemIsRejected() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

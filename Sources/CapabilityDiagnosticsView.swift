@@ -82,10 +82,10 @@ struct CapabilityDiagnosticsView: View {
                 .background(FamiljenTheme.sand.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
-                Text(subtitle).familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                Text(title).familjenScaledFont(size: 15, weight: .semibold).foregroundStyle(FamiljenTheme.ink)
+                Text(subtitle).familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
                 Text(result.label)
-                    .familjenScaledFont(size: 12, weight: .semibold))
+                    .familjenScaledFont(size: 12, weight: .semibold)
                     .foregroundStyle(result.color)
                     .padding(.top, 2)
             }

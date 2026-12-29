@@ -142,13 +142,14 @@ final class LocalReminderSchedulerTests: XCTestCase {
         let candidates = LocalReminderScheduler.makeCandidates(for: items, now: now)
 
         XCTAssertEqual(candidates.count, 60)
-        XCTAssertEqual(candidates, candidates.sorted {
+        let sortedIDs = candidates.sorted {
             if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
             if $0.item.id != $1.item.id {
                 return $0.item.id.uuidString < $1.item.id.uuidString
             }
             return $0.offset < $1.offset
-        })
+        }.map(\\.id)
+        XCTAssertEqual(candidates.map(\\.id), sortedIDs)
     }
 
 }

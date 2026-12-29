@@ -289,7 +289,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousGiftIdeas = giftIdeas
         items.removeAll { $0.id == item.id }
+        // Gift ideas are scoped to a birthday calendar item; never persist orphaned ideas.
+        giftIdeas.removeAll { $0.birthdayItemID == item.id }
         skippedOccurrences.removeAll { $0.seriesID == item.id }
         occurrenceOverrides.removeAll { $0.seriesID == item.id }
         // A calendar deletion cancels the linked health appointment but keeps its history.
@@ -303,6 +306,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            giftIdeas = previousGiftIdeas
         }
     }
 

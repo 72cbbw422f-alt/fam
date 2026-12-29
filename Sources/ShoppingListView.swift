@@ -23,7 +23,7 @@ struct ShoppingListView: View {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
-                        TextField("Lägg till vara …", text: $model.newItemTitle)
+                        TextField("Add item …", text: $model.newItemTitle)
                             .textInputAutocapitalization(.sentences)
                             .submitLabel(.done)
                             .onSubmit { Task { await model.addItem() } }

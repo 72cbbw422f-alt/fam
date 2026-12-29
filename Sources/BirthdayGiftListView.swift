@@ -57,7 +57,7 @@ struct BirthdayGiftListView: View {
                         .familjenScaledFont(size: 13, weight: .medium)
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                 }
-                Text("Listan är personlig och sparas separat från familjens vanliga inköpslista.")
+                Text("This list is personal and stored separately from the family shopping list.")
                     .familjenScaledFont(size: 12)
                     .foregroundStyle(FamiljenTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -78,7 +78,7 @@ struct BirthdayGiftListView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.navy)
                 }
-                .accessibilityLabel("Lägg till presentidé")
+                .accessibilityLabel("Add gift idea")
             }
         }
         .sheet(isPresented: $showingEditor) {
@@ -116,7 +116,7 @@ struct BirthdayGiftListView: View {
             Image(systemName: "gift")
                 .font(.system(size: 27))
                 .foregroundStyle(FamiljenTheme.champagneDeep)
-            Text("Inga presentidéer ännu")
+            Text("No gift ideas yet")
                 .familjenScaledFont(size: 18, weight: .semibold, design: .serif)
                 .foregroundStyle(FamiljenTheme.ink)
             Text("Skriv upp sådant \(member.displayName) önskar sig eller idéer ni vill komma ihåg.")
@@ -207,7 +207,7 @@ struct BirthdayGiftListView: View {
         NavigationStack {
             Form {
                 Section("Presentidé") {
-                    TextField("Vad är presenten?", text: $title)
+                    TextField("What is the gift?", text: $title)
                         .textInputAutocapitalization(.sentences)
                     TextField("Anteckning (valfritt)", text: $note, axis: .vertical)
                         .lineLimit(2...4)

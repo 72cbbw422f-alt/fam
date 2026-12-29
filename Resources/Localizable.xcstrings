@@ -6288,6 +6288,342 @@
           }
         }
       }
+    },
+    "Redigera profil": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera profil"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit profile"
+          }
+        }
+      }
+    },
+    "Familjemedlemmar": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Familjemedlemmar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Family members"
+          }
+        }
+      }
+    },
+    "Vuxens namn": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuxens namn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adult's name"
+          }
+        }
+      }
+    },
+    "Lägg till vuxen": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till vuxen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add adult"
+          }
+        }
+      }
+    },
+    "Lägg till en vuxen familjemedlem. Profilen kan senare kopplas till ett eget konto när familjedelning aktiveras.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till en vuxen familjemedlem. Profilen kan senare kopplas till ett eget konto när familjedelning aktiveras."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an adult family member. Their profile can later be linked to an account when family sharing is enabled."
+          }
+        }
+      }
+    },
+    "Vuxna": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuxna"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adults"
+          }
+        }
+      }
+    },
+    "Barnets namn": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barnets namn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Child's name"
+          }
+        }
+      }
+    },
+    "Lägg till barnprofil": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till barnprofil"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add child profile"
+          }
+        }
+      }
+    },
+    "Barnprofiler behöver inget eget konto. Koppla dem till födelsedagar, bokningar och aktiviteter.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barnprofiler behöver inget eget konto. Koppla dem till födelsedagar, bokningar och aktiviteter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Child profiles do not need their own account. Link them to birthdays, appointments and events."
+          }
+        }
+      }
+    },
+    "Barn": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Children"
+          }
+        }
+      }
+    },
+    "Profilen tas bort. Kalenderhändelserna finns kvar, men kopplingen till profilen rensas.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profilen tas bort. Kalenderhändelserna finns kvar, men kopplingen till profilen rensas."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The profile will be deleted. Calendar events will remain, but the link to this profile will be cleared."
+          }
+        }
+      }
+    },
+    "Här visas aviseringar som skapats på den här enheten.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Här visas aviseringar som skapats på den här enheten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications created on this device appear here."
+          }
+        }
+      }
+    },
+    "Det här är en delad sammanfattning. Öppna Hälsa för att se och hantera registrerade uppgifter.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här är en delad sammanfattning. Öppna Hälsa för att se och hantera registrerade uppgifter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a shared summary. Open Health to view and manage the recorded information."
+          }
+        }
+      }
+    },
+    "Hälsoärende": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hälsoärende"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health item"
+          }
+        }
+      }
+    },
+    "Ett tillgängligt iCloud-konto bevisar inte att Familjens CloudKit-container eller delning är aktiverad. Det måste verifieras separat efter FlareStore-signering.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett tillgängligt iCloud-konto bevisar inte att Familjens CloudKit-container eller delning är aktiverad. Det måste verifieras separat efter FlareStore-signering."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An available iCloud account does not prove that the Family CloudKit container or sharing is enabled. This must be verified separately after FlareStore signing."
+          }
+        }
+      }
+    },
+    "Funktioner som kräver separat test": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioner som kräver separat test"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Features requiring separate testing"
+          }
+        }
+      }
+    },
+    "Vi markerar inte dessa funktioner som klara bara för att ett certifikat visar motsvarande entitlement.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vi markerar inte dessa funktioner som klara bara för att ett certifikat visar motsvarande entitlement."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We do not mark these features as ready simply because a certificate shows the corresponding entitlement."
+          }
+        }
+      }
+    },
+    "Kontrollera igen": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollera igen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        }
+      }
+    },
+    "Behörighetskontroll": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behörighetskontroll"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capability check"
+          }
+        }
+      }
+    },
+    "Det här är en neutral sammanfattning. Öppna Hälsa för att hantera de registrerade uppgifterna.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här är en neutral sammanfattning. Öppna Hälsa för att hantera de registrerade uppgifterna."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a neutral summary. Open Health to manage the recorded information."
+          }
+        }
+      }
+    },
+    "Karta": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

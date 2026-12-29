@@ -1,6 +1,13 @@
 import Foundation
 import WidgetKit
 
+private extension Sequence where Element: Hashable {
+    func uniqued() -> [Element] {
+        var seen = Set<Element>()
+        return filter { seen.insert($0).inserted }
+    }
+}
+
 @MainActor
 enum CalendarWidgetSnapshotWriter {
     /// Only explicitly shared health visits may appear in the family widget.
@@ -14,12 +21,29 @@ enum CalendarWidgetSnapshotWriter {
             return (calendarItemID, record)
         }, by: { $0.0 })
 
-        return items.filter { item in
-            guard !privateCalendarIDs.contains(item.id) else { return false }
-            guard item.kind == .healthVisit else { return true }
-            guard let linkedRecords = recordsByCalendarID[item.id], !linkedRecords.isEmpty else { return false }
+        return items.compactMap { item in
+            guard !privateCalendarIDs.contains(item.id) else { return nil }
+            guard item.kind == .healthVisit else { return item }
+            guard let linkedRecords = recordsByCalendarID[item.id]?
+                .map(\.1)
+                .filter({ $0.familyID == item.familyID }),
+                  !linkedRecords.isEmpty else { return nil }
             // If inconsistent duplicate links exist, a private record always wins.
-            return linkedRecords.allSatisfy { $0.1.visibility == .sharedSummary }
+            guard linkedRecords.allSatisfy({ $0.visibility == .sharedSummary }) else { return nil }
+
+            // A shared summary must never expose the calendar item's free-text title,
+            // notes, location or other clinical details.
+            var safeItem = item
+            safeItem.title = linkedRecords.map { $0.type.title }.uniqued().joined(separator: " / ")
+            safeItem.details = nil
+            safeItem.location = nil
+            safeItem.latitude = nil
+            safeItem.longitude = nil
+            safeItem.memberIDs = Array(Set(linkedRecords.map(\.memberID)))
+            safeItem.isForEveryone = false
+            safeItem.responsibleMemberID = nil
+            safeItem.reminderOffsets = nil
+            return safeItem
         }
     }
 

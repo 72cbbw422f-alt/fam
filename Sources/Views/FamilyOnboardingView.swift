@@ -23,23 +23,22 @@ struct FamilyOnboardingView: View {
                             brandMark
                             Spacer()
                             Text("VÄLKOMMEN")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
-                                .tracking(2.2)
+                
+                                .familjenScaledFont(size: 10, weight: .bold, design: .rounded)                .tracking(2.2)
                                 .foregroundStyle(FamiljenTheme.muted)
                         }
                         .padding(.bottom, 34)
 
                         Text("Allt som hör\ner till. På ett ställe.")
-                            .font(.system(size: 34, weight: .semibold, design: .serif))
-                            .tracking(-0.8)
-                            .lineSpacing(1)
+                            .font(.system(si
+                            .familjenScaledFont(size: 34, weight: .semibold, design: .serif)                            .lineSpacing(1)
                             .foregroundStyle(FamiljenTheme.ink)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text("Skapa ert privata familjeutrymme och samla vardagens planer, viktiga datum och listor.")
                             .font(.system(size: 15, weight: .regular))
-                            .lineSpacing(4)
-                            .foregroundStyle(FamiljenTheme.muted)
+                      
+                            .familjenScaledFont(size: 15, weight: .regular)ljenTheme.muted)
                             .padding(.top, 12)
                             .padding(.bottom, 30)
 
@@ -55,8 +54,8 @@ struct FamilyOnboardingView: View {
                                 Text("Skapa familj")
                                 Spacer()
                                 Image(systemName: "arrow.right")
-                                    .font(.system(size: 14, weight: .semibold))
-                            }
+                   
+                                    .familjenScaledFont(size: 16, weight: .semibold)         }
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 20)
@@ -75,12 +74,12 @@ struct FamilyOnboardingView: View {
                                 .background(FamiljenTheme.champagne.opacity(0.18), in: Circle())
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Privat från första stund")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(FamiljenTheme.ink)
+                               
+                                    .familjenScaledFont(size: 13, weight: .semibold)     .foregroundStyle(FamiljenTheme.ink)
                                 Text("Uppgifterna sparas på den här iPhonen. Delning mellan familjens telefoner kommer i ett senare steg.")
                                     .font(.system(size: 12))
-                                    .lineSpacing(3)
-                                    .foregroundStyle(FamiljenTheme.muted)
+                                    .lineSpac
+                                    .familjenScaledFont(size: 12)amiljenTheme.muted)
                             }
                         }
                         .padding(16)
@@ -94,9 +93,8 @@ struct FamilyOnboardingView: View {
 
                         Spacer(minLength: 24)
                         Text("FAMILJEN  ·  VARDAGENS GEMENSAMMA PLATS")
-                            .font(.system(size: 9, weight: .semibold))
-                            .tracking(1.4)
-                            .foregroundStyle(FamiljenTheme.muted.opacity(0.75))
+                            .font(.system(size
+                            .familjenScaledFont(size: 9, weight: .semibold)                         .foregroundStyle(FamiljenTheme.muted.opacity(0.75))
                             .frame(maxWidth: .infinity)
                             .padding(.top, 28)
                     }
@@ -130,12 +128,12 @@ struct FamilyOnboardingView: View {
     private func inputField(_ title: String, placeholder: String, text: Binding<String>, field: Field) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 10, weight: .bold))
-                .tracking(1.5)
+          
+                .familjenScaledFont(size: 10, weight: .bold)      .tracking(1.5)
                 .foregroundStyle(FamiljenTheme.muted)
             TextField(placeholder, text: text)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(FamiljenTheme.ink)
+                .font(.system(siz
+                .familjenScaledFont(size: 16, weight: .medium)FamiljenTheme.ink)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .focused($focusedField, equals: field)

@@ -10,10 +10,10 @@ struct FamilyMoreView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text("Mer i Familjen")
-                            .familjenScaledFont(size: 29, weight: .semibold, design: .serif))
+                            .familjenScaledFont(size: 29, weight: .semibold, design: .serif)
                             .foregroundStyle(FamiljenTheme.ink)
                         Text("Inställningar och genvägar för ert gemensamma utrymme.")
-                            .familjenScaledFont(size: 15))
+                            .familjenScaledFont(size: 15)
                             .foregroundStyle(FamiljenTheme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -25,10 +25,10 @@ struct FamilyMoreView: View {
                                 icon("house.and.flag", color: FamiljenTheme.navy)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(store.family?.name ?? "Er familj")
-                                        .familjenScaledFont(size: 16, weight: .semibold))
+                                        .familjenScaledFont(size: 16, weight: .semibold)
                                         .foregroundStyle(FamiljenTheme.ink)
                                     Text("Ändra familjens namn")
-                                        .familjenScaledFont(size: 13))
+                                        .familjenScaledFont(size: 13)
                                         .foregroundStyle(FamiljenTheme.muted)
                                 }
                                 Spacer()
@@ -82,10 +82,10 @@ struct FamilyMoreView: View {
                             .background(FamiljenTheme.champagne.opacity(0.2), in: Circle())
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Era uppgifter stannar här")
-                                .familjenScaledFont(size: 15, weight: .semibold))
+                                .familjenScaledFont(size: 15, weight: .semibold)
                                 .foregroundStyle(FamiljenTheme.ink)
                             Text("Familjens information sparas lokalt på den här iPhonen. Delning mellan flera telefoner aktiveras först när säker familjesynkronisering är på plats.")
-                                .familjenScaledFont(size: 13))
+                                .familjenScaledFont(size: 13)
                                 .lineSpacing(3)
                                 .foregroundStyle(FamiljenTheme.muted)
                         }

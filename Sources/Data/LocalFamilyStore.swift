@@ -748,11 +748,96 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         var healthReminders: [HealthReminder]? = nil
     }
 
+    private func snapshotHasValidFamilyIntegrity(_ snapshot: Snapshot) -> Bool {
+        guard let family = snapshot.family else {
+            return snapshot.members.isEmpty && snapshot.items.isEmpty &&
+                (snapshot.skippedOccurrences ?? []).isEmpty &&
+                (snapshot.occurrenceOverrides ?? []).isEmpty &&
+                (snapshot.giftIdeas ?? []).isEmpty &&
+                (snapshot.christmasGifts ?? []).isEmpty &&
+                (snapshot.healthRecords ?? []).isEmpty &&
+                (snapshot.healthPrescriptions ?? []).isEmpty &&
+                (snapshot.medicationPickups ?? []).isEmpty &&
+                (snapshot.healthProfileInformation ?? []).isEmpty &&
+                (snapshot.healthReminders ?? []).isEmpty &&
+                snapshot.shoppingItems.isEmpty && (snapshot.messages ?? []).isEmpty
+        }
+
+        let members = snapshot.members
+        let items = snapshot.items
+        let memberIDs = Set(members.filter { $0.familyID == family.id }.map(\\.id))
+        let itemIDs = Set(items.filter { $0.familyID == family.id }.map(\\.id))
+        guard members.allSatisfy({ $0.familyID == family.id }),
+              items.allSatisfy({ $0.familyID == family.id }),
+              memberIDs.count == members.count,
+              itemIDs.count == items.count else { return false }
+
+        guard items.allSatisfy({ item in
+            item.memberIDs.allSatisfy { memberIDs.contains($0) } &&
+            (item.responsibleMemberID.map { memberIDs.contains($0) } ?? true)
+        }) else { return false }
+
+        let skipped = snapshot.skippedOccurrences ?? []
+        let overrides = snapshot.occurrenceOverrides ?? []
+        let records = snapshot.healthRecords ?? []
+        let prescriptions = snapshot.healthPrescriptions ?? []
+        let pickups = snapshot.medicationPickups ?? []
+        let profile = snapshot.healthProfileInformation ?? []
+        let reminders = snapshot.healthReminders ?? []
+        let ideas = snapshot.giftIdeas ?? []
+        let gifts = snapshot.christmasGifts ?? []
+        let messages = snapshot.messages ?? []
+
+        guard skipped.allSatisfy({ itemIDs.contains($0.seriesID) }),
+              overrides.allSatisfy({ itemIDs.contains($0.seriesID) && $0.item.familyID == family.id }),
+              records.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
+              prescriptions.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
+              pickups.allSatisfy({
+                  $0.familyID == family.id && memberIDs.contains($0.memberID) &&
+                  ($0.prescriptionID.map { prescriptionID in
+                      prescriptions.contains { $0.id == prescriptionID && $0.memberID == $0.memberID }
+                  } ?? true)
+              }),
+              profile.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
+              reminders.allSatisfy({ $0.familyID == family.id && memberIDs.contains($0.memberID) }),
+              ideas.allSatisfy({ memberIDs.contains($0.memberID) && itemIDs.contains($0.birthdayItemID) }),
+              gifts.allSatisfy({ $0.responsibleMemberID.map { memberIDs.contains($0) } ?? true }),
+              snapshot.shoppingItems.allSatisfy({ $0.listID == family.id }),
+              messages.allSatisfy({ memberIDs.contains($0.senderID) }) else { return false }
+
+        let healthRecordIDs = Set(records.map(\\.id))
+        let prescriptionIDs = Set(prescriptions.map(\\.id))
+        let pickupIDs = Set(pickups.map(\\.id))
+        guard records.allSatisfy({ record in
+            record.calendarItemID.map { calendarID in
+                items.contains { $0.id == calendarID && $0.kind == .healthVisit }
+            } ?? true
+        }),
+        pickups.allSatisfy({ $0.prescriptionID.map { prescriptionIDs.contains($0) } ?? true }),
+        reminders.allSatisfy({ reminder in
+            switch reminder.targetType {
+            case .record: return reminder.targetID.map { healthRecordIDs.contains($0) } ?? false
+            case .prescriptionRenewal: return reminder.targetID.map { prescriptionIDs.contains($0) } ?? false
+            case .medicationPickup: return reminder.targetID.map { pickupIDs.contains($0) } ?? false
+            case .custom: return true
+            }
+        }) else { return false }
+
+        return true
+    }
+
     private func loadFromDisk() {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
         do {
             let data = try Data(contentsOf: fileURL)
             let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
+            guard snapshotHasValidFamilyIntegrity(snapshot) else {
+                // Keep the original file untouched; a later save must not overwrite data
+                // whose family ownership or relationships cannot be trusted.
+                persistenceBlockedByCorruption = true
+                persistenceError = "Familjedata innehåller motstridiga kopplingar. Skrivningar har spärrats för att skydda originalfilen."
+                return
+            }
             family = snapshot.family
             members = snapshot.members
             items = snapshot.items

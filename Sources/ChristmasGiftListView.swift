@@ -45,7 +45,7 @@ struct ChristmasGiftListView: View {
                     .overlay(RoundedRectangle(cornerRadius: 19).stroke(FamiljenTheme.sand.opacity(0.7), lineWidth: 1))
                 }
                 Label("Listan sparas lokalt på den här iPhonen. Gemensam uppdatering mellan två telefoner kräver att iCloud-delning aktiveras.", systemImage: "iphone")
-                    .font(.system(size: 12))
+                    .familjenScaledFont(size: 12))
                     .foregroundStyle(FamiljenTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -78,10 +78,10 @@ struct ChristmasGiftListView: View {
                 .background(FamiljenTheme.champagne.opacity(0.2), in: RoundedRectangle(cornerRadius: 16))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Jul utan dubbelköp")
-                    .font(.system(size: 21, weight: .semibold, design: .serif))
+                    .familjenScaledFont(size: 21, weight: .semibold, design: .serif))
                     .foregroundStyle(FamiljenTheme.ink)
                 Text("Samla idéer, mottagare och ansvar på ett ställe.")
-                    .font(.system(size: 14))
+                    .familjenScaledFont(size: 14))
                     .foregroundStyle(FamiljenTheme.muted)
             }
             Spacer(minLength: 0)
@@ -105,14 +105,14 @@ struct ChristmasGiftListView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Julklappslistan är tom")
-                .font(.system(size: 18, weight: .semibold, design: .serif))
+                .familjenScaledFont(size: 18, weight: .semibold, design: .serif))
                 .foregroundStyle(FamiljenTheme.ink)
             Text("Lägg till första presenten och välj vem som ska få den och vem som ordnar inköpet.")
-                .font(.system(size: 14))
+                .familjenScaledFont(size: 14))
                 .foregroundStyle(FamiljenTheme.muted)
             Button { startNewGift() } label: {
                 Label("Lägg till första julklappen", systemImage: "plus")
-                    .font(.system(size: 14, weight: .semibold))
+                    .familjenScaledFont(size: 14, weight: .semibold))
             }
             .padding(.top, 5)
         }
@@ -135,21 +135,21 @@ struct ChristmasGiftListView: View {
             .buttonStyle(.plain)
             VStack(alignment: .leading, spacing: 4) {
                 Text(gift.title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .familjenScaledFont(size: 15, weight: .semibold))
                     .foregroundStyle(gift.status == .purchased ? FamiljenTheme.muted : FamiljenTheme.ink)
                     .strikethrough(gift.status == .purchased)
                 Text("Till: \(gift.recipient)")
-                    .font(.system(size: 13, weight: .medium))
+                    .familjenScaledFont(size: 13, weight: .medium))
                     .foregroundStyle(FamiljenTheme.navy)
                 HStack(spacing: 5) {
                     Text(gift.responsibleMemberID.flatMap { id in store.members.first { $0.id == id }?.displayName } ?? "Ingen ansvarig")
                     Text("·")
                     Text(gift.status.title)
                 }
-                .font(.system(size: 12))
+                .familjenScaledFont(size: 12))
                 .foregroundStyle(FamiljenTheme.muted)
                 if let note = gift.note, !note.isEmpty {
-                    Text(note).font(.system(size: 12)).foregroundStyle(FamiljenTheme.muted)
+                    Text(note).familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

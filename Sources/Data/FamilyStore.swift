@@ -54,6 +54,7 @@ final class FamilyStore: ObservableObject {
         messages = repository.messages
         persistenceError = repository.persistenceError
         CalendarWidgetSnapshotWriter.publish(
+            familyID: family?.id,
             familyName: family?.name,
             members: members,
             items: items,

@@ -1,20 +1,20 @@
 import SwiftUI
 
 private enum HealthArea: String, CaseIterable, Identifiable {
-    case overview = "Översikt"
-    case appointments = "Vårdbesök"
-    case medication = "Recept & läkemedel"
-    case followUps = "Uppföljningar"
-    case information = "Hälsoinformation"
+    case overview = "Overview"
+    case appointments = "Appointments"
+    case medication = "Prescriptions & medication"
+    case followUps = "Follow-ups"
+    case information = "Health information"
 
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .overview: return String(localized: "Översikt")
-        case .appointments: return String(localized: "Vårdbesök")
-        case .medication: return String(localized: "Recept & läkemedel")
-        case .followUps: return String(localized: "Uppföljningar")
-        case .information: return String(localized: "Hälsoinformation")
+        case .overview: return String(localized: "Overview")
+        case .appointments: return String(localized: "Appointments")
+        case .medication: return String(localized: "Prescriptions & medication")
+        case .followUps: return String(localized: "Follow-ups")
+        case .information: return String(localized: "Health information")
         }
     }
 }
@@ -87,7 +87,7 @@ struct FamilyHealthView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(FamiljenTheme.paper.ignoresSafeArea())
-            .navigationTitle("Hälsa")
+            .navigationTitle("Health")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -109,10 +109,10 @@ struct FamilyHealthView: View {
         HStack(spacing: 13) {
             CategoryIcon(kind: .healthVisit, size: 54)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Familjens hälsa")
+                Text("Family health")
                     .familjenScaledFont(size: 23, weight: .semibold, design: .serif)
                     .foregroundStyle(FamiljenTheme.ink)
-                Text("Vårdbesök, recept och uppföljningar samlade på ett ställe.")
+                Text("Appointments, prescriptions and follow-ups in one place.")
                     .familjenScaledFont(size: 14)
                     .foregroundStyle(FamiljenTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -126,7 +126,7 @@ struct FamilyHealthView: View {
     }
 
     private var areaPicker: some View {
-        Picker("Hälsoområde", selection: $selectedArea) {
+        Picker("Health area", selection: $selectedArea) {
             ForEach(HealthArea.allCases) { area in
                 Text(area.title).tag(area)
             }
@@ -136,7 +136,7 @@ struct FamilyHealthView: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 9)
         .background(.white, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .accessibilityLabel("Välj hälsoområde")
+        .accessibilityLabel("Choose health area")
     }
 
     @ViewBuilder
@@ -145,11 +145,11 @@ struct FamilyHealthView: View {
         case .overview:
             overviewContent
         case .appointments:
-            recordsContent(types: [.appointment], heading: "Vårdbesök", subtitle: "Planerade besök och tidigare vårdkontakter")
+            recordsContent(types: [.appointment], heading: "Appointments", subtitle: "Planned appointments and previous care contacts")
         case .medication:
             medicationContent
         case .followUps:
-            recordsContent(types: [.followUp, .testResult, .referral, .careContact, .note], heading: "Uppföljningar", subtitle: "Provsvar, remisser, återbesök och egna anteckningar")
+            recordsContent(types: [.followUp, .testResult, .referral, .careContact, .note], heading: "Follow-ups", subtitle: "Test results, referrals, follow-up visits and personal notes")
         case .information:
             informationContent
         }
@@ -158,13 +158,13 @@ struct FamilyHealthView: View {
     private var overviewContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 9) {
-                metricCard("\(upcomingRecords.count)", label: "Besök", symbol: "calendar")
-                metricCard("\(pendingRenewals.count)", label: "Recept", symbol: "doc.text")
-                metricCard("\(pendingPickups.count)", label: "Att hämta", symbol: "pills")
+                metricCard("\(upcomingRecords.count)", label: "Visits", symbol: "calendar")
+                metricCard("\(pendingRenewals.count)", label: "Prescriptions", symbol: "doc.text")
+                metricCard("\(pendingPickups.count)", label: "To collect", symbol: "pills")
             }
-            sectionHeader("Kommande hälsoärenden", subtitle: "Delad översikt och dina registrerade ärenden")
+            sectionHeader("Upcoming health items", subtitle: "Shared overview and your recorded items")
             if upcomingRecords.isEmpty && pendingRenewals.isEmpty && pendingPickups.isEmpty && activeReminders.isEmpty {
-                emptyCard("Inga kommande hälsoärenden", detail: "När du registrerar besök, recept eller påminnelser visas de här.")
+                emptyCard("No upcoming health items", detail: "Appointments, prescriptions and reminders you add will appear here.")
             } else {
                 VStack(spacing: 0) {
                     ForEach(upcomingRecords.prefix(5)) { record in
@@ -195,10 +195,10 @@ struct FamilyHealthView: View {
 
     private var medicationContent: some View {
         VStack(alignment: .leading, spacing: 15) {
-            sectionHeader("Recept", subtitle: "Giltighet och förnyelse hanteras separat från uthämtning")
-            actionButton("Lägg till recept", symbol: "plus") { activeEditor = .prescription(nil) }
+            sectionHeader("Prescriptions", subtitle: "Validity and renewals are managed separately from collection")
+            actionButton("Add prescription", symbol: "plus") { activeEditor = .prescription(nil) }
             if store.healthPrescriptions.isEmpty {
-                emptyCard("Inga recept registrerade", detail: "Lägg till läkemedel och följ receptets giltighet och uttag.")
+                emptyCard("No prescriptions recorded", detail: "Add medication and track prescription validity and refills.")
             } else {
                 VStack(spacing: 0) {
                     ForEach(store.healthPrescriptions.sorted { $0.medicationName.localizedCaseInsensitiveCompare($1.medicationName) == .orderedAscending }) { item in
@@ -213,13 +213,13 @@ struct FamilyHealthView: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
             }
 
-            sectionHeader("Uthämtning", subtitle: "Separata ärenden för läkemedel som ska hämtas")
-            actionButton("Registrera uthämtning", symbol: "plus") { activeEditor = .pickup(nil) }
+            sectionHeader("Collection", subtitle: "Separate items for medication that needs to be collected")
+            actionButton("Record collection", symbol: "plus") { activeEditor = .pickup(nil) }
             let allPendingPickups = store.medicationPickups
                 .filter { $0.status == .planned }
                 .sorted { $0.dueAt < $1.dueAt }
             if allPendingPickups.isEmpty {
-                emptyCard("Inget att hämta", detail: "Planerade uthämtningar visas här.")
+                emptyCard("Nothing to collect", detail: "Planned collections will appear here.")
             } else {
                 VStack(spacing: 0) {
                     ForEach(allPendingPickups) { item in
@@ -238,10 +238,10 @@ struct FamilyHealthView: View {
 
     private var informationContent: some View {
         VStack(alignment: .leading, spacing: 13) {
-            sectionHeader("Hälsoinformation", subtitle: "Viktig information kopplad till varje familjemedlem")
-            actionButton("Lägg till information", symbol: "plus") { activeEditor = .information(nil) }
+            sectionHeader("Health information", subtitle: "Viktig information kopplad till varje familjemedlem")
+            actionButton("Add information", symbol: "plus") { activeEditor = .information(nil) }
             if store.healthProfileInformation.isEmpty {
-                emptyCard("Ingen hälsoinformation registrerad", detail: "Här kan du samla allergier, intoleranser och viktiga vårdkontakter.")
+                emptyCard("No health information recorded", detail: "Keep allergies, intolerances and important healthcare contacts here.")
             } else {
                 VStack(spacing: 0) {
                     ForEach(store.healthProfileInformation) { item in
@@ -262,16 +262,16 @@ struct FamilyHealthView: View {
         let records = store.healthRecords.filter { types.contains($0.type) }.sorted { $0.startsAt > $1.startsAt }
         return VStack(alignment: .leading, spacing: 13) {
             sectionHeader(heading, subtitle: subtitle)
-            actionButton(heading == "Vårdbesök" ? "Lägg till vårdbesök" : "Lägg till uppföljning", symbol: "plus") {
+            actionButton(heading == "Appointments" ? "Add appointment" : "Add follow-up", symbol: "plus") {
                 activeEditor = .record(HealthRecord(
                     familyID: store.family?.id ?? UUID(),
                     memberID: store.members.first?.id ?? UUID(),
-                    type: heading == "Vårdbesök" ? .appointment : .followUp,
+                    type: heading == "Appointments" ? .appointment : .followUp,
                     title: "", startsAt: .now
                 ))
             }
             if records.isEmpty {
-                emptyCard("Inga registrerade ärenden", detail: "Registrerade poster visas här och kan öppnas för redigering.")
+                emptyCard("No recorded items", detail: "Recorded items will appear here and can be opened to edit.")
             } else {
                 VStack(spacing: 0) {
                     ForEach(records) { record in
@@ -289,7 +289,7 @@ struct FamilyHealthView: View {
     }
 
     private var privacyNote: some View {
-        Label("Privata poster visas inte i den gemensamma översikten. Synlighetsval sparas med varje post. Individuell inloggning och behörighetskontroll mellan personer är ännu inte aktiv i local-first-versionen.", systemImage: "lock.shield")
+        Label("Private entries are not shown in the shared overview. Visibility settings are saved with each entry. Individual sign-in and per-person access controls are not yet active in this local-first version.", systemImage: "lock.shield")
             .familjenScaledFont(size: 12)
             .foregroundStyle(FamiljenTheme.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -298,28 +298,28 @@ struct FamilyHealthView: View {
 
     private var addMenu: some View {
         Menu {
-            Button("Vårdbesök", systemImage: "stethoscope") {
+            Button("Appointments", systemImage: "stethoscope") {
                 activeEditor = .record(HealthRecord(
                     familyID: store.family?.id ?? UUID(), memberID: store.members.first?.id ?? UUID(),
                     type: .appointment, title: "", startsAt: .now
                 ))
             }
-            Button("Uppföljning", systemImage: "list.clipboard") {
+            Button("Follow-up", systemImage: "list.clipboard") {
                 activeEditor = .record(HealthRecord(
                     familyID: store.family?.id ?? UUID(), memberID: store.members.first?.id ?? UUID(),
                     type: .followUp, title: "", startsAt: .now
                 ))
             }
-            Button("Recept", systemImage: "doc.text") { activeEditor = .prescription(nil) }
-            Button("Läkemedel att hämta", systemImage: "pills") { activeEditor = .pickup(nil) }
-            Button("Hälsoinformation", systemImage: "heart.text.square") { activeEditor = .information(nil) }
-            Button("Egen påminnelse", systemImage: "bell.badge") { activeEditor = .reminder(nil) }
+            Button("Prescriptions", systemImage: "doc.text") { activeEditor = .prescription(nil) }
+            Button("Medication to collect", systemImage: "pills") { activeEditor = .pickup(nil) }
+            Button("Health information", systemImage: "heart.text.square") { activeEditor = .information(nil) }
+            Button("Personal reminder", systemImage: "bell.badge") { activeEditor = .reminder(nil) }
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(FamiljenTheme.navy)
         }
-        .accessibilityLabel("Lägg till hälsoärende")
+        .accessibilityLabel("Add health item")
     }
 
     @ViewBuilder
@@ -407,14 +407,14 @@ struct FamilyHealthView: View {
                 Text(item.medicationName).familjenScaledFont(size: 15, weight: .semibold).foregroundStyle(FamiljenTheme.ink)
                 Text(memberName(item.memberID)).familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
                 if let date = item.renewalDueAt {
-                    Text("Förnya: \(date.formatted(.dateTime.day().month(.abbreviated).year()))")
+                    Text("Renew: \(date.formatted(.dateTime.day().month(.abbreviated).year()))")
                         .familjenScaledFont(size: 12, weight: .medium).foregroundStyle(FamiljenTheme.navy)
                 }
-                Text("Uttag kvar: \(item.remainingRepeats.map { String($0) } ?? "Ej angivet")")
+                Text("Uttag kvar: \(item.remainingRepeats.map { String($0) } ?? "Not specified")")
                     .familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer(minLength: 0)
-            Text(item.renewalStatus == .due ? "Förnya" : item.renewalStatus == .requested ? "Begärt" : "Recept")
+            Text(item.renewalStatus == .due ? "Renew" : item.renewalStatus == .requested ? "Requested" : "Prescriptions")
                 .familjenScaledFont(size: 11, weight: .semibold).foregroundStyle(FamiljenTheme.navy)
         }
         .padding(.vertical, 12)
@@ -426,11 +426,11 @@ struct FamilyHealthView: View {
             Image(systemName: "bag").font(.system(size: 20)).foregroundStyle(FamiljenTheme.champagneDeep).frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.medicationName).familjenScaledFont(size: 15, weight: .semibold).foregroundStyle(FamiljenTheme.ink)
-                Text("\(memberName(item.memberID)) · Hämta senast \(item.dueAt.formatted(.dateTime.day().month(.abbreviated)))")
+                Text("\(memberName(item.memberID)) · Collect by \(item.dueAt.formatted(.dateTime.day().month(.abbreviated)))")
                     .familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer()
-            Text(item.status == .collected ? "Hämtat" : "Att hämta")
+            Text(item.status == .collected ? "Collected" : "To collect")
                 .familjenScaledFont(size: 11, weight: .semibold).foregroundStyle(FamiljenTheme.navy)
         }
         .padding(.vertical, 12)
@@ -479,7 +479,7 @@ struct FamilyHealthView: View {
     }
 
     private func memberName(_ id: UUID) -> String {
-        store.members.first(where: { $0.id == id })?.displayName ?? "Okänd profil"
+        store.members.first(where: { $0.id == id })?.displayName ?? "Unknown profile"
     }
 
     private var rowDivider: some View {

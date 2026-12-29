@@ -1216,6 +1216,54 @@
           }
         }
       }
+    },
+    "v. ": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "v. "
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wk. "
+          }
+        }
+      }
+    },
+    "Idag · ": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idag · "
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today · "
+          }
+        }
+      }
+    },
+    "Imorgon · ": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imorgon · "
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow · "
+          }
+        }
+      }
     }
   },
   "version": "1.0"

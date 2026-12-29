@@ -469,6 +469,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             guard latitude.isFinite, longitude.isFinite,
                   (-90...90).contains(latitude), (-180...180).contains(longitude) else { return }
         }
+
+        let existingRecord = healthRecords.first { $0.id == record.id && $0.familyID == family.id }
+        let previousCalendarID = existingRecord?.calendarItemID
         var updated = record
         updated.title = title
         updated.provider = Self.cleaned(updated.provider, limit: 120)
@@ -480,8 +483,11 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.updatedAt = .now
         let previousRecords = healthRecords
         let previousItems = items
+
         if updated.type == .appointment || updated.type == .followUp {
-            let calendarID = updated.calendarItemID ?? UUID()
+            // Reuse the persisted link when callers update a record without carrying
+            // its calendar ID; otherwise a new event would orphan the old one.
+            let calendarID = updated.calendarItemID ?? previousCalendarID ?? UUID()
             updated.calendarItemID = calendarID
             let calendarItem = FamilyItem(
                 id: calendarID, familyID: family.id, title: title, details: updated.notes,
@@ -499,15 +505,22 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             } else {
                 items.append(calendarItem)
             }
-        } else if let calendarID = updated.calendarItemID {
-            items.removeAll { $0.id == calendarID }
+        } else {
             updated.calendarItemID = nil
         }
+
         if let index = healthRecords.firstIndex(where: { $0.id == record.id && $0.familyID == family.id }) {
             healthRecords[index] = updated
         } else {
             healthRecords.append(updated)
         }
+
+        // Remove an obsolete linked event only when no other health record uses it.
+        if let previousCalendarID, previousCalendarID != updated.calendarItemID,
+           !healthRecords.contains(where: { $0.id != updated.id && $0.familyID == family.id && $0.calendarItemID == previousCalendarID }) {
+            items.removeAll { $0.id == previousCalendarID && $0.familyID == family.id }
+        }
+
         if !saveToDisk() {
             healthRecords = previousRecords
             items = previousItems

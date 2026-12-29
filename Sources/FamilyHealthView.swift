@@ -387,7 +387,7 @@ struct FamilyHealthView: View {
                 Text(item.title).familjenScaledFont(size: 15, weight: .semibold)).foregroundStyle(FamiljenTheme.ink)
                 Text("\(item.type.title) · \(memberName(item.memberID))")
                     .familjenScaledFont(size: 12, weight: .medium)).foregroundStyle(FamiljenTheme.muted)
-                Text(item.startsAt.formatted(.dateTime.day().month(.wide).year().hour().minute().locale(Locale(identifier: "sv_SE"))))
+                Text(item.startsAt.formatted(.dateTime.day().month(.wide).year().hour().minute().locale(Locale.current)))
                     .familjenScaledFont(size: 13, weight: .semibold)).foregroundStyle(FamiljenTheme.navy)
                 if let location = item.location, !location.isEmpty {
                     Text(location).familjenScaledFont(size: 12)).foregroundStyle(FamiljenTheme.muted)

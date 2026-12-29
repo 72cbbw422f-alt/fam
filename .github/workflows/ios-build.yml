@@ -2,8 +2,14 @@ name: iOS build
 
 on:
   push:
-    branches: [main, local-first-beta, feature/health-foundation, feature/ux-navigation-shopping, feature/shopping-search-aliases, feature/shopping-favorites, feature/shopping-recurring-items, feature/calendar-event-details, feature/calendar-widget]
+    branches: [main, local-first-beta, feature/health-foundation, feature/ux-navigation-shopping, feature/shopping-search-aliases, feature/shopping-favorites, feature/shopping-recurring-items, feature/calendar-event-details, feature/calendar-widget, test/widget-privacy-and-today-events]
   workflow_dispatch:
+    inputs:
+      build_device_ipa:
+        description: "Build an unsigned device IPA (requires explicit approval)"
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-build-${{ github.ref }}
@@ -59,6 +65,7 @@ jobs:
             build
 
   build-device-ipa:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_device_ipa == true
     name: Build unsigned IPA (iPhone)
     runs-on: macos-latest
     steps:

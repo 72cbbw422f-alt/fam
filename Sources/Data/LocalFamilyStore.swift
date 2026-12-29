@@ -170,7 +170,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             isActiveFamilyMember(memberID) && seenMemberIDs.insert(memberID).inserted
         }
         let validResponsibleID = members.first(where: {
-            $0.id == responsibleMemberID && $0.role != .child
+            $0.id == responsibleMemberID && $0.familyID == family.id && $0.role != .child
         })?.id
 
         let previousItems = items
@@ -357,8 +357,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func addGiftIdea(memberID: UUID, birthdayItemID: UUID, title: String, note: String?) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard members.contains(where: { $0.id == memberID }),
-              items.contains(where: { $0.id == birthdayItemID && $0.kind == .birthday }),
+        guard isActiveFamilyMember(memberID),
+              items.contains(where: { $0.id == birthdayItemID && $0.familyID == family?.id && $0.kind == .birthday }),
               !clean.isEmpty, clean.count <= 160 else { return }
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         giftIdeas.append(GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
@@ -368,8 +368,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func updateGiftIdea(_ idea: GiftIdea) {
         guard let index = giftIdeas.firstIndex(where: { $0.id == idea.id }),
-              members.contains(where: { $0.id == idea.memberID }),
-              items.contains(where: { $0.id == idea.birthdayItemID && $0.kind == .birthday }) else { return }
+              isActiveFamilyMember(idea.memberID),
+              items.contains(where: { $0.id == idea.birthdayItemID && $0.familyID == family?.id && $0.kind == .birthday }) else { return }
         let clean = idea.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 160 else { return }
         let previous = giftIdeas[index]

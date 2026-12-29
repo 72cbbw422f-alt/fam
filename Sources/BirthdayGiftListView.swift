@@ -100,7 +100,7 @@ struct BirthdayGiftListView: View {
                 Text("Till \(member.displayName)")
                     .font(.system(size: 22, weight: .semibold, design: .serif))
                     .foregroundStyle(FamiljenTheme.ink)
-                Text(birthday.startsAt.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
+                Text(birthday.startsAt.formatted(.dateTime.day().month(.wide).locale(Locale.current)).capitalized)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(FamiljenTheme.navy)
             }

@@ -117,8 +117,10 @@ private struct CalendarFamilyWidgetView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(event.title).font(compact ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
                     .foregroundStyle(navy).lineLimit(1)
+                    .privacySensitive()
                 Text("\(event.startsAt.formatted(date: .omitted, time: .shortened)) · \(event.participantLabel)")
                     .font(.system(size: 10)).foregroundStyle(navy.opacity(0.68)).lineLimit(1)
+                    .privacySensitive()
             }
         }
     }

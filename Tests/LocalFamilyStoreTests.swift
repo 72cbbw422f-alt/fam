@@ -1378,4 +1378,69 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertFalse(reloaded.items.contains { $0.id == calendarID })
     }
 
+
+    func testDeletingPrescriptionDetachesPickupAndDeletesRenewalReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let family = try XCTUnwrap(store.family)
+        let owner = try XCTUnwrap(store.members.first)
+        let dueDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let prescription = HealthPrescription(
+            familyID: family.id, memberID: owner.id, medicationName: "Läkemedel",
+            renewalDueAt: dueDate, renewalStatus: .due
+        )
+        store.saveHealthPrescription(prescription)
+        let pickup = MedicationPickup(
+            familyID: family.id, memberID: owner.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel", dueAt: dueDate
+        )
+        store.saveMedicationPickup(pickup)
+        XCTAssertTrue(store.healthReminders.contains {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        })
+
+        store.deleteHealthPrescription(prescription.id)
+
+        XCTAssertTrue(store.healthPrescriptions.isEmpty)
+        XCTAssertNil(store.medicationPickups.first?.prescriptionID)
+        XCTAssertFalse(store.healthReminders.contains {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.healthPrescriptions.isEmpty)
+        XCTAssertNil(reloaded.medicationPickups.first?.prescriptionID)
+        XCTAssertFalse(reloaded.healthReminders.contains {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        })
+    }
+
+    func testDeletingMedicationPickupAlsoDeletesLinkedReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let family = try XCTUnwrap(store.family)
+        let owner = try XCTUnwrap(store.members.first)
+        let pickup = MedicationPickup(
+            familyID: family.id, memberID: owner.id, medicationName: "Läkemedel",
+            dueAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveMedicationPickup(pickup)
+        XCTAssertTrue(store.healthReminders.contains {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        })
+
+        store.deleteMedicationPickup(pickup.id)
+
+        XCTAssertTrue(store.medicationPickups.isEmpty)
+        XCTAssertFalse(store.healthReminders.contains {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.medicationPickups.isEmpty)
+        XCTAssertFalse(reloaded.healthReminders.contains {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        })
+    }
+
 }

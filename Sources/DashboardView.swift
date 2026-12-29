@@ -110,10 +110,10 @@ struct DashboardView: View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Er familj")
+                    Text(String(localized: "Er familj"))
                         .font(.system(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(FamiljenTheme.ink)
-                    Text("Tillsammans i vardagen")
+                    Text(String(localized: "Tillsammans i vardagen"))
                         .font(.system(size: 14))
                         .foregroundStyle(FamiljenTheme.muted)
                 }
@@ -146,7 +146,7 @@ struct DashboardView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "calendar")
                         .foregroundStyle(FamiljenTheme.champagneDeep)
-                    Text("Nästa händelse")
+                    Text(String(localized: "Nästa händelse"))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(FamiljenTheme.muted)
                 }
@@ -161,7 +161,7 @@ struct DashboardView: View {
                         .foregroundStyle(FamiljenTheme.ink)
                         .lineLimit(2)
                     if item.isForEveryone {
-                        Text("Gäller hela familjen")
+                        Text(String(localized: "Gäller hela familjen"))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(FamiljenTheme.champagneDeep)
                     } else {
@@ -182,10 +182,10 @@ struct DashboardView: View {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text("Inget inplanerat")
+                    Text(String(localized: "Inget inplanerat"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.ink)
-                    Text("Lägg till nästa aktivitet")
+                    Text(String(localized: "Lägg till nästa aktivitet"))
                         .font(.system(size: 12))
                         .foregroundStyle(FamiljenTheme.muted)
                 }
@@ -358,7 +358,7 @@ struct DashboardView: View {
                     HStack(spacing: 10) {
                         CategoryIcon(kind: .birthday, size: 32)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Födelsedag snart")
+                            Text(String(localized: "Födelsedag snart"))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(FamiljenTheme.ink)
                             Text("\(birthday.title) · \(birthday.startsAt.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated)))")
@@ -389,7 +389,7 @@ struct DashboardView: View {
                             .foregroundStyle(FamiljenTheme.champagne)
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Inköpslista")
+                        Text(String(localized: "Inköpslista"))
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
                         Text(store.shoppingItems.filter { !$0.isChecked }.isEmpty
@@ -519,7 +519,7 @@ struct DashboardView: View {
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(FamiljenTheme.muted)
                 if item.isForEveryone {
-                    Text("Gäller hela familjen")
+                    Text(String(localized: "Gäller hela familjen"))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(FamiljenTheme.champagneDeep)
                 } else {
@@ -627,7 +627,7 @@ private struct DashboardItemDetailView: View {
                     }
                     if let details = item.details, !details.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Anteckningar")
+                            Text(String(localized: "Anteckningar"))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(FamiljenTheme.muted)
                             Text(details)
@@ -642,11 +642,11 @@ private struct DashboardItemDetailView: View {
                 .padding(20)
             }
             .background(FamiljenTheme.paper.ignoresSafeArea())
-            .navigationTitle("Aktivitetsdetaljer")
+            .navigationTitle(String(localized: "Aktivitetsdetaljer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Klart") { dismiss() }
+                    Button(String(localized: "Klart")) { dismiss() }
                 }
             }
         }

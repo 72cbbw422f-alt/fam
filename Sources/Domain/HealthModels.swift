@@ -8,8 +8,8 @@ enum HealthVisibility: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .personal: return "Privat"
-        case .sharedSummary: return "Visa i familjeöversikten"
+        case .personal: return String(localized: "Privat")
+        case .sharedSummary: return String(localized: "Visa i familjeöversikten")
         }
     }
 }
@@ -26,12 +26,12 @@ enum HealthRecordType: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .appointment: return "Vårdbesök"
-        case .followUp: return "Uppföljning"
-        case .testResult: return "Provsvar"
-        case .referral: return "Remiss"
-        case .careContact: return "Vårdkontakt"
-        case .note: return "Anteckning"
+        case .appointment: return String(localized: "Vårdbesök")
+        case .followUp: return String(localized: "Uppföljning")
+        case .testResult: return String(localized: "Provsvar")
+        case .referral: return String(localized: "Remiss")
+        case .careContact: return String(localized: "Vårdkontakt")
+        case .note: return String(localized: "Anteckning")
         }
     }
 }
@@ -46,10 +46,10 @@ enum HealthRecordStatus: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .planned: return "Planerat"
-        case .awaiting: return "Inväntar svar"
-        case .completed: return "Genomfört"
-        case .cancelled: return "Avbokat"
+        case .planned: return String(localized: "Planerat")
+        case .awaiting: return String(localized: "Inväntar svar")
+        case .completed: return String(localized: "Genomfört")
+        case .cancelled: return String(localized: "Avbokat")
         }
     }
 }
@@ -225,10 +225,10 @@ enum HealthInformationType: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .allergy: return "Allergi"
-        case .intolerance: return "Intolerans"
-        case .importantInformation: return "Viktig vårdinformation"
-        case .careContact: return "Vårdkontakt"
+        case .allergy: return String(localized: "Allergi")
+        case .intolerance: return String(localized: "Intolerans")
+        case .importantInformation: return String(localized: "Viktig vårdinformation")
+        case .careContact: return String(localized: "Vårdkontakt")
         }
     }
 }

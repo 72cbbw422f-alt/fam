@@ -83,6 +83,37 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
     }
 
+    func testFailedGiftAndMessageMutationsRollBackInMemoryState() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let ownerID = try XCTUnwrap(store.members.first?.id)
+        store.addMember(name: "Villemo")
+        let memberID = try XCTUnwrap(store.members.first(where: { $0.id != ownerID })?.id)
+        store.saveCalendarItem(
+            id: nil, title: "Födelsedag", details: nil, startsAt: .now,
+            kind: .birthday, memberIDs: [memberID], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let birthdayID = try XCTUnwrap(store.items.first?.id)
+        let originalGiftIdeas = store.giftIdeas
+        let originalChristmasGifts = store.christmasGifts
+        let originalMessages = store.messages
+
+        try FileManager.default.removeItem(at: directory.appendingPathComponent("snapshot.json"))
+        try Data("blocking file".utf8).write(to: directory.appendingPathComponent("snapshot.json"))
+
+        store.addGiftIdea(memberID: memberID, birthdayItemID: birthdayID, title: "Bok", note: nil)
+        XCTAssertEqual(store.giftIdeas, originalGiftIdeas)
+
+        store.addChristmasGift(recipient: "Villemo", title: "Present", note: nil, responsibleMemberID: ownerID)
+        XCTAssertEqual(store.christmasGifts, originalChristmasGifts)
+
+        store.sendMessage("Hej", conversationID: "family", kind: .family)
+        XCTAssertEqual(store.messages, originalMessages)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testFamilyMemberProfileIconIsBackwardCompatibleAndPersists() throws {
         let familyID = UUID()
         let memberID = UUID()

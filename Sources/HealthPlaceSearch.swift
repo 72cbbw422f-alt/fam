@@ -32,7 +32,7 @@ private final class HealthPlaceSearchModel: NSObject, ObservableObject, @preconc
 
     func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
         completions = []
-        errorMessage = "Platsförslag kunde inte hämtas. Du kan fortfarande ange adressen manuellt."
+        errorMessage = String(localized: "Place suggestions could not be loaded. You can still enter the address manually.")
     }
 
     func resolve(_ completion: MKLocalSearchCompletion) async -> MKMapItem? {
@@ -43,7 +43,7 @@ private final class HealthPlaceSearchModel: NSObject, ObservableObject, @preconc
             let response = try await MKLocalSearch(request: request).start()
             return response.mapItems.first
         } catch {
-            errorMessage = "Platsen kunde inte hämtas. Prova ett annat förslag eller skriv adressen manuellt."
+            errorMessage = String(localized: "The place could not be retrieved. Try another suggestion or enter the address manually.")
             return nil
         }
     }
@@ -65,7 +65,7 @@ struct HealthPlaceSearchField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("Sök mottagning eller plats", text: $location)
+            TextField("Search for a clinic or place", text: $location)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .focused($isFocused)
@@ -125,7 +125,7 @@ struct HealthPlaceSearchField: View {
             }
 
             if model.isResolving {
-                ProgressView("Hämtar plats …")
+                ProgressView("Retrieving place …")
                     .font(.caption)
             }
             if let error = model.errorMessage {
@@ -134,7 +134,7 @@ struct HealthPlaceSearchField: View {
                     .foregroundStyle(.secondary)
             }
             if latitude != nil && longitude != nil {
-                Label("Kartposition sparas för den valda platsen", systemImage: "mappin.and.ellipse")
+                Label("Map location is saved for the selected place", systemImage: "mappin.and.ellipse")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

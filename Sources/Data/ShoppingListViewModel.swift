@@ -10,90 +10,132 @@ final class ShoppingListViewModel: ObservableObject {
     @Published var newItemTitle = ""
     @Published var selectedCategory: ShoppingCategory = .other
     @Published var errorMessage: String?
-    private let store: any FamilyRepository
 
-    init(store: (any FamilyRepository)? = nil) {
-        self.store = store ?? FamilyRepositoryFactory.makeDefault()
+    private let repository: any ShoppingRepository
+    private var favoriteTitles: [String] = []
+
+    init(
+        store: (any FamilyRepository)? = nil,
+        repository: (any ShoppingRepository)? = nil
+    ) {
+        let resolvedStore = store ?? FamilyRepositoryFactory.makeDefault()
+        self.repository = repository ?? LocalShoppingRepositoryAdapter(store: resolvedStore)
     }
 
     func load() async {
         isLoading = true
-        items = store.shoppingItems.sorted {
-            if $0.isChecked != $1.isChecked { return !$0.isChecked }
-            return $0.createdAt < $1.createdAt
-        }
+        let snapshot = await repository.snapshot()
+        apply(snapshot)
         isLoading = false
     }
+
     var activeItems: [ShoppingItem] { items.filter { !$0.isChecked } }
-    var completedItems: [ShoppingItem] { items.filter(\.isChecked) }
+    var completedItems: [ShoppingItem] { items.filter(\\.isChecked) }
     var suggestions: [ShoppingItemSuggestion] {
-        ShoppingItemSuggestion.matching(newItemTitle, excluding: items.map(\.title))
+        ShoppingItemSuggestion.matching(newItemTitle, excluding: items.map(\\.title))
     }
     var favoriteSuggestions: [ShoppingItemSuggestion] {
         ShoppingItemSuggestion.catalog.filter { suggestion in
-            store.favoriteShoppingItemTitles.contains { $0.caseInsensitiveCompare(suggestion.title) == .orderedSame }
+            favoriteTitles.contains { $0.caseInsensitiveCompare(suggestion.title) == .orderedSame }
         }
     }
 
+    /// Remote observation is intentionally not implemented by the local adapter.
     func startRealtimeIfNeeded() async {}
     func stopRealtime() async {}
+
     func addItem() async {
         let title = newItemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, title.count <= 160, !isSaving else { return }
-        isSaving = true
-        store.addShoppingItem(title, category: selectedCategory)
-        await finishMutation()
-        if store.persistenceError == nil { newItemTitle = "" }
-        isSaving = false
+        guard !title.isEmpty, title.count <= 160 else { return }
+        let category = selectedCategory
+        let succeeded = await performMutation { [repository] in
+            await repository.addItem(title: title, category: category)
+        }
+        if succeeded { newItemTitle = "" }
     }
+
     func addSuggestion(_ suggestion: ShoppingItemSuggestion) async {
-        guard !isSaving else { return }
-        isSaving = true
-        store.addShoppingItem(suggestion.title, category: suggestion.category)
-        await finishMutation()
-        if store.persistenceError == nil {
+        let succeeded = await performMutation { [repository] in
+            await repository.addItem(title: suggestion.title, category: suggestion.category)
+        }
+        if succeeded {
             selectedCategory = suggestion.category
             newItemTitle = ""
         }
-        isSaving = false
     }
 
     func setFavorite(_ suggestion: ShoppingItemSuggestion, isFavorite: Bool) async {
-        store.setShoppingItemFavorite(suggestion.title, isFavorite: isFavorite)
-        await finishMutation()
+        _ = await performMutation { [repository] in
+            await repository.setFavorite(suggestion.title, isFavorite: isFavorite)
+        }
     }
 
     func setChecked(_ item: ShoppingItem, checked: Bool) async {
-        store.setShoppingItem(item.id, checked: checked)
-        await finishMutation()
+        _ = await performMutation { [repository] in
+            await repository.setChecked(item.id, checked: checked)
+        }
     }
+
     func delete(_ item: ShoppingItem) async {
-        store.deleteShoppingItem(item.id)
-        await finishMutation()
+        _ = await performMutation { [repository] in
+            await repository.deleteItem(item.id)
+        }
     }
 
     func clearCompleted() async {
-        guard !isSaving else { return }
-        isSaving = true
-        store.clearCompletedShoppingItems()
-        await finishMutation()
-        isSaving = false
+        _ = await performMutation { [repository] in
+            await repository.clearCompleted()
+        }
     }
 
     func clearAll() async {
-        guard !isSaving else { return }
-        isSaving = true
-        store.clearAllShoppingItems()
-        await finishMutation()
-        isSaving = false
+        _ = await performMutation { [repository] in
+            await repository.clearAll()
+        }
     }
 
-    private func finishMutation() async {
-        if let persistenceError = store.persistenceError {
-            errorMessage = persistenceError
-        } else {
+    private func performMutation(
+        _ operation: () async -> Result<RepositoryMutationReceipt, RepositoryFailure>
+    ) async -> Bool {
+        guard !isSaving else { return false }
+        isSaving = true
+        defer { isSaving = false }
+
+        switch await operation() {
+        case .success:
             errorMessage = nil
+            let snapshot = await repository.snapshot()
+            apply(snapshot)
+            return true
+        case let .failure(failure):
+            errorMessage = message(for: failure)
+            // The repository snapshot is authoritative after a failed/rolled-back write.
+            let snapshot = await repository.snapshot()
+            apply(snapshot)
+            return false
         }
-        await load()
+    }
+
+    private func apply(_ snapshot: ShoppingListSnapshot) {
+        items = snapshot.items.sorted {
+            if $0.isChecked != $1.isChecked { return !$0.isChecked }
+            return $0.createdAt < $1.createdAt
+        }
+        favoriteTitles = snapshot.favoriteTitles
+    }
+
+    private func message(for failure: RepositoryFailure) -> String {
+        switch failure {
+        case let .persistence(message), let .validation(message), let .unknown(message):
+            return message
+        case .notConfigured:
+            return "Inköpslistan är inte konfigurerad."
+        case .permissionDenied:
+            return "Du saknar behörighet att ändra inköpslistan."
+        case .unavailable:
+            return "Inköpslistan är tillfälligt otillgänglig."
+        case .conflict:
+            return "Inköpslistan har ändrats samtidigt. Läs in listan igen och försök på nytt."
+        }
     }
 }

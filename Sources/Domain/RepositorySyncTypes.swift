@@ -49,3 +49,93 @@ enum RepositorySyncState: Equatable, Sendable {
     case synchronized(lastSuccessfulSync: Date)
     case failed(RepositoryFailure)
 }
+
+
+/// The operation's intended storage boundary. Unknown data must never be
+/// promoted to shared-family scope by a default value.
+enum RepositoryDataScope: String, Codable, Equatable, Sendable {
+    case sharedFamily
+    case participantPrivate
+    case deviceLocal
+}
+
+/// A durable operation kind. Deletes remain explicit operations until acked.
+enum RepositoryOperationKind: String, Codable, Equatable, Sendable {
+    case create
+    case update
+    case delete
+}
+
+/// Persisted delivery lifecycle for a single logical mutation.
+enum RepositoryOutboxStatus: String, Codable, Equatable, Sendable {
+    case pending
+    case inFlight
+    case acknowledged
+    case retryScheduled
+    case terminalFailure
+}
+
+/// Metadata-only envelope for a queued command. Payload bytes are deliberately
+/// excluded: a storage adapter must resolve and validate a payload in the
+/// envelope's declared privacy scope before delivery.
+struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
+    let operationID: UUID
+    let familyID: UUID
+    let participantID: String
+    let entityID: UUID
+    let entityType: String
+    let kind: RepositoryOperationKind
+    let schemaVersion: Int
+    let scope: RepositoryDataScope
+    let baseChangeTag: String?
+    let createdAt: Date
+    var attemptCount: Int
+    var nextAttemptAt: Date?
+    var status: RepositoryOutboxStatus
+
+    init(
+        operationID: UUID,
+        familyID: UUID,
+        participantID: String,
+        entityID: UUID,
+        entityType: String,
+        kind: RepositoryOperationKind,
+        schemaVersion: Int,
+        scope: RepositoryDataScope,
+        baseChangeTag: String? = nil,
+        createdAt: Date,
+        attemptCount: Int = 0,
+        nextAttemptAt: Date? = nil,
+        status: RepositoryOutboxStatus = .pending
+    ) {
+        self.operationID = operationID
+        self.familyID = familyID
+        self.participantID = participantID
+        self.entityID = entityID
+        self.entityType = entityType
+        self.kind = kind
+        self.schemaVersion = schemaVersion
+        self.scope = scope
+        self.baseChangeTag = baseChangeTag
+        self.createdAt = createdAt
+        self.attemptCount = attemptCount
+        self.nextAttemptAt = nextAttemptAt
+        self.status = status
+    }
+}
+
+/// Opaque server cursor. Its contents are provider-owned and must be persisted
+/// only in device-local sync metadata, never in a shared family record.
+struct RepositoryRemoteChangeCursor: Codable, Equatable, Sendable {
+    let value: String
+    let savedAt: Date
+}
+
+/// Identifies the two revisions involved in a stale-write conflict without
+/// embedding either record's potentially private field values.
+struct RepositoryConflictMetadata: Codable, Equatable, Sendable {
+    let entityID: UUID
+    let baseChangeTag: String?
+    let currentServerChangeTag: String
+    let detectedAt: Date
+}

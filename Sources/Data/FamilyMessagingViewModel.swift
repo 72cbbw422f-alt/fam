@@ -1,261 +1,121 @@
-import SwiftUI
+import Combine
+import Foundation
 
-struct FamilyMessagesView: View {
-    @StateObject private var store = FamilyStore.shared
+@MainActor
+final class FamilyMessagingViewModel: ObservableObject {
+    @Published private(set) var family: Family?
+    @Published private(set) var members: [FamilyMember] = []
+    @Published private(set) var messages: [FamilyMessage] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var isSaving = false
+    @Published var errorMessage: String?
 
-    private var ownerID: UUID? { store.members.first(where: { $0.role == .owner })?.id }
+    private let repository: any FamilyMessagingRepository
+    private var changeCancellable: AnyCancellable?
+    private var loadGeneration: UInt64 = 0
+    private var snapshotGeneration: UInt64 = 0
+    private var mutationTail: Task<Bool, Never>?
+    private var pendingMutationCount = 0
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                introCard
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Familjen")
-                        .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
-                        .foregroundStyle(FamiljenTheme.ink)
-                    conversationRow(title: store.family?.name ?? "Familjechatten",
-                                    subtitle: latestText(for: "family") ?? "Skriv något till hela familjen",
-                                    symbol: "house.fill", conversationID: "family",
-                                    kind: .family, unread: unreadCount(for: "family"))
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Privata meddelanden")
-                        .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
-                        .foregroundStyle(FamiljenTheme.ink)
-                    ForEach(store.members.filter { $0.id != ownerID }) { member in
-                        conversationRow(title: member.displayName,
-                                        subtitle: latestText(for: member.id.uuidString) ?? "Starta en privat konversation",
-                                        symbol: "person.crop.circle.fill",
-                                        conversationID: member.id.uuidString,
-                                        kind: .direct, unread: unreadCount(for: member.id.uuidString))
-                    }
-                    if store.members.filter({ $0.id != ownerID }).isEmpty {
-                        Text("Lägg till familjemedlemmar under Mer för att kunna skapa privata konversationer.")
-                            .familjenScaledFont(size: 15)
-                            .foregroundStyle(FamiljenTheme.muted)
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                    }
+    init(repository: any FamilyMessagingRepository) {
+        self.repository = repository
+        changeCancellable = repository.changePublisher
+            .sink { [weak self] in
+                Task { @MainActor [weak self] in
+                    await self?.refreshSnapshot()
                 }
             }
-            .padding(18)
-            .frame(maxWidth: 900)
-            .frame(maxWidth: .infinity)
-        }
-        .background(FamiljenTheme.paper.ignoresSafeArea())
-        .navigationTitle("Meddelanden")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var introCard: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(.system(size: 23))
-                .foregroundStyle(FamiljenTheme.champagneDeep)
-                .frame(width: 46, height: 46)
-                .background(FamiljenTheme.sand.opacity(0.65), in: RoundedRectangle(cornerRadius: 15))
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Håll kontakten")
-                    .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
-                    .foregroundStyle(FamiljenTheme.ink)
-                Text("Samla familjens små meddelanden på ett ställe.")
-                    .familjenScaledFont(size: 15)
-                    .foregroundStyle(FamiljenTheme.muted)
+    func load() async {
+        loadGeneration &+= 1
+        let request = loadGeneration
+        isLoading = true
+        snapshotGeneration &+= 1
+        let snapshotRequest = snapshotGeneration
+        let snapshot = await repository.snapshot()
+        guard request == loadGeneration else { return }
+        if snapshotRequest == snapshotGeneration { apply(snapshot) }
+        isLoading = false
+    }
+
+    func messages(in conversationID: String) -> [FamilyMessage] {
+        messages.filter { $0.conversationID == conversationID }.sorted { $0.sentAt < $1.sentAt }
+    }
+
+    func unreadCount(in conversationID: String, currentMemberID: UUID?) -> Int {
+        messages.filter {
+            $0.conversationID == conversationID && $0.readAt == nil &&
+            (currentMemberID == nil || $0.senderID != currentMemberID)
+        }.count
+    }
+
+    func send(_ text: String, conversationID: String, kind: FamilyConversationKind) async -> Bool {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, clean.count <= 4000 else {
+            errorMessage = "Skriv ett meddelande på 1–4000 tecken."
+            return false
+        }
+        return await performMutation { [repository] in
+            await repository.sendMessage(clean, conversationID: conversationID, kind: kind)
+        }
+    }
+
+    func markRead(_ conversationID: String) async {
+        _ = await performMutation { [repository] in
+            await repository.markConversationRead(conversationID)
+        }
+    }
+
+    private func performMutation(
+        _ operation: @escaping @MainActor () async -> Result<RepositoryMutationReceipt, RepositoryFailure>
+    ) async -> Bool {
+        let previous = mutationTail
+        pendingMutationCount += 1
+        isSaving = true
+        let task = Task { @MainActor [weak self] in
+            if let previous { _ = await previous.value }
+            guard let self else { return false }
+            let result = await operation()
+            let succeeded: Bool
+            switch result {
+            case .success:
+                self.errorMessage = nil
+                succeeded = true
+            case .failure(let failure):
+                self.errorMessage = Self.message(for: failure)
+                succeeded = false
             }
-            Spacer(minLength: 0)
+            await self.refreshSnapshot()
+            self.pendingMutationCount -= 1
+            self.isSaving = self.pendingMutationCount > 0
+            return succeeded
         }
-        .padding(15)
-        .background(.white, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 19).stroke(FamiljenTheme.sand.opacity(0.7), lineWidth: 1))
+        mutationTail = task
+        return await task.value
     }
 
-    private func conversationRow(title: String, subtitle: String, symbol: String,
-                                 conversationID: String, kind: FamilyConversationKind,
-                                 unread: Int) -> some View {
-        NavigationLink {
-            FamilyChatView(title: title, conversationID: conversationID, kind: kind)
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .medium))
-                    .foregroundStyle(FamiljenTheme.navy)
-                    .frame(width: 49, height: 49)
-                    .background(FamiljenTheme.sand.opacity(0.55), in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .familjenScaledFont(size: 17, weight: .semibold)
-                        .foregroundStyle(FamiljenTheme.ink)
-                    Text(subtitle)
-                        .familjenScaledFont(size: 14)
-                        .foregroundStyle(FamiljenTheme.muted)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 4)
-                if unread > 0 {
-                    Text("\(unread)")
-                        .familjenScaledFont(size: 12, weight: .bold)
-                        .foregroundStyle(.white)
-                        .frame(minWidth: 23, minHeight: 23)
-                        .background(FamiljenTheme.champagneDeep, in: Circle())
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(FamiljenTheme.muted.opacity(0.7))
-                }
-            }
-            .padding(13)
-            .background(.white, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 17).stroke(FamiljenTheme.sand.opacity(0.65), lineWidth: 1))
+    private func refreshSnapshot() async {
+        snapshotGeneration &+= 1
+        let request = snapshotGeneration
+        let snapshot = await repository.snapshot()
+        guard request == snapshotGeneration else { return }
+        apply(snapshot)
+    }
+
+    private func apply(_ snapshot: FamilyMessagingSnapshot) {
+        family = snapshot.family
+        members = snapshot.members
+        messages = snapshot.messages
+    }
+
+    private static func message(for failure: RepositoryFailure) -> String {
+        switch failure {
+        case .persistence(let message), .validation(let message), .unknown(let message): message
+        case .notConfigured: "Meddelandena är inte konfigurerade."
+        case .permissionDenied: "Du saknar behörighet att skicka meddelanden."
+        case .unavailable: "Meddelandena är tillfälligt otillgängliga."
+        case .conflict: "Konversationen har ändrats på en annan enhet. Läs in igen."
         }
-        .buttonStyle(.plain)
-    }
-
-    private func latestText(for id: String) -> String? {
-        store.messages.filter { $0.conversationID == id }.max { $0.sentAt < $1.sentAt }?.text
-    }
-
-    private func unreadCount(for id: String) -> Int {
-        store.messages.filter { $0.conversationID == id && $0.readAt == nil && $0.senderID != ownerID }.count
-    }
-}
-
-private struct FamilyChatView: View {
-    @StateObject private var store = FamilyStore.shared
-    @State private var draft = ""
-    @FocusState private var composerFocused: Bool
-
-    let title: String
-    let conversationID: String
-    let kind: FamilyConversationKind
-
-    private var conversationMessages: [FamilyMessage] {
-        store.messages.filter { $0.conversationID == conversationID }.sorted { $0.sentAt < $1.sentAt }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            localOnlyNotice
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        if conversationMessages.isEmpty {
-                            emptyConversation
-                        }
-                        ForEach(conversationMessages) { message in
-                            messageBubble(message)
-                                .id(message.id)
-                        }
-                    }
-                    .padding(16)
-                }
-                .onChange(of: conversationMessages.count) { _, _ in
-                    if let last = conversationMessages.last {
-                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last.id, anchor: .bottom) }
-                    }
-                }
-            }
-        }
-        .background(FamiljenTheme.paper.ignoresSafeArea())
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom, spacing: 0) { composer }
-        .onAppear { store.markConversationRead(conversationID) }
-    }
-
-    private var localOnlyNotice: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "iphone")
-            Text("Lokal testchatt – synkronisering mellan telefoner aktiveras senare")
-                .familjenScaledFont(size: 12, weight: .medium)
-        }
-        .foregroundStyle(FamiljenTheme.champagneDeep)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 15)
-        .padding(.vertical, 10)
-        .background(FamiljenTheme.sand.opacity(0.48))
-    }
-
-    private var emptyConversation: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "bubble.left.and.bubble.right")
-                .font(.system(size: 34))
-                .foregroundStyle(FamiljenTheme.champagneDeep)
-            Text("Börja samtalet")
-                .familjenScaledFont(size: 19, weight: .semibold, design: .serif)
-                .foregroundStyle(FamiljenTheme.ink)
-            Text("Skriv det första meddelandet här.")
-                .familjenScaledFont(size: 15)
-                .foregroundStyle(FamiljenTheme.muted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 70)
-    }
-
-    private func messageBubble(_ message: FamilyMessage) -> some View {
-        let isMine = message.senderID == store.members.first(where: { $0.role == .owner })?.id
-        return HStack {
-            if isMine { Spacer(minLength: 48) }
-            VStack(alignment: .leading, spacing: 5) {
-                if kind == .family {
-                    Text(store.members.first(where: { $0.id == message.senderID })?.displayName ?? "Familjemedlem")
-                        .familjenScaledFont(size: 12, weight: .semibold)
-                        .foregroundStyle(isMine ? .white.opacity(0.8) : FamiljenTheme.champagneDeep)
-                }
-                Text(message.text)
-                    .familjenScaledFont(size: 16)
-                    .foregroundStyle(isMine ? .white : FamiljenTheme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(message.sentAt.formatted(.dateTime.hour().minute()))
-                    .familjenScaledFont(size: 11)
-                    .foregroundStyle(isMine ? .white.opacity(0.72) : FamiljenTheme.muted)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(isMine ? FamiljenTheme.navy : .white,
-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                if !isMine {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(FamiljenTheme.sand.opacity(0.8), lineWidth: 1)
-                }
-            }
-            if !isMine { Spacer(minLength: 48) }
-        }
-    }
-
-    private var composer: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            TextField("Skriv ett meddelande …", text: $draft, axis: .vertical)
-                .familjenScaledFont(size: 16)
-                .lineLimit(1...5)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(FamiljenTheme.paper, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(FamiljenTheme.sand, lineWidth: 1))
-                .focused($composerFocused)
-            Button(action: send) {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 43, height: 43)
-                    .background(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? FamiljenTheme.muted : FamiljenTheme.navy,
-                                in: Circle())
-            }
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityLabel("Skicka meddelande")
-        }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 10)
-        .background(.white)
-        .overlay(alignment: .top) { Rectangle().fill(FamiljenTheme.sand).frame(height: 1) }
-    }
-
-    private func send() {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        store.sendMessage(text, conversationID: conversationID, kind: kind)
-        draft = ""
     }
 }

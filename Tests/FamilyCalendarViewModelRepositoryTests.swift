@@ -210,6 +210,28 @@ final class FamilyCalendarViewModelRepositoryTests: XCTestCase {
         XCTAssertFalse(model.isLoading)
     }
 
+    func testLoadSupersededByMutationRefreshDoesNotLeaveLoadingActive() async {
+        let repository = FakeCalendarRepository(snapshot: makeSnapshot())
+        let model = FamilyCalendarViewModel(repository: repository)
+        let started = expectation(description: "Initial load started")
+        repository.delayNextSnapshot = true
+        repository.onDelayedSnapshotStarted = { started.fulfill() }
+        let pendingLoad = Task { await model.load() }
+        await fulfillment(of: [started], timeout: 1)
+
+        let saved = await model.save(
+            id: nil, title: "Ny aktivitet", details: nil, startsAt: .now, kind: .event,
+            memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+            isRecurringYearly: false, reminderOffsets: [], location: nil
+        )
+        XCTAssertTrue(saved)
+        XCTAssertFalse(model.isLoading)
+
+        repository.resumeDelayedSnapshot(with: makeSnapshot())
+        await pendingLoad.value
+        XCTAssertFalse(model.isLoading)
+    }
+
     func testConcurrentCalendarSavesAreQueuedInsteadOfDropped() async {
         let repository = FakeCalendarRepository(snapshot: makeSnapshot())
         let model = FamilyCalendarViewModel(repository: repository)

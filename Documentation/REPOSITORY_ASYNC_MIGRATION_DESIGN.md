@@ -164,3 +164,13 @@ The first domain-only step has been implemented without changing the existing `F
 - The types are currently groundwork only. They are not wired into the local store, UI, an outbox or CloudKit; no synchronization behavior has changed.
 - Both files were fetched back from the active branch after commit for source verification. XCTest has not been executed because this environment has no Xcode toolchain.
 - Commits: `479c6bb0ff1bb47aaffd0e92878f88868caaf65e` and `729d9ad3c7c9385ef757a300c00e3af2e34ad88c`.
+
+
+## Phase A progress — 2026-12-30 (shopping repository and view-model seam)
+
+- Added `ShoppingRepository` and `LocalShoppingRepositoryAdapter` as a local-only async boundary. The adapter returns typed mutation outcomes and labels successful writes `.localOnly`; it does not implement CloudKit or cross-device delivery.
+- Migrated `ShoppingListViewModel` to consume the async protocol for snapshots, favorites and all shopping mutations. Its default initializer retains the existing local provider through the adapter, while tests can inject a fake provider.
+- Mutation failures now remain operation-scoped: the view model maps the typed failure to UI copy and reloads the repository snapshot. Add-item and suggestion inputs are cleared only after a successful repository result.
+- Added `Tests/ShoppingListViewModelRepositoryTests.swift` with fake-provider coverage for successful add, typed persistence failure/input retention, snapshot-backed favorites, and suggestion failure/input retention.
+- Source was fetched back from the active branch for inspection. The tests have not been executed; no Xcode build or green CI result is claimed.
+- Latest verified branch HEAD: `0fe5ceedc7bc76a4bc3d524f0db6241748a8f14b`. No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.

@@ -1,6 +1,6 @@
 # Apple platform readiness
 
-This document is the implementation contract for moving the local-first beta to a real, shared Apple-platform family app. Keep this work on `local-first-beta` until the architecture and device tests are complete.
+This document is the implementation contract for moving the local-first beta to a real, shared Apple-platform family app. Keep this work on `test/widget-privacy-and-today-events` until the architecture and device tests are complete. Do not merge to `main` before the release gates pass.
 
 ## Product requirement
 
@@ -43,13 +43,15 @@ When membership and identifiers are available:
 
 ## Features that can be prepared before membership
 
-Current implementation progress on `local-first-beta`:
+Current implementation progress on `test/widget-privacy-and-today-events`:
 - `FamilyRepository` defines the provider-neutral data contract and a change publisher.
 - Dashboard, calendar, shopping and notification view models receive that contract through constructor injection.
 - `FamilyStore` is the observable UI facade; SwiftUI views no longer call `LocalFamilyStore` directly.
 - `LocalFamilyStore` is the current default provider and supports an injected file URL for isolated persistence tests.
-- The XcodeGen scheme explicitly includes the iOS unit-test bundle; CI runs tests before the simulator build.
-- This is still a local provider, not a CloudKit implementation. CI results and physical-device validation remain outstanding.
+- The XcodeGen scheme explicitly includes the iOS unit-test bundle, and `.github/workflows/ios-build.yml` defines the intended test/build pipeline.
+- The latest reviewed branch commits do not have a corresponding GitHub Actions push run, so no current green CI result is established.
+- Shopping mutation failures are propagated to the view model; success confirmations are shown only after successful local repository mutations.
+- This is still a local provider, not a CloudKit implementation. Xcode test/build execution and physical-device validation remain outstanding.
 
 
 - Complete SwiftUI screens and domain models.
@@ -76,4 +78,4 @@ A green simulator build is necessary but not sufficient. Before calling a featur
 
 ## Current beta limitations
 
-The current `local-first-beta` stores family data and messages independently on each iPhone. It has no real shared family identity, CloudKit sync, remote messaging or cross-device notification delivery. Treat these as prototype-only until the CloudKit implementation and two-device tests pass.
+The current `test/widget-privacy-and-today-events` stores family data and messages independently on each iPhone. It has no real shared family identity, CloudKit sync, remote messaging or cross-device notification delivery. Treat these as prototype-only until the CloudKit implementation and two-device tests pass.

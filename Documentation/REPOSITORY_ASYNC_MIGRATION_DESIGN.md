@@ -174,3 +174,13 @@ The first domain-only step has been implemented without changing the existing `F
 - Added `Tests/ShoppingListViewModelRepositoryTests.swift` with fake-provider coverage for successful add, typed persistence failure/input retention, snapshot-backed favorites, and suggestion failure/input retention.
 - Source was fetched back from the active branch for inspection. The tests have not been executed; no Xcode build or green CI result is claimed.
 - Latest verified branch HEAD: `0fe5ceedc7bc76a4bc3d524f0db6241748a8f14b`. No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase A progress — 2026-12-30 (shopping snapshot race protection)
+
+- Added request generations to `ShoppingListViewModel` so an older, slower snapshot read cannot overwrite a newer snapshot after a subsequent load or mutation refresh.
+- Made loading-state cleanup generation-aware: completion of an older overlapping load no longer clears the loading indicator while a newer load is still active.
+- Added `testOlderLoadCannotOverwriteNewerSnapshot` with a controllably delayed fake repository snapshot to cover out-of-order completion.
+- Updated source and test files were fetched back from the active branch and inspected. XCTest has not been executed; no Xcode build or green CI result is claimed.
+- Commits: `118fc3a03cbdd99b33cc5003bce53adf37553437` and `d23de25e2d24a5ed339f0b252e1db07028ea9eaa`. Latest verified branch HEAD: `d23de25e2d24a5ed339f0b252e1db07028ea9eaa`.
+- No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.

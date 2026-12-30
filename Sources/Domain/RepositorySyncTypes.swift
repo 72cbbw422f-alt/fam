@@ -193,3 +193,139 @@ struct RepositoryConflictMetadata: Codable, Equatable, Sendable {
     let currentServerChangeTag: String
     let detectedAt: Date
 }
+
+
+enum RepositoryOutboxStoreFailure: Error, Equatable, Sendable {
+    case operationIDCollision
+    case operationNotFound
+    case persistence(String)
+}
+
+/// File-backed outbox with actor isolation. Every state transition is written
+/// atomically before it becomes visible to callers.
+actor RepositoryOutboxStore {
+    private struct Snapshot: Codable {
+        var operations: [RepositoryOperationEnvelope] = []
+    }
+
+    private let fileURL: URL
+    private var snapshot: Snapshot
+
+    init(fileURL: URL) throws {
+        self.fileURL = fileURL
+        do {
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                let data = try Data(contentsOf: fileURL)
+                snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
+            } else {
+                snapshot = Snapshot()
+            }
+        } catch {
+            throw RepositoryOutboxStoreFailure.persistence(error.localizedDescription)
+        }
+
+        // An in-flight operation may have been interrupted by process death.
+        // Return it to pending so the same operation ID can be retried safely.
+        var recovered = snapshot
+        for index in recovered.operations.indices where recovered.operations[index].status == .inFlight {
+            recovered.operations[index].status = .pending
+        }
+        if recovered.operations != snapshot.operations {
+            do {
+                try Self.persist(recovered, to: fileURL)
+                snapshot = recovered
+            } catch {
+                throw RepositoryOutboxStoreFailure.persistence(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Enqueue is idempotent for an identical operation ID and envelope.
+    /// Reusing an ID for different content is treated as a programming error.
+    func enqueue(_ operation: RepositoryOperationEnvelope) throws {
+        if let existing = snapshot.operations.first(where: { $0.operationID == operation.operationID }) {
+            guard existing == operation else {
+                throw RepositoryOutboxStoreFailure.operationIDCollision
+            }
+            return
+        }
+        var candidate = snapshot
+        candidate.operations.append(operation)
+        try commit(candidate)
+    }
+
+    /// Claims the oldest eligible operation for the active identity.
+    /// Actor isolation ensures two callers cannot claim the same row.
+    func claimNext(
+        familyID: UUID,
+        participantID: String,
+        at date: Date
+    ) throws -> RepositoryOperationEnvelope? {
+        guard let index = snapshot.operations.indices
+            .filter({
+                let operation = snapshot.operations[$0]
+                guard operation.familyID == familyID,
+                      operation.participantID == participantID else { return false }
+                switch operation.status {
+                case .pending: return true
+                case .retryScheduled: return operation.nextAttemptAt.map { $0 <= date } ?? false
+                case .inFlight, .acknowledged, .terminalFailure: return false
+                }
+            })
+            .min(by: { snapshot.operations[$0].createdAt < snapshot.operations[$1].createdAt })
+        else { return nil }
+
+        var candidate = snapshot
+        try candidate.operations[index].markInFlight()
+        try commit(candidate)
+        return snapshot.operations[index]
+    }
+
+    func scheduleRetry(operationID: UUID, at date: Date) throws {
+        try update(operationID) { try $0.scheduleRetry(at: date) }
+    }
+
+    func acknowledge(operationID: UUID) throws {
+        try update(operationID) { try $0.acknowledge() }
+    }
+
+    func failPermanently(operationID: UUID) throws {
+        try update(operationID) { try $0.failPermanently() }
+    }
+
+    func allOperations() -> [RepositoryOperationEnvelope] {
+        snapshot.operations
+    }
+
+    private func update(
+        _ operationID: UUID,
+        mutation: (inout RepositoryOperationEnvelope) throws -> Void
+    ) throws {
+        guard let index = snapshot.operations.firstIndex(where: { $0.operationID == operationID }) else {
+            throw RepositoryOutboxStoreFailure.operationNotFound
+        }
+        var candidate = snapshot
+        try mutation(&candidate.operations[index])
+        try commit(candidate)
+    }
+
+    private func commit(_ candidate: Snapshot) throws {
+        do {
+            try Self.persist(candidate, to: fileURL)
+            snapshot = candidate
+        } catch {
+            throw RepositoryOutboxStoreFailure.persistence(error.localizedDescription)
+        }
+    }
+
+    private static func persist(_ snapshot: Snapshot, to fileURL: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(snapshot)
+        try data.write(to: fileURL, options: .atomic)
+    }
+}

@@ -25,7 +25,7 @@ struct FamilyMembersView: View {
                             Text(member.role == .child ? "Barnprofil" : (member.role == .owner ? "Familjeägare" : "Vuxenprofil"))
                                 .font(.caption).foregroundStyle(FamiljenTheme.muted)
                             if let date = birthdays[member.id] {
-                                Text("Födelsedag · " + date.formatted(.dateTime.day().month(.abbreviated)))
+                                Text("Födelsedag · " + date.formatted(.dateTime.locale(Locale.current).day().month(.abbreviated)))
                                     .font(.caption2).foregroundStyle(FamiljenTheme.muted)
                             }
                         }

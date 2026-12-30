@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// Async boundary for family and direct conversations. The local adapter is
@@ -5,6 +6,7 @@ import Foundation
 /// and conversation membership on the server, not trust conversationID from UI.
 @MainActor
 protocol FamilyMessagingRepository: AnyObject {
+    var changePublisher: AnyPublisher<Void, Never> { get }
     func snapshot() async -> FamilyMessagingSnapshot
     func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) async -> Result<RepositoryMutationReceipt, RepositoryFailure>
     func markConversationRead(_ conversationID: String) async -> Result<RepositoryMutationReceipt, RepositoryFailure>
@@ -20,6 +22,8 @@ struct FamilyMessagingSnapshot {
 final class LocalFamilyMessagingRepositoryAdapter: FamilyMessagingRepository {
     private let store: any FamilyRepository
     private var localRevision: Int64 = 0
+
+    var changePublisher: AnyPublisher<Void, Never> { store.changePublisher }
 
     init(store: any FamilyRepository) {
         self.store = store

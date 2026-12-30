@@ -190,7 +190,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             case .custom: return false
             }
         }
-        items.removeAll { $0.familyID == family.id && removedCalendarIDs.contains($0.id) }
+        // A calendar item can be referenced by more than one health record.
+        // Keep it while any surviving record still points to it.
+        let stillReferencedCalendarIDs = Set(healthRecords
+            .filter { $0.familyID == family.id }
+            .compactMap(\.calendarItemID))
+        items.removeAll {
+            $0.familyID == family.id &&
+            removedCalendarIDs.contains($0.id) &&
+            !stillReferencedCalendarIDs.contains($0.id)
+        }
         giftIdeas.removeAll { $0.memberID == id }
         for index in christmasGifts.indices where christmasGifts[index].responsibleMemberID == id {
             christmasGifts[index].responsibleMemberID = nil

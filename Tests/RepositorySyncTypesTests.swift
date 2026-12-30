@@ -86,4 +86,54 @@ final class RepositorySyncTypesTests: XCTestCase {
             conflict
         )
     }
+
+    func testOutboxLifecycleTracksRetryAndAcknowledgement() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var envelope = RepositoryOperationEnvelope(
+            operationID: UUID(),
+            familyID: UUID(),
+            participantID: "participant",
+            entityID: UUID(),
+            entityType: "ShoppingItem",
+            kind: .update,
+            schemaVersion: 1,
+            scope: .sharedFamily,
+            createdAt: now
+        )
+
+        try envelope.markInFlight()
+        XCTAssertEqual(envelope.status, .inFlight)
+        try envelope.scheduleRetry(at: now.addingTimeInterval(60))
+        XCTAssertEqual(envelope.status, .retryScheduled)
+        XCTAssertEqual(envelope.attemptCount, 1)
+        XCTAssertEqual(envelope.nextAttemptAt, now.addingTimeInterval(60))
+
+        try envelope.markInFlight()
+        try envelope.acknowledge()
+        XCTAssertEqual(envelope.status, .acknowledged)
+        XCTAssertNil(envelope.nextAttemptAt)
+    }
+
+    func testOutboxRejectsAcknowledgementBeforeDelivery() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var envelope = RepositoryOperationEnvelope(
+            operationID: UUID(),
+            familyID: UUID(),
+            participantID: "participant",
+            entityID: UUID(),
+            entityType: "ShoppingItem",
+            kind: .delete,
+            schemaVersion: 1,
+            scope: .sharedFamily,
+            createdAt: now
+        )
+
+        XCTAssertThrowsError(try envelope.acknowledge()) { error in
+            XCTAssertEqual(
+                error as? RepositoryOutboxTransitionFailure,
+                .invalidTransition(from: .pending, to: .acknowledged)
+            )
+        }
+        XCTAssertEqual(envelope.status, .pending)
+    }
 }

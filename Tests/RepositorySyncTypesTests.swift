@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import Familjen
 
@@ -325,7 +326,8 @@ final class RepositorySyncTypesTests: XCTestCase {
         )
 
         XCTAssertEqual(first, replay)
-        XCTAssertEqual(try await store.read(first), bytes)
+        let restored = try await store.read(first)
+        XCTAssertEqual(restored, bytes)
     }
 
     func testPayloadStoreRejectsSameKeyWithDifferentBytes() async throws {
@@ -362,8 +364,10 @@ final class RepositorySyncTypesTests: XCTestCase {
         )
 
         XCTAssertNotEqual(shared.scope, privateRef.scope)
-        XCTAssertEqual(try await store.read(shared), bytes)
-        XCTAssertEqual(try await store.read(privateRef), bytes)
+        let restoredShared = try await store.read(shared)
+        let restoredPrivate = try await store.read(privateRef)
+        XCTAssertEqual(restoredShared, bytes)
+        XCTAssertEqual(restoredPrivate, bytes)
     }
 
     func testPayloadStoreDetectsTamperedPayload() async throws {

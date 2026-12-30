@@ -306,6 +306,7 @@ final class RepositorySyncTypesTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? RepositoryOutboxStoreFailure, .invalidPayloadReference)
         }
-        XCTAssertTrue(await store.allOperations().isEmpty)
+        let storedOperations = await store.allOperations()
+        XCTAssertTrue(storedOperations.isEmpty)
     }
 }

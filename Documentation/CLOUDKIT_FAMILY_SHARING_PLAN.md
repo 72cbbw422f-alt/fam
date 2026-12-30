@@ -296,3 +296,15 @@ A follow-up review found that comparing the entire envelope during enqueue would
 The store now compares immutable operation/routing metadata for a repeated operation ID and leaves the existing delivery state untouched. Reusing the same ID with different family, participant, entity, kind, schema, privacy scope, base change tag or creation time is still rejected. A regression test replays enqueue after claim and verifies that the single stored operation remains in-flight.
 
 This does not solve payload-level idempotency: payload references and their immutable content hash are still required before remote delivery can be considered safe.
+
+
+### Payload reference and integrity checkpoint — 2026-12-30
+
+The outbox envelope now supports an immutable `RepositoryPayloadReference` containing a local storage key, privacy scope, schema version, byte count and SHA-256 digest. The payload bytes are intentionally not embedded in the outbox metadata file.
+
+- Enqueue rejects malformed reference metadata and any mismatch between the operation scope and payload-reference scope.
+- The reference can verify that resolved bytes match the recorded byte count and SHA-256 digest before a transport uses them.
+- Replaying the same operation ID also compares the immutable payload reference, so a different payload digest cannot silently reuse the original operation ID.
+- Tests cover byte-integrity verification, Codable round-trip and rejection of a participant-private payload attached to a shared-family operation.
+
+This is still an integrity descriptor, not a payload store. There is no implementation yet for writing, reading, protecting, migrating or deleting payload bytes. The local family snapshot and outbox are still separate files, so atomic local mutation-plus-enqueue has not been achieved. Do not mark mutations as queued based on this work alone.

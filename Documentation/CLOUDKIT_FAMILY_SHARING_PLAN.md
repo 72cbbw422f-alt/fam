@@ -156,3 +156,49 @@ The current branch now contains the first operation-outcome groundwork, but it i
 Before implementing a CloudKit adapter, complete a repository-wide classification table for each model and field (shared family data, participant-private data, device-only data), including all health models and free-text fields. Then define the async command/read contract and durable outbox semantics, including operation-ID persistence, retry idempotency, conflict resolution and account-switch behavior. Keep the CloudKit implementation behind a separate provider boundary until those contracts and their tests are in place.
 
 No CloudKit capability, container, CKShare flow, remote sync, or two-device behavior is claimed as implemented by this checkpoint.
+
+
+## Data classification baseline — 2026-12-30
+
+This is a conservative schema-level baseline for the first CloudKit mapping. It is not a claim that CloudKit records or field-level access controls exist yet. “Shared zone” below means the family CKShare only after an explicit family has been created and membership has been accepted. “Private” means the participant's private database or local encrypted storage, not a field hidden only by the UI.
+
+| Model / field group | Initial placement | Mapping rule |
+|---|---|---|
+| `Family` identity and display name | Shared family zone | Root metadata only; membership/owner authority comes from CloudKit participants, never the UUID alone. |
+| `FamilyMember` child/adult display name, role, symbol | Shared family zone | Shared family profile data. Adult role is descriptive only until tied to an authenticated CloudKit participant. |
+| `FamilyMember.linkedUserID` | Do not map as authentication | Legacy UUID is not a CloudKit identity. Replace with a separate participant mapping keyed by CloudKit participant identity. |
+| `FamilyItem` ordinary family calendar fields | Shared family zone, subject to explicit event visibility | Title, dates, participants, recurrence and location can reveal sensitive routines; share only as family-calendar content, never treat a family zone as public. |
+| `FamilyItem` healthVisit and any health-linked calendar item | Private by default | A health visit may only publish a deliberately constructed summary after explicit `sharedSummary` consent. Never upload raw details, notes, provider, clinic, address, coordinates or reminder offsets into the shared record. Fail closed for orphaned/ambiguous links. |
+| Occurrence exceptions and overrides | Follow parent calendar item's scope | Reject orphaned or cross-family references; an override must not widen the parent item's visibility. |
+| `ShoppingList`, `ShoppingItem` | Shared family zone | Item title, category, checked state and timestamps are shared household state. Resolve concurrent check-state changes deterministically and document the policy. |
+| `GiftIdea` | Participant-private initially | Gift notes and ordered state may reveal a surprise. Do not share until a product-level visibility/recipient policy is defined. |
+| `ChristmasGift` | Shared family zone only if explicitly treated as collaborative | Recipient, title, note and purchase state can reveal surprises; default to private until the UI offers a clear shared/private choice. |
+| `FamilyMessage` with kind `family` | Shared family zone | Sender must map to an accepted participant; stable message ID, ordering and read-state rules required. |
+| `FamilyMessage` with kind `direct` | Restricted participant scope, not whole-family by default | The model currently has no explicit recipient/participant set. Do not map direct messages to a family-wide shared zone until conversation membership is modelled and validated. |
+| `FamilyNotification` | Device-local initially | Model has no recipient or participant scope. Do not broadcast notifications to every share participant; redesign with explicit audience and privacy classification first. |
+| All `HealthRecord` fields | Participant-private by default | This includes type, title, date, provider, clinic, location, address, coordinates, notes, status, reminders and calendar linkage. `sharedSummary` must be a separate projection containing only approved summary fields; it must not expose the source record. |
+| All `HealthPrescription` fields | Participant-private by default | Medication name, validity, repeats, renewal state and notes are sensitive. A future shared projection requires explicit consent and minimal fields. |
+| All `MedicationPickup` fields | Participant-private by default | Medication name, prescription link, due date and status remain private unless a separately approved sharing flow is added. |
+| All `HealthProfileInformation` fields | Participant-private by default | Allergy, intolerance, care contact and important information are sensitive even when the display label sounds operational. |
+| All `HealthReminder` fields | Device-local/private by default | Reminder title, target ID and fire time can disclose health information. Local notification scheduling state must not be shared. |
+| Local outbox, retry state, server change tokens, sync diagnostics | Device-local | Persist operation IDs and delivery state locally; never place tokens or diagnostics in the shared family zone. |
+
+### Non-negotiable enforcement rules
+
+1. Default unknown models, fields, enum cases and references to private/rejected; never default them to shared.
+2. Enforce family ID and accepted participant membership at the repository boundary for every read and write. UI filtering is not authorization.
+3. For health data, a `sharedSummary` flag is not permission to serialize the full source model. Build a distinct allow-listed summary record and test that private fields are absent.
+4. A shared record must not contain a reference that lets another participant fetch a private record without an independently authorized path.
+5. Account switching must clear the active family projection and stop subscriptions before loading another participant's data.
+6. Participant removal must revoke CKShare access and invalidate cached shared data; deleting a profile row alone is insufficient.
+7. Until direct-message recipients, notification audiences and gift visibility are explicit in the domain model, those records remain outside the shared zone.
+
+### Open product decisions before schema freeze
+
+- Should gift ideas be visible to all adults, or only the adult who created them?
+- Should Christmas gifts be collaborative or support private surprises?
+- What exact fields may be included in a shared health summary, and who can approve that visibility for a child profile?
+- What are the participant IDs for a direct conversation, and who can add/remove participants?
+- Which notification events are family-wide versus participant/device-specific?
+
+These decisions are intentionally left open rather than guessed. No production CloudKit code should be generated from this baseline until the open decisions and authorization tests are settled.

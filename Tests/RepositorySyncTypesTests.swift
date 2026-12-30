@@ -544,4 +544,68 @@ final class RepositorySyncTypesTests: XCTestCase {
         XCTAssertTrue(operations.isEmpty)
     }
 
+
+    func testLocalTransactionReplayWithSameOperationIDDoesNotOverwriteSnapshot() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try RepositoryLocalTransactionStore(
+            fileURL: directory.appendingPathComponent("transaction.json")
+        )
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(), familyID: UUID(), participantID: "participant-a",
+            entityID: UUID(), entityType: "ShoppingItem", kind: .create,
+            schemaVersion: 1, scope: .sharedFamily,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let firstRevision = try await store.commit(
+            familySnapshot: Data("first".utf8), payloadWrites: [], operation: operation
+        )
+        let replayRevision = try await store.commit(
+            familySnapshot: Data("stale-replay".utf8), payloadWrites: [], operation: operation
+        )
+        let snapshot = await store.currentFamilySnapshot()
+        XCTAssertEqual(firstRevision, 1)
+        XCTAssertEqual(replayRevision, firstRevision)
+        XCTAssertEqual(snapshot, Data("first".utf8))
+    }
+
+    func testLocalTransactionRejectsOperationIDCollisionWithoutChangingState() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try RepositoryLocalTransactionStore(
+            fileURL: directory.appendingPathComponent("transaction.json")
+        )
+        let operationID = UUID()
+        let createdAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = RepositoryOperationEnvelope(
+            operationID: operationID, familyID: UUID(), participantID: "participant-a",
+            entityID: UUID(), entityType: "ShoppingItem", kind: .create,
+            schemaVersion: 1, scope: .sharedFamily, createdAt: createdAt
+        )
+        let collision = RepositoryOperationEnvelope(
+            operationID: operationID, familyID: UUID(), participantID: "participant-a",
+            entityID: UUID(), entityType: "ShoppingItem", kind: .delete,
+            schemaVersion: 1, scope: .sharedFamily, createdAt: createdAt
+        )
+        _ = try await store.commit(
+            familySnapshot: Data("committed".utf8), payloadWrites: [], operation: first
+        )
+        do {
+            _ = try await store.commit(
+                familySnapshot: Data("collision".utf8), payloadWrites: [], operation: collision
+            )
+            XCTFail("Expected operation ID collision to be rejected")
+        } catch {
+            XCTAssertEqual(error as? RepositoryLocalTransactionFailure, .operationIDCollision)
+        }
+        let revision = await store.currentRevision()
+        let snapshot = await store.currentFamilySnapshot()
+        let operations = await store.operations()
+        XCTAssertEqual(revision, 1)
+        XCTAssertEqual(snapshot, Data("committed".utf8))
+        XCTAssertEqual(operations.map(\.operationID), [operationID])
+    }
+
 }

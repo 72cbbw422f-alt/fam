@@ -1172,3 +1172,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testet verifierar att både tidigare förekomständringar och överhoppningsundantag finns kvar efter persistensfelet.
 - Granskad implementation återställer båda samlingarna när snapshot-skrivningen misslyckas.
 - Testet är endast tillagt i källkoden; XCTest har inte körts i denna miljö.
+
+
+## Produktbeslut – Familjens kalender är fristående från Apple Kalender
+
+- Familjens kalender ska vara en egen kalenderfunktion med egna familjeaktiviteter och de inbyggda kategorierna/ikonerna som redan finns i appen.
+- Ingen läsning eller import från Apple Kalender och ingen skrivning/export dit. Ingen EventKit-koppling i den första versionen.
+- Apple Kalender ska inte vara en datakälla eller ett synkroniseringsmål. Familjens egna poster lagras i Familjens datalager.
+- Egna kategorier med valbar ikon är en möjlig framtida utökning, men ska inte blockera den första TestFlight-versionen. Behåll nuvarande inbyggda kategorier tills en separat UX- och datamodellgranskning är gjord.
+- Uppdaterade den lokala testplanen så att den verifierar frånvaron av Apple Kalender-integration i stället för att testa import.

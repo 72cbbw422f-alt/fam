@@ -392,3 +392,112 @@ actor RepositoryOutboxStore {
         try data.write(to: fileURL, options: .atomic)
     }
 }
+
+enum RepositoryPayloadStoreFailure: Error, Equatable, Sendable {
+    case invalidReference
+    case keyCollision
+    case missingPayload
+    case integrityFailure
+    case persistence(String)
+}
+
+/// Scope-partitioned local payload storage. Keys are hashed before becoming
+/// filenames; caller-controlled strings are never used as filesystem paths.
+actor RepositoryPayloadStore {
+    private let rootURL: URL
+
+    init(rootURL: URL) throws {
+        self.rootURL = rootURL
+        do {
+            try FileManager.default.createDirectory(
+                at: rootURL,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            throw RepositoryPayloadStoreFailure.persistence(error.localizedDescription)
+        }
+    }
+
+    func put(
+        _ data: Data,
+        storageKey: String,
+        scope: RepositoryDataScope,
+        schemaVersion: Int
+    ) throws -> RepositoryPayloadReference {
+        let reference = RepositoryPayloadReference(
+            storageKey: storageKey,
+            scope: scope,
+            schemaVersion: schemaVersion,
+            data: data
+        )
+        guard reference.hasValidMetadata else {
+            throw RepositoryPayloadStoreFailure.invalidReference
+        }
+
+        let destination = fileURL(for: reference)
+        do {
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if FileManager.default.fileExists(atPath: destination.path) {
+                let existing = try Data(contentsOf: destination)
+                guard existing == data else {
+                    throw RepositoryPayloadStoreFailure.keyCollision
+                }
+                return reference
+            }
+            try data.write(to: destination, options: .atomic)
+            return reference
+        } catch let failure as RepositoryPayloadStoreFailure {
+            throw failure
+        } catch {
+            throw RepositoryPayloadStoreFailure.persistence(error.localizedDescription)
+        }
+    }
+
+    func read(_ reference: RepositoryPayloadReference) throws -> Data {
+        guard reference.hasValidMetadata else {
+            throw RepositoryPayloadStoreFailure.invalidReference
+        }
+        let url = fileURL(for: reference)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw RepositoryPayloadStoreFailure.missingPayload
+        }
+        do {
+            let data = try Data(contentsOf: url)
+            guard reference.verifies(data) else {
+                throw RepositoryPayloadStoreFailure.integrityFailure
+            }
+            return data
+        } catch let failure as RepositoryPayloadStoreFailure {
+            throw failure
+        } catch {
+            throw RepositoryPayloadStoreFailure.persistence(error.localizedDescription)
+        }
+    }
+
+    func delete(_ reference: RepositoryPayloadReference) throws {
+        guard reference.hasValidMetadata else {
+            throw RepositoryPayloadStoreFailure.invalidReference
+        }
+        let url = fileURL(for: reference)
+        do {
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
+        } catch {
+            throw RepositoryPayloadStoreFailure.persistence(error.localizedDescription)
+        }
+    }
+
+    private func fileURL(for reference: RepositoryPayloadReference) -> URL {
+        let keyDigest = SHA256.hash(data: Data(reference.storageKey.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        return rootURL
+            .appendingPathComponent(reference.scope.rawValue, isDirectory: true)
+            .appendingPathComponent(String(keyDigest.prefix(2)), isDirectory: true)
+            .appendingPathComponent(keyDigest + ".payload", isDirectory: false)
+    }
+}

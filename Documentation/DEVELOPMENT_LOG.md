@@ -1209,3 +1209,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Hittade två fallback-texter i `CalendarWidgetEvent.participantLabel` som returnerades som vanliga Swift-strängar i stället för lokaliserade strängar. De kunde därför visas på svenska även när enheten använder engelska.
 - Ändrade fallback-texterna till `String(localized:)` och gjorde berörda XCTest-förväntningar språkmedvetna.
 - XCTest och visuell kontroll på enhet/simulator återstår.
+
+
+## Internationalisering – tidsformat i notiser och lokala påminnelser
+
+- Granskade datum- och tidsvisning i hälsosektionen, notislistan och schemaläggaren för lokala påminnelser.
+- Notislistans tidsstämplar och detaljvyn använder nu uttryckligen enhetens aktuella locale.
+- Tiden i kalenderpåminnelser som levereras via iOS-notiser formateras också med enhetens locale.
+- Kontrollerade de synliga textnycklarna i hälso- och notisvyerna mot `Localizable.xcstrings`; samtliga granskade nycklar fanns i katalogen.
+- XCTest, Xcode-bygge och visuell kontroll på enhet/simulator återstår.

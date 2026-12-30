@@ -9,6 +9,14 @@ Native iOS family planner built with SwiftUI.
 - No chores or general task-management module
 - Family profiles are separate from login accounts, so children can be represented without accounts
 
+## Internationalization
+
+- Familjen is intended to be an international app, not a Sweden-only product.
+- Swedish and English are the currently configured and localized languages; the string catalog contains 429 keys translated in both languages.
+- User-facing dates and times should use locale-aware Foundation formatting. Week numbering must remain ISO-based where the calendar design explicitly requires it, while labels are localized.
+- Do not hard-code Swedish-only assumptions into UI, widgets, notifications, onboarding or data models. Add further languages and regional behavior through localization and locale-aware formatting.
+- Specific launch countries, additional languages and the default-language policy must be confirmed as product decisions rather than assumed.
+
 ## Current local-first beta
 - Local JSON persistence on each iPhone.
 - No sign-in, backend, CloudKit or cross-device synchronization in this beta.

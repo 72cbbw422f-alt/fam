@@ -732,6 +732,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               prescription.remainingRepeats.map({ $0 >= 0 }) ?? true else {
             return .failure(.validation("Ange ett giltigt läkemedelsnamn och antal uttag."))
         }
+        if let existing = healthPrescriptions.first(where: {
+            $0.id == prescription.id && $0.familyID == family.id
+        }), existing.memberID != prescription.memberID,
+           medicationPickups.contains(where: {
+               $0.familyID == family.id && $0.prescriptionID == prescription.id
+           }) {
+            return .failure(.validation("Receptets familjemedlem kan inte ändras medan läkemedelsuttag är kopplade till receptet."))
+        }
         var updated = prescription
         updated.medicationName = name
         updated.notes = Self.cleaned(updated.notes, limit: 2000)
@@ -885,9 +893,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 medicationPickups.contains { $0.id == targetID && $0.familyID == family.id && $0.memberID == reminder.memberID }
             } ?? false
         case .custom:
-            linkedTargetIsValid = true
+            linkedTargetIsValid = reminder.targetID == nil
         }
         guard linkedTargetIsValid else { return .failure(.validation("Påminnelsens kopplade post kunde inte hittas.")) }
+        if reminder.targetType != .custom,
+           healthReminders.contains(where: {
+               $0.familyID == family.id &&
+               $0.id != reminder.id &&
+               $0.targetType == reminder.targetType &&
+               $0.targetID == reminder.targetID
+           }) {
+            return .failure(.validation("Det finns redan en påminnelse kopplad till den här posten."))
+        }
         let title = reminder.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160 else { return .failure(.validation("Ange en rubrik på 1–160 tecken.")) }
         var updated = reminder

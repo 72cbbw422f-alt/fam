@@ -780,4 +780,67 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(store.healthReminders, previousReminders)
         XCTAssertNotNil(store.persistenceError)
     }
+
+    func testFailedPrescriptionSaveRollsBackPrescriptionAndRenewalReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel A",
+            remainingRepeats: 2, renewalDueAt: date, renewalStatus: .due
+        )
+        XCTAssertTrue(store.saveHealthPrescription(prescription).isSuccess)
+        let previousPrescriptions = store.healthPrescriptions
+        let previousReminders = store.healthReminders
+
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try FileManager.default.removeItem(at: snapshotURL)
+        try Data("block persistence".utf8).write(to: snapshotURL)
+
+        var changed = try XCTUnwrap(store.healthPrescriptions.first)
+        changed.medicationName = "Läkemedel B"
+        changed.remainingRepeats = 1
+        changed.renewalStatus = .requested
+        changed.renewalDueAt = date.addingTimeInterval(86_400)
+        let result = store.saveHealthPrescription(changed)
+
+        XCTAssertFalse(result.isSuccess)
+        XCTAssertEqual(store.healthPrescriptions, previousPrescriptions)
+        XCTAssertEqual(store.healthReminders, previousReminders)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
+    func testFailedMedicationPickupSaveRollsBackPickupAndReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: member.id, prescriptionID: nil,
+            medicationName: "Läkemedel A", dueAt: date, status: .planned
+        )
+        XCTAssertTrue(store.saveMedicationPickup(pickup).isSuccess)
+        let previousPickups = store.medicationPickups
+        let previousReminders = store.healthReminders
+
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try FileManager.default.removeItem(at: snapshotURL)
+        try Data("block persistence".utf8).write(to: snapshotURL)
+
+        var changed = try XCTUnwrap(store.medicationPickups.first)
+        changed.medicationName = "Läkemedel B"
+        changed.dueAt = date.addingTimeInterval(86_400)
+        changed.status = .completed
+        let result = store.saveMedicationPickup(changed)
+
+        XCTAssertFalse(result.isSuccess)
+        XCTAssertEqual(store.medicationPickups, previousPickups)
+        XCTAssertEqual(store.healthReminders, previousReminders)
+        XCTAssertNotNil(store.persistenceError)
+    }
 }

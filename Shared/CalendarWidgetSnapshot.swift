@@ -77,8 +77,8 @@ struct CalendarWidgetEvent: Codable, Equatable, Identifiable {
     var isForEveryone: Bool
 
     var participantLabel: String {
-        if isForEveryone { return "Hela familjen" }
-        if memberNames.isEmpty { return "Ej tilldelad" }
+        if isForEveryone { return String(localized: "Hela familjen") }
+        if memberNames.isEmpty { return String(localized: "Ej tilldelad") }
         return memberNames.joined(separator: ", ")
     }
 }

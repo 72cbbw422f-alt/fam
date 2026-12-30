@@ -10,27 +10,33 @@ final class FamilyCalendarViewModel: ObservableObject {
     @Published private(set) var members: [FamilyMember] = []
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
-    private let store: any FamilyRepository
 
-    init(store: (any FamilyRepository)? = nil) {
-        self.store = store ?? FamilyRepositoryFactory.makeDefault()
+    private let repository: any CalendarRepository
+    private var loadGeneration: UInt64 = 0
+
+    init(store: (any FamilyRepository)? = nil, repository: (any CalendarRepository)? = nil) {
+        let resolvedStore = store ?? FamilyRepositoryFactory.makeDefault()
+        self.repository = repository ?? LocalCalendarRepositoryAdapter(store: resolvedStore)
     }
 
     func load() async {
+        loadGeneration &+= 1
+        let generation = loadGeneration
         isLoading = true
-        members = store.members
-        skippedOccurrences = store.skippedOccurrences
-        occurrenceOverrides = store.occurrenceOverrides
-        let privateHealthCalendarIDs = Set(
-            store.healthRecords
-                .filter { $0.visibility == .personal }
-                .compactMap(\.calendarItemID)
+        let snapshot = await repository.snapshot()
+        guard generation == loadGeneration else { return }
+        members = snapshot.members
+        skippedOccurrences = snapshot.skippedOccurrences
+        occurrenceOverrides = snapshot.occurrenceOverrides
+        sourceItems = snapshot.items.filter { !snapshot.personalHealthCalendarItemIDs.contains($0.id) }
+        items = DashboardViewModel.project(
+            sourceItems, from: .now, skipping: skippedOccurrences, overrides: occurrenceOverrides
         )
-        sourceItems = store.items.filter { !privateHealthCalendarIDs.contains($0.id) }
-        items = DashboardViewModel.project(sourceItems, from: .now, skipping: skippedOccurrences, overrides: occurrenceOverrides)
         isLoading = false
     }
 
+    // The local adapter has no remote observation yet. The lifecycle methods
+    // remain explicit so a future CloudKit-backed repository can own it.
     func startRealtimeIfNeeded() async {}
     func stopRealtime() async {}
 
@@ -44,42 +50,48 @@ final class FamilyCalendarViewModel: ObservableObject {
 
     func save(id: UUID?, title: String, details: String?, startsAt: Date, kind: FamilyItemKind,
               memberIDs: [UUID], isForEveryone: Bool, responsibleMemberID: UUID?,
-              isRecurringYearly: Bool, reminderOffsets: [Int], location: String?, latitude: Double? = nil, longitude: Double? = nil, recurrenceFrequency: FamilyRecurrenceFrequency = .none) async -> Bool {
+              isRecurringYearly: Bool, reminderOffsets: [Int], location: String?,
+              latitude: Double? = nil, longitude: Double? = nil,
+              recurrenceFrequency: FamilyRecurrenceFrequency = .none) async -> Bool {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 160 else {
             errorMessage = "Ange en rubrik på 1–160 tecken."
             return false
         }
+        let snapshot = await repository.snapshot()
+        let effectiveFrequency = recurrenceFrequency == .none && isRecurringYearly ? .yearly : recurrenceFrequency
         let persistedDate = preservedRecurringDate(
-            id: id, proposedDate: startsAt, recurring: recurrenceFrequency != .none || isRecurringYearly,
-            recurrenceFrequency: recurrenceFrequency
+            id: id, proposedDate: startsAt,
+            recurring: effectiveFrequency != .none,
+            recurrenceFrequency: effectiveFrequency,
+            items: snapshot.items
         )
-        store.saveCalendarItem(id: id, title: clean, details: details, startsAt: persistedDate,
-                               kind: kind, memberIDs: memberIDs, isForEveryone: isForEveryone,
-                               responsibleMemberID: responsibleMemberID, recurring: isRecurringYearly,
-                               reminderOffsets: reminderOffsets, location: location,
-                               latitude: latitude, longitude: longitude,
-                               recurrenceFrequency: recurrenceFrequency == FamilyRecurrenceFrequency.none && isRecurringYearly ? .yearly : recurrenceFrequency)
-        await load()
-        if let persistenceError = store.persistenceError {
-            errorMessage = persistenceError
-            return false
-        }
-        errorMessage = nil
-        return true
+        let result = await repository.saveCalendarItem(
+            id: id, title: clean, details: details, startsAt: persistedDate, kind: kind,
+            memberIDs: memberIDs, isForEveryone: isForEveryone,
+            responsibleMemberID: responsibleMemberID, recurring: isRecurringYearly,
+            reminderOffsets: reminderOffsets, location: location, latitude: latitude,
+            longitude: longitude, recurrenceFrequency: effectiveFrequency
+        )
+        return await finish(result)
     }
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, title: String,
-                                 details: String?, location: String?, latitude: Double? = nil, longitude: Double? = nil, startsAt: Date,
-                                 kind: FamilyItemKind, memberIDs: [UUID], isForEveryone: Bool,
+                                 details: String?, location: String?, latitude: Double? = nil,
+                                 longitude: Double? = nil, startsAt: Date, kind: FamilyItemKind,
+                                 memberIDs: [UUID], isForEveryone: Bool,
                                  responsibleMemberID: UUID?, reminderOffsets: [Int]) async -> Bool {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty, clean.count <= 160,
-              let series = store.items.first(where: { $0.id == seriesID }) else {
+        guard !clean.isEmpty, clean.count <= 160 else {
             errorMessage = "Aktiviteten kunde inte hittas."
             return false
         }
-        let validIDs = memberIDs.filter { id in store.members.contains(where: { $0.id == id }) }
+        let snapshot = await repository.snapshot()
+        guard let series = snapshot.items.first(where: { $0.id == seriesID }) else {
+            errorMessage = "Aktiviteten kunde inte hittas."
+            return false
+        }
+        let validIDs = memberIDs.filter { id in snapshot.members.contains(where: { $0.id == id }) }
         let override = FamilyItem(
             id: series.id, familyID: series.familyID, title: clean,
             details: details, startsAt: startsAt, endsAt: nil, kind: kind,
@@ -87,16 +99,12 @@ final class FamilyCalendarViewModel: ObservableObject {
             memberIDs: isForEveryone ? [] : validIDs, isForEveryone: isForEveryone,
             responsibleMemberID: responsibleMemberID, location: location,
             latitude: latitude, longitude: longitude,
-            recurrenceFrequency: FamilyRecurrenceFrequency.none
+            recurrenceFrequency: .none
         )
-        store.saveOccurrenceOverride(seriesID: seriesID, occurrenceDate: occurrenceDate, item: override)
-        await load()
-        if let persistenceError = store.persistenceError {
-            errorMessage = persistenceError
-            return false
-        }
-        errorMessage = nil
-        return true
+        let result = await repository.saveOccurrenceOverride(
+            seriesID: seriesID, occurrenceDate: occurrenceDate, item: override
+        )
+        return await finish(result)
     }
 
     static func filteredItems(_ items: [FamilyItem], selectedMemberIDs: Set<UUID>) -> [FamilyItem] {
@@ -107,25 +115,50 @@ final class FamilyCalendarViewModel: ObservableObject {
     }
 
     func skipOccurrence(_ item: FamilyItem) async {
-        store.skipOccurrence(of: item)
-        await load()
-        errorMessage = store.persistenceError
+        _ = await finish(await repository.skipOccurrence(of: item))
     }
 
     func delete(_ item: FamilyItem) async {
-        store.deleteItem(item)
-        await load()
-        errorMessage = store.persistenceError
+        _ = await finish(await repository.deleteItem(item))
+    }
+
+    @discardableResult
+    private func finish(_ result: Result<RepositoryMutationReceipt, RepositoryFailure>) async -> Bool {
+        switch result {
+        case .success:
+            errorMessage = nil
+            await load()
+            return true
+        case .failure(let failure):
+            errorMessage = Self.message(for: failure)
+            await load()
+            return false
+        }
+    }
+
+    private static func message(for failure: RepositoryFailure) -> String {
+        switch failure {
+        case .persistence(let message), .validation(let message), .unknown(let message):
+            return message
+        case .notConfigured:
+            return "Kalendern är inte konfigurerad."
+        case .permissionDenied:
+            return "Du saknar behörighet att ändra kalendern."
+        case .unavailable:
+            return "Kalendern är tillfälligt otillgänglig."
+        case .conflict:
+            return "Kalendern har ändrats på en annan enhet. Uppdatera och försök igen."
+        }
     }
 
     // Keep the series anchor stable when the user only changes the time
     // on a projected occurrence. A deliberately changed calendar day becomes
     // the new anchor for the series.
-    private func preservedRecurringDate(id: UUID?, proposedDate: Date,
-                                        recurring: Bool,
-                                        recurrenceFrequency: FamilyRecurrenceFrequency) -> Date {
+    private func preservedRecurringDate(id: UUID?, proposedDate: Date, recurring: Bool,
+                                        recurrenceFrequency: FamilyRecurrenceFrequency,
+                                        items: [FamilyItem]) -> Date {
         guard recurring, let id,
-              let original = store.items.first(where: { $0.id == id }) else {
+              let original = items.first(where: { $0.id == id }) else {
             return proposedDate
         }
         let frequency = recurrenceFrequency == .none && original.isRecurringYearly
@@ -145,23 +178,9 @@ final class FamilyCalendarViewModel: ObservableObject {
         components.hour = editedParts.hour
         components.minute = editedParts.minute
         components.second = editedParts.second
-
-        switch frequency {
-        case .none:
-            return proposedDate
-        case .weekly:
-            components.year = originalParts.year
-            components.month = originalParts.month
-            components.day = originalParts.day
-        case .monthly:
-            components.year = originalParts.year
-            components.month = originalParts.month
-            components.day = originalParts.day
-        case .yearly:
-            components.year = originalParts.year
-            components.month = originalParts.month
-            components.day = originalParts.day
-        }
+        components.year = originalParts.year
+        components.month = originalParts.month
+        components.day = originalParts.day
         return calendar.date(from: components) ?? original.startsAt
     }
 }

@@ -1234,3 +1234,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Båda använder nu `Locale.current`, så datum- och tidsordning följer enhetens regionala inställningar.
 - Övriga granskade `.formatted()`-anrop i de kontrollerade vyerna hade redan explicit locale eller saknade behov av ändring.
 - Xcode-bygge, XCTest och visuell verifiering på enhet återstår.
+
+
+## Internationalisering – kompletterade profil- och familjenamn
+
+- Kontrollerade synliga textliteral i familjemeddelanden, medlemsprofiler, familjeinställningar, hälsoärendedetaljer, behörighetsdiagnostik och onboarding mot strängkatalogen.
+- Hittade tre saknade katalogposter i profil-/familjenamnsflödet: `Profilikon`, `Standard` och `Familjens namn`.
+- Lade till svenska och engelska översättningar för samtliga tre nycklar.
+- De övriga kontrollerade statiska strängarna fanns redan i katalogen; dynamiska värden och användarskriven text ska inte läggas in som fasta översättningsnycklar.
+- Xcode-bygge, XCTest och språkväxling på fysisk enhet återstår.

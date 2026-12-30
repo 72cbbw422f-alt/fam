@@ -1368,3 +1368,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Egna påminnelser får fortsatt vara flera och omfattas inte av unikhetsregeln.
 - Regressionstest lägger in en duplicerad länkad påminnelse direkt i en sparad snapshot och kontrollerar att den avvisas vid inläsning.
 - Xcode-build och XCTest är ännu inte körda.
+
+
+## 2026-12-30 – synkronisering av journalpåminnelser vid byte av familjemedlem
+
+- Vid omplacering av en hälsopost uppdateras nu tillhörande länkade journalpåminnelsers familjemedlem och synlighetsnivå.
+- Påminnelserna ingår i rollback om snapshot-sparningen misslyckas.
+- Regressionstest kontrollerar att omplaceringen kan sparas och läsas in utan att snapshot-integriteten fallerar.
+- Xcode-build och XCTest är ännu inte körda.

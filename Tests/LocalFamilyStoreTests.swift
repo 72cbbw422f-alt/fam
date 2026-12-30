@@ -1848,4 +1848,37 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertFalse(reloaded.giftIdeas.contains { $0.birthdayItemID == birthdayID })
     }
 
+
+    func testCalendarStoreRejectsInvalidDatesAndCoordinates() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+
+        let invalidDate = store.saveCalendarItem(
+            id: nil, title: "Ogiltigt datum", details: nil,
+            startsAt: Date(timeIntervalSince1970: .nan), kind: .event,
+            memberIDs: [member.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let unpairedCoordinates = store.saveCalendarItem(
+            id: nil, title: "Ofullständig plats", details: nil,
+            startsAt: .now, kind: .event, memberIDs: [member.id],
+            isForEveryone: false, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: [], latitude: 61.7
+        )
+        let outOfRangeCoordinates = store.saveCalendarItem(
+            id: nil, title: "Ogiltig plats", details: nil,
+            startsAt: .now, kind: .event, memberIDs: [member.id],
+            isForEveryone: false, responsibleMemberID: nil,
+            recurring: false, reminderOffsets: [], latitude: 95, longitude: 17
+        )
+
+        XCTAssertFalse(invalidDate.isSuccess)
+        XCTAssertFalse(unpairedCoordinates.isSuccess)
+        XCTAssertFalse(outOfRangeCoordinates.isSuccess)
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
 }

@@ -30,8 +30,12 @@ final class FamilyCalendarViewModel: ObservableObject {
         snapshotGeneration &+= 1
         let snapshotRequest = snapshotGeneration
         let snapshot = await repository.snapshot()
-        guard generation == loadGeneration, snapshotRequest == snapshotGeneration else { return }
-        apply(snapshot)
+        guard generation == loadGeneration else { return }
+        if snapshotRequest == snapshotGeneration {
+            apply(snapshot)
+        }
+        // A newer mutation refresh may supersede this read; do not leave
+        // the loading indicator stuck once this load has completed.
         isLoading = false
     }
 

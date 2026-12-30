@@ -1289,3 +1289,16 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Källkod och befintliga tester granskade; ingen Xcode-körning eller XCTest har utförts i denna miljö.
 - Befintligt test för att en normal kalenderposts absoluta tidpunkt överlever omladdning täcker inte återkomstundantag eller tidszonsbyte.
 - Nästa tekniska steg efter produktbeslutet är separata regressionstester för hoppade och flyttade förekomster över tidszonsbyte, inklusive snapshot-integritet och återinläsning.
+
+## 2026-12-30 – regressionstest för återkommande tider över sommartid
+
+**Ändrat**
+- Gjorde kalendern som används av `DashboardViewModel.project` injicerbar som ett valfritt testargument. Produktionsanrop använder oförändrat gregoriansk kalender i enhetens aktuella tidszon.
+- Lade till ett deterministiskt test med `Europe/Stockholm` som verifierar att veckovis återkomst behåller kl. 09 över vårens sommartidsomställning.
+- Samma test verifierar månadsvis återkomst över samma omställning. Förväntad lokal tid är kl. 09 i båda fallen; faktisk förfluten tid är 167 timmar för veckointervallet respektive 743 timmar för månadsintervallet.
+- Berörda filer: `Sources/Data/DashboardViewModel.swift` och `Tests/LocalFamilyStoreTests.swift`.
+
+**Verifiering och avgränsning**
+- Testerna är tillagda men inte körda; Xcode/XCTest finns inte tillgängligt i denna miljö.
+- Testet fastställer inte beteende vid byte av tidszon, bara att kalenderbaserad projektion kan behålla lokal väggklockstid över DST när en bestämd tidszon används.
+- Ingen ändring av sparad datamodell eller återkomstundantagens identitet.

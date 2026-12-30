@@ -18,6 +18,16 @@ Familjen är en native iOS-app för Niklas och Villemo med fokus på att samla f
 - Visa tydligt när information bara finns lokalt på en enhet.
 - Inga hushållssysslor eller generella att-göra-listor.
 
+## 2. Internationell produktinriktning
+
+Familjen ska utvecklas som en internationell app och inte låsas till svenska marknads- eller regionala antaganden.
+
+- Svenska och engelska är de språk som för närvarande finns konfigurerade i projektet.
+- Strängkatalogen innehåller 429 nycklar, och samtliga har översättningar markerade som klara på både svenska och engelska.
+- Datum och tider ska presenteras med enhetens regionala inställningar. Veckonummer kan fortsatt följa ISO 8601 där kalenderns veckovy kräver det, men veckobeteckningar och övriga texter ska lokaliseras.
+- Nya språk ska kunna läggas till via lokaliseringssystemet utan att UI eller datamodeller byggs om.
+- Lanseringsländer, fler språk och policy för standardspråk är inte fastställda i denna dokumentation och ska inte antas utan produktbeslut.
+
 ## 2. Historiska och aktuella produktbeslut
 
 ### Ursprunglig teknisk riktning

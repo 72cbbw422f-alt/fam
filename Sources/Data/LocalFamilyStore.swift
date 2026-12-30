@@ -1104,6 +1104,33 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         let ideaIDs = Set(ideas.map(\.id))
         let giftIDs = Set(gifts.map(\.id))
+        guard records.allSatisfy({ record in
+            Self.hasFiniteTimestamp(record.startsAt) &&
+            Self.hasFiniteTimestamp(record.createdAt) &&
+            Self.hasFiniteTimestamp(record.updatedAt) &&
+            Self.hasValidCoordinates(latitude: record.latitude, longitude: record.longitude)
+        }),
+        prescriptions.allSatisfy({ prescription in
+            Self.hasFiniteTimestamp(prescription.createdAt) &&
+            Self.hasFiniteTimestamp(prescription.updatedAt) &&
+            (prescription.prescriptionValidUntil.map(Self.hasFiniteTimestamp) ?? true) &&
+            (prescription.renewalDueAt.map(Self.hasFiniteTimestamp) ?? true)
+        }),
+        pickups.allSatisfy({
+            Self.hasFiniteTimestamp($0.dueAt) &&
+            Self.hasFiniteTimestamp($0.createdAt) &&
+            Self.hasFiniteTimestamp($0.updatedAt)
+        }),
+        profile.allSatisfy({
+            Self.hasFiniteTimestamp($0.createdAt) &&
+            Self.hasFiniteTimestamp($0.updatedAt)
+        }),
+        reminders.allSatisfy({
+            Self.hasFiniteTimestamp($0.firesAt) &&
+            Self.hasFiniteTimestamp($0.createdAt) &&
+            Self.hasFiniteTimestamp($0.updatedAt)
+        }) else { return false }
+
         guard recordIDs.count == records.count,
               prescriptionIDs.count == prescriptions.count,
               pickupIDs.count == pickups.count,

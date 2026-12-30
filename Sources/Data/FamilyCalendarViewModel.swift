@@ -13,6 +13,10 @@ final class FamilyCalendarViewModel: ObservableObject {
 
     private let repository: any CalendarRepository
     private var loadGeneration: UInt64 = 0
+    private var snapshotGeneration: UInt64 = 0
+    private var mutationTail: Task<Bool, Never>?
+    private var pendingMutationCount = 0
+    @Published private(set) var isSaving = false
 
     init(store: (any FamilyRepository)? = nil, repository: (any CalendarRepository)? = nil) {
         let resolvedStore = store ?? FamilyRepositoryFactory.makeDefault()
@@ -23,8 +27,23 @@ final class FamilyCalendarViewModel: ObservableObject {
         loadGeneration &+= 1
         let generation = loadGeneration
         isLoading = true
+        snapshotGeneration &+= 1
+        let snapshotRequest = snapshotGeneration
         let snapshot = await repository.snapshot()
-        guard generation == loadGeneration else { return }
+        guard generation == loadGeneration, snapshotRequest == snapshotGeneration else { return }
+        apply(snapshot)
+        isLoading = false
+    }
+
+    private func refreshSnapshot() async {
+        snapshotGeneration &+= 1
+        let request = snapshotGeneration
+        let snapshot = await repository.snapshot()
+        guard request == snapshotGeneration else { return }
+        apply(snapshot)
+    }
+
+    private func apply(_ snapshot: FamilyCalendarSnapshot) {
         members = snapshot.members
         skippedOccurrences = snapshot.skippedOccurrences
         occurrenceOverrides = snapshot.occurrenceOverrides
@@ -32,7 +51,6 @@ final class FamilyCalendarViewModel: ObservableObject {
         items = DashboardViewModel.project(
             sourceItems, from: .now, skipping: skippedOccurrences, overrides: occurrenceOverrides
         )
-        isLoading = false
     }
 
     // The local adapter has no remote observation yet. The lifecycle methods
@@ -58,22 +76,21 @@ final class FamilyCalendarViewModel: ObservableObject {
             errorMessage = "Ange en rubrik på 1–160 tecken."
             return false
         }
-        let snapshot = await repository.snapshot()
-        let effectiveFrequency = recurrenceFrequency == .none && isRecurringYearly ? .yearly : recurrenceFrequency
-        let persistedDate = preservedRecurringDate(
-            id: id, proposedDate: startsAt,
-            recurring: effectiveFrequency != .none,
-            recurrenceFrequency: effectiveFrequency,
-            items: snapshot.items
-        )
-        let result = await repository.saveCalendarItem(
-            id: id, title: clean, details: details, startsAt: persistedDate, kind: kind,
-            memberIDs: memberIDs, isForEveryone: isForEveryone,
-            responsibleMemberID: responsibleMemberID, recurring: isRecurringYearly,
-            reminderOffsets: reminderOffsets, location: location, latitude: latitude,
-            longitude: longitude, recurrenceFrequency: effectiveFrequency
-        )
-        return await finish(result)
+        return await performMutation { [repository] in
+            let snapshot = await repository.snapshot()
+            let effectiveFrequency = recurrenceFrequency == .none && isRecurringYearly ? .yearly : recurrenceFrequency
+            let persistedDate = self.preservedRecurringDate(
+                id: id, proposedDate: startsAt, recurring: effectiveFrequency != .none,
+                recurrenceFrequency: effectiveFrequency, items: snapshot.items
+            )
+            return await repository.saveCalendarItem(
+                id: id, title: clean, details: details, startsAt: persistedDate, kind: kind,
+                memberIDs: memberIDs, isForEveryone: isForEveryone,
+                responsibleMemberID: responsibleMemberID, recurring: isRecurringYearly,
+                reminderOffsets: reminderOffsets, location: location, latitude: latitude,
+                longitude: longitude, recurrenceFrequency: effectiveFrequency
+            )
+        }
     }
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, title: String,
@@ -86,25 +103,24 @@ final class FamilyCalendarViewModel: ObservableObject {
             errorMessage = "Aktiviteten kunde inte hittas."
             return false
         }
-        let snapshot = await repository.snapshot()
-        guard let series = snapshot.items.first(where: { $0.id == seriesID }) else {
-            errorMessage = "Aktiviteten kunde inte hittas."
-            return false
+        return await performMutation { [repository] in
+            let snapshot = await repository.snapshot()
+            guard let series = snapshot.items.first(where: { $0.id == seriesID }) else {
+                return .failure(.validation("Aktiviteten kunde inte hittas."))
+            }
+            let validIDs = memberIDs.filter { id in snapshot.members.contains(where: { $0.id == id }) }
+            let override = FamilyItem(
+                id: series.id, familyID: series.familyID, title: clean,
+                details: details, startsAt: startsAt, endsAt: nil, kind: kind,
+                memberID: nil, isRecurringYearly: false, reminderOffsets: reminderOffsets,
+                memberIDs: isForEveryone ? [] : validIDs, isForEveryone: isForEveryone,
+                responsibleMemberID: responsibleMemberID, location: location,
+                latitude: latitude, longitude: longitude, recurrenceFrequency: .none
+            )
+            return await repository.saveOccurrenceOverride(
+                seriesID: seriesID, occurrenceDate: occurrenceDate, item: override
+            )
         }
-        let validIDs = memberIDs.filter { id in snapshot.members.contains(where: { $0.id == id }) }
-        let override = FamilyItem(
-            id: series.id, familyID: series.familyID, title: clean,
-            details: details, startsAt: startsAt, endsAt: nil, kind: kind,
-            memberID: nil, isRecurringYearly: false, reminderOffsets: reminderOffsets,
-            memberIDs: isForEveryone ? [] : validIDs, isForEveryone: isForEveryone,
-            responsibleMemberID: responsibleMemberID, location: location,
-            latitude: latitude, longitude: longitude,
-            recurrenceFrequency: .none
-        )
-        let result = await repository.saveOccurrenceOverride(
-            seriesID: seriesID, occurrenceDate: occurrenceDate, item: override
-        )
-        return await finish(result)
     }
 
     static func filteredItems(_ items: [FamilyItem], selectedMemberIDs: Set<UUID>) -> [FamilyItem] {
@@ -115,25 +131,41 @@ final class FamilyCalendarViewModel: ObservableObject {
     }
 
     func skipOccurrence(_ item: FamilyItem) async {
-        _ = await finish(await repository.skipOccurrence(of: item))
+        _ = await performMutation { [repository] in await repository.skipOccurrence(of: item) }
     }
 
     func delete(_ item: FamilyItem) async {
-        _ = await finish(await repository.deleteItem(item))
+        _ = await performMutation { [repository] in await repository.deleteItem(item) }
     }
 
-    @discardableResult
-    private func finish(_ result: Result<RepositoryMutationReceipt, RepositoryFailure>) async -> Bool {
-        switch result {
-        case .success:
-            errorMessage = nil
-            await load()
-            return true
-        case .failure(let failure):
-            errorMessage = Self.message(for: failure)
-            await load()
-            return false
+    private func performMutation(
+        _ operation: @escaping @MainActor () async -> Result<RepositoryMutationReceipt, RepositoryFailure>
+    ) async -> Bool {
+        // Keep calendar writes and prerequisite snapshots in FIFO order.
+        let previous = mutationTail
+        pendingMutationCount += 1
+        isSaving = true
+
+        let task = Task { @MainActor [weak self] in
+            if let previous { _ = await previous.value }
+            guard let self else { return false }
+            let result = await operation()
+            let succeeded: Bool
+            switch result {
+            case .success:
+                self.errorMessage = nil
+                succeeded = true
+            case .failure(let failure):
+                self.errorMessage = Self.message(for: failure)
+                succeeded = false
+            }
+            await self.refreshSnapshot()
+            self.pendingMutationCount -= 1
+            self.isSaving = self.pendingMutationCount > 0
+            return succeeded
         }
+        mutationTail = task
+        return await task.value
     }
 
     private static func message(for failure: RepositoryFailure) -> String {

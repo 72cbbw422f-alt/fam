@@ -162,6 +162,27 @@ final class LocalFamilyStoreTests: XCTestCase {
     }
 
 
+    func testAbsoluteCalendarDateSurvivesReloadAfterDeviceTimeZoneChanges() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let expectedInstant = Date(timeIntervalSince1970: 1_830_456_789)
+        store.saveItem(
+            id: nil, title: "Internationellt möte", details: nil, startsAt: expectedInstant,
+            kind: .event, memberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        let originalDefaultTimeZone = NSTimeZone.default
+        defer { NSTimeZone.default = originalDefaultTimeZone }
+        NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Pacific/Auckland"))
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertNil(reloaded.persistenceError)
+        XCTAssertEqual(reloaded.items.first?.startsAt, expectedInstant,
+                       "Persistence must retain the absolute instant, independent of the device time zone.")
+    }
+
     func testDeletingMemberPreservesCalendarItemsAndClearsAssignment() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

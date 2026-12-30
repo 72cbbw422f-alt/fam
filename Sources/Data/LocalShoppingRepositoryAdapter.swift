@@ -35,43 +35,41 @@ final class LocalShoppingRepositoryAdapter: ShoppingRepository {
     }
 
     func addItem(title: String, category: ShoppingCategory) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.addShoppingItem(title, category: category)
-        return finishMutation()
+        finishMutation(store.addShoppingItem(title, category: category))
     }
 
     func setChecked(_ id: UUID, checked: Bool) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.setShoppingItem(id, checked: checked)
-        return finishMutation()
+        finishMutation(store.setShoppingItem(id, checked: checked))
     }
 
     func deleteItem(_ id: UUID) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.deleteShoppingItem(id)
-        return finishMutation()
+        finishMutation(store.deleteShoppingItem(id))
     }
 
     func setFavorite(_ title: String, isFavorite: Bool) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.setShoppingItemFavorite(title, isFavorite: isFavorite)
-        return finishMutation()
+        finishMutation(store.setShoppingItemFavorite(title, isFavorite: isFavorite))
     }
 
     func clearCompleted() async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.clearCompletedShoppingItems()
-        return finishMutation()
+        finishMutation(store.clearCompletedShoppingItems())
     }
 
     func clearAll() async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.clearAllShoppingItems()
-        return finishMutation()
+        finishMutation(store.clearAllShoppingItems())
     }
 
-    private func finishMutation() -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        guard store.persistenceError == nil else {
-            return .failure(.persistence(store.persistenceError ?? "Local persistence failed."))
+    private func finishMutation(
+        _ operation: Result<Bool, RepositoryFailure>
+    ) -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+        switch operation {
+        case .success(let changed):
+            if changed { localRevision += 1 }
+            return .success(RepositoryMutationReceipt(
+                localRevision: localRevision,
+                syncDisposition: .localOnly
+            ))
+        case .failure(let failure):
+            return .failure(failure)
         }
-        localRevision += 1
-        return .success(RepositoryMutationReceipt(
-            localRevision: localRevision,
-            syncDisposition: .localOnly
-        ))
     }
 }

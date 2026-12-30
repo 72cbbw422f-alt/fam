@@ -399,63 +399,95 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         addShoppingItem(title, category: .other)
     }
 
-    func addShoppingItem(_ title: String, category: ShoppingCategory) {
+    func addShoppingItem(_ title: String, category: ShoppingCategory) -> Result<Bool, RepositoryFailure> {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let family, !clean.isEmpty, clean.count <= 160 else { return }
+        guard let family else { return .failure(.notConfigured) }
+        guard !clean.isEmpty, clean.count <= 160 else { return .failure(.validation("Ange en vara på 1–160 tecken.")) }
         let previous = shoppingItems
         shoppingItems.append(ShoppingItem(id: UUID(), listID: family.id,
                                           title: clean, isChecked: false,
                                           createdAt: .now, category: category))
-        if !saveToDisk() { shoppingItems = previous }
+        guard saveToDisk() else {
+            shoppingItems = previous
+            return .failure(.persistence(persistenceError ?? "Varan kunde inte sparas."))
+        }
+        return .success(true)
     }
 
-    func setShoppingItem(_ id: UUID, checked: Bool) {
-        guard let family, let index = shoppingItems.firstIndex(where: { $0.id == id && $0.listID == family.id }) else { return }
+    func setShoppingItem(_ id: UUID, checked: Bool) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard let index = shoppingItems.firstIndex(where: { $0.id == id && $0.listID == family.id }) else { return .success(false) }
+        guard shoppingItems[index].isChecked != checked else { return .success(false) }
         let previous = shoppingItems[index].isChecked
         shoppingItems[index].isChecked = checked
-        if !saveToDisk() { shoppingItems[index].isChecked = previous }
+        guard saveToDisk() else {
+            shoppingItems[index].isChecked = previous
+            return .failure(.persistence(persistenceError ?? "Varans status kunde inte sparas."))
+        }
+        return .success(true)
     }
 
-    func deleteShoppingItem(_ id: UUID) {
-        guard let family, shoppingItems.contains(where: { $0.id == id && $0.listID == family.id }) else { return }
+    func deleteShoppingItem(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard shoppingItems.contains(where: { $0.id == id && $0.listID == family.id }) else { return .success(false) }
         let previous = shoppingItems
         shoppingItems.removeAll { $0.id == id && $0.listID == family.id }
-        if !saveToDisk() { shoppingItems = previous }
+        guard saveToDisk() else {
+            shoppingItems = previous
+            return .failure(.persistence(persistenceError ?? "Varan kunde inte tas bort."))
+        }
+        return .success(true)
     }
 
-    func clearCompletedShoppingItems() {
-        guard let family else { return }
+    func clearCompletedShoppingItems() -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
         let previous = shoppingItems
         shoppingItems.removeAll { $0.listID == family.id && $0.isChecked }
-        if !saveToDisk() { shoppingItems = previous }
+        guard shoppingItems != previous else { return .success(false) }
+        guard saveToDisk() else {
+            shoppingItems = previous
+            return .failure(.persistence(persistenceError ?? "Färdiga varor kunde inte rensas."))
+        }
+        return .success(true)
     }
 
-    func clearAllShoppingItems() {
-        guard let family, shoppingItems.contains(where: { $0.listID == family.id }) else { return }
+    func clearAllShoppingItems() -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard shoppingItems.contains(where: { $0.listID == family.id }) else { return .success(false) }
         let previous = shoppingItems
         shoppingItems.removeAll { $0.listID == family.id }
-        if !saveToDisk() { shoppingItems = previous }
+        guard saveToDisk() else {
+            shoppingItems = previous
+            return .failure(.persistence(persistenceError ?? "Inköpslistan kunde inte rensas."))
+        }
+        return .success(true)
     }
 
-    func setShoppingItemFavorite(_ title: String, isFavorite: Bool) {
+    func setShoppingItemFavorite(_ title: String, isFavorite: Bool) -> Result<Bool, RepositoryFailure> {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         // Favorites belong to an initialized family snapshot, never to an orphaned store.
-        guard family != nil, !clean.isEmpty, clean.count <= 160 else { return }
+        guard family != nil else { return .failure(.notConfigured) }
+        guard !clean.isEmpty, clean.count <= 160 else { return .failure(.validation("Ange ett giltigt favoritsökord.")) }
         let previous = favoriteShoppingItemTitles
         if isFavorite {
             guard !favoriteShoppingItemTitles.contains(where: {
                 $0.caseInsensitiveCompare(clean) == .orderedSame
-            }) else { return }
+            }) else { return .success(false) }
             favoriteShoppingItemTitles.append(clean)
         } else {
             favoriteShoppingItemTitles.removeAll {
                 $0.caseInsensitiveCompare(clean) == .orderedSame
             }
+            guard favoriteShoppingItemTitles != previous else { return .success(false) }
         }
         favoriteShoppingItemTitles.sort {
             $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
         }
-        if !saveToDisk() { favoriteShoppingItemTitles = previous }
+        guard saveToDisk() else {
+            favoriteShoppingItemTitles = previous
+            return .failure(.persistence(persistenceError ?? "Favoriten kunde inte sparas."))
+        }
+        return .success(true)
     }
 
     func addGiftIdea(memberID: UUID, birthdayItemID: UUID, title: String, note: String?) {

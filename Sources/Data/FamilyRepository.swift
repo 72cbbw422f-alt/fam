@@ -43,12 +43,12 @@ protocol FamilyRepository: AnyObject {
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) -> Result<Bool, RepositoryFailure>
     func skipOccurrence(of item: FamilyItem) -> Result<Bool, RepositoryFailure>
     func addShoppingItem(_ title: String)
-    func addShoppingItem(_ title: String, category: ShoppingCategory)
-    func setShoppingItem(_ id: UUID, checked: Bool)
-    func deleteShoppingItem(_ id: UUID)
-    func clearCompletedShoppingItems()
-    func clearAllShoppingItems()
-    func setShoppingItemFavorite(_ title: String, isFavorite: Bool)
+    func addShoppingItem(_ title: String, category: ShoppingCategory) -> Result<Bool, RepositoryFailure>
+    func setShoppingItem(_ id: UUID, checked: Bool) -> Result<Bool, RepositoryFailure>
+    func deleteShoppingItem(_ id: UUID) -> Result<Bool, RepositoryFailure>
+    func clearCompletedShoppingItems() -> Result<Bool, RepositoryFailure>
+    func clearAllShoppingItems() -> Result<Bool, RepositoryFailure>
+    func setShoppingItemFavorite(_ title: String, isFavorite: Bool) -> Result<Bool, RepositoryFailure>
     func addGiftIdea(memberID: UUID, birthdayItemID: UUID, title: String, note: String?)
     func updateGiftIdea(_ idea: GiftIdea)
     func addChristmasGift(recipient: String, title: String, note: String?, responsibleMemberID: UUID?)
@@ -102,11 +102,13 @@ extension FamilyRepository {
     var persistenceError: String? { nil }
     func updateMemberSymbol(id: UUID, symbolName: String?) { }
 
-    func addShoppingItem(_ title: String, category: ShoppingCategory) { addShoppingItem(title) }
-    func clearCompletedShoppingItems() { }
-    func clearAllShoppingItems() { }
+    func addShoppingItem(_ title: String, category: ShoppingCategory) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func setShoppingItem(_ id: UUID, checked: Bool) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func deleteShoppingItem(_ id: UUID) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func clearCompletedShoppingItems() -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func clearAllShoppingItems() -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
     var favoriteShoppingItemTitles: [String] { [] }
-    func setShoppingItemFavorite(_ title: String, isFavorite: Bool) { }
+    func setShoppingItemFavorite(_ title: String, isFavorite: Bool) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
 
     func addMember(name: String) { addMember(name: name, role: .member) }
 

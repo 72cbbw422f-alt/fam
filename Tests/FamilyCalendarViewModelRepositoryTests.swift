@@ -14,6 +14,9 @@ final class FamilyCalendarViewModelRepositoryTests: XCTestCase {
         var delayNextSnapshot = false
         var delayedSnapshotContinuation: CheckedContinuation<FamilyCalendarSnapshot, Never>?
         var onDelayedSnapshotStarted: (() -> Void)?
+        var delayNextSave = false
+        var delayedSaveContinuation: CheckedContinuation<Void, Never>?
+        var onDelayedSaveStarted: (() -> Void)?
 
         init(snapshot: FamilyCalendarSnapshot) {
             current = snapshot
@@ -34,11 +37,23 @@ final class FamilyCalendarViewModelRepositoryTests: XCTestCase {
             delayedSnapshotContinuation = nil
         }
 
+        func resumeDelayedSave() {
+            delayedSaveContinuation?.resume()
+            delayedSaveContinuation = nil
+        }
+
         func saveCalendarItem(id: UUID?, title: String, details: String?, startsAt: Date,
                               kind: FamilyItemKind, memberIDs: [UUID], isForEveryone: Bool,
                               responsibleMemberID: UUID?, recurring: Bool, reminderOffsets: [Int],
                               location: String?, latitude: Double?, longitude: Double?,
                               recurrenceFrequency: FamilyRecurrenceFrequency) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            if delayNextSave {
+                delayNextSave = false
+                await withCheckedContinuation { continuation in
+                    delayedSaveContinuation = continuation
+                    onDelayedSaveStarted?()
+                }
+            }
             savedItemArguments = (title, startsAt, memberIDs, location, latitude, longitude, recurrenceFrequency)
             return complete()
         }
@@ -193,6 +208,39 @@ final class FamilyCalendarViewModelRepositoryTests: XCTestCase {
 
         XCTAssertEqual(model.sourceItems.map(\\.title), ["Nyare"])
         XCTAssertFalse(model.isLoading)
+    }
+
+    func testConcurrentCalendarSavesAreQueuedInsteadOfDropped() async {
+        let repository = FakeCalendarRepository(snapshot: makeSnapshot())
+        let model = FamilyCalendarViewModel(repository: repository)
+        let firstStarted = expectation(description: "First calendar save started")
+        repository.delayNextSave = true
+        repository.onDelayedSaveStarted = { firstStarted.fulfill() }
+        let date = Date(timeIntervalSince1970: 1_900_000_000)
+
+        let first = Task {
+            await model.save(
+                id: nil, title: "Första", details: nil, startsAt: date, kind: .event,
+                memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+                isRecurringYearly: false, reminderOffsets: [], location: nil
+            )
+        }
+        await fulfillment(of: [firstStarted], timeout: 1)
+        let second = Task {
+            await model.save(
+                id: nil, title: "Andra", details: nil, startsAt: date, kind: .event,
+                memberIDs: [], isForEveryone: true, responsibleMemberID: nil,
+                isRecurringYearly: false, reminderOffsets: [], location: nil
+            )
+        }
+
+        XCTAssertTrue(model.isSaving)
+        XCTAssertEqual(repository.mutationCount, 0)
+        repository.resumeDelayedSave()
+        XCTAssertTrue(await first.value)
+        XCTAssertTrue(await second.value)
+        XCTAssertEqual(repository.mutationCount, 2)
+        XCTAssertFalse(model.isSaving)
     }
 
     func testSkipAndDeleteAreForwardedToRepository() async {

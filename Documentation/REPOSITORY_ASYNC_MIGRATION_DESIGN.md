@@ -239,3 +239,14 @@ The first domain-only step has been implemented without changing the existing `F
 - Updated source and test files were fetched back from the active branch and inspected. XCTest has not been run; no Xcode/simulator/CI success is claimed.
 - Commits: `f9b6812dbb7eaea24645ade2f09233027fe2b6d7`, `e11e71bfa04543c0b8e160a1ef36f703cf776f31`, `8762ee984745400d6592aa493acfca8dbd5be4e8`, `28078f90cf120cc360a2c317761359792b707ef1`, `c71e4a49767a2dc528672de676caefcbaf798017`.
 - No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase B — messaging repository boundary — 2026-12-30
+
+- Added `FamilyMessagingRepository` and `LocalFamilyMessagingRepositoryAdapter` for asynchronous message snapshots, sending and marking a conversation read.
+- Added `FamilyMessagingViewModel` with typed mutation failures, message validation, conversation-scoped sorting/unread counts, generation-aware snapshot refresh and FIFO mutation serialization.
+- Added five fake-repository tests for trimmed sends, invalid input rejection, typed failures, conversation-scoped unread counts and queued concurrent sends.
+- The messaging adapter currently wraps the existing local repository and reports successful writes as `.localOnly`. The existing SwiftUI message screens have not yet been migrated to this new view model, and no remote delivery, authenticated sender identity, membership enforcement, push notification or CloudKit sync is implemented.
+- Files were fetched back from the active branch and inspected. XCTest/Xcode/CI have not been executed or verified.
+- Commits: `2374ce4318f559fed076a2c73f591728e11a063b`, `cb4f1aa0f33855cf9301353ff2c7e4b344317b74`, `98e7a7b02877b0e1a1878664ac8ceda72aab6469`.
+- No build-number change, IPA, TestFlight upload or merge to `main`.

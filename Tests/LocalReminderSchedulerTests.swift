@@ -253,6 +253,32 @@ final class LocalReminderSchedulerTests: XCTestCase {
         )
     }
 
+    func testCalendarOnlyReschedulePreservesHealthReminderIdentifiers() {
+        let existing = [
+            "familjen-item-old-calendar",
+            "familjen-health-existing"
+        ]
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: existing,
+                desiredIdentifiers: [],
+                includeHealthReminders: false
+            ),
+            ["familjen-item-old-calendar"]
+        )
+    }
+
+    func testFullRescheduleCanStillRemoveObsoleteHealthReminders() {
+        let existing = ["familjen-health-old"]
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: existing,
+                desiredIdentifiers: []
+            ),
+            ["familjen-health-old"]
+        )
+    }
+
     func testObsoleteRemindersAreRetainedIfAnyDesiredAddFails() {
         XCTAssertFalse(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: false))
         XCTAssertTrue(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: true))

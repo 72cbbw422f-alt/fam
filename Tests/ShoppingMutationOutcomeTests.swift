@@ -59,7 +59,7 @@ final class ShoppingMutationOutcomeTests: XCTestCase {
             return XCTFail("A valid shopping item should be saved.")
         }
         XCTAssertNil(facade.lastMutationError)
-        XCTAssertEqual(facade.shoppingItems.map(\\.title), ["Mjölk"])
+        XCTAssertEqual(facade.shoppingItems.map(\.title), ["Mjölk"])
     }
 
     func testMissingShoppingItemDeleteIsSuccessfulNoOpAndClearsPreviousError() throws {

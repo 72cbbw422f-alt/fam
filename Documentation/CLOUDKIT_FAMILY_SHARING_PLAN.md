@@ -344,3 +344,10 @@ Tests cover reopening the file after a commit and confirming all three parts sur
 **Integration is not complete.** This is a new isolated persistence primitive; it has not replaced LocalFamilyStore's current snapshot writer or RepositoryOutboxStore, and existing UI mutations do not call it. Therefore the production app still does not have atomic mutation-plus-enqueue semantics. The transaction file must live in protected participant-private app storage; it must not be placed in an App Group shared with the widget when it contains participant-private payloads. File protection, encryption/key management, migration from existing files, crash-injection testing and production wiring remain required before this can be treated as the app's transaction boundary.
 
 No CloudKit transport, CKShare invitation or cross-device synchronization is implemented by this checkpoint.
+
+
+### Payload schema compatibility guard — 2026-12-30
+
+A final validation pass tightened the payload contract: an operation's schema version must now match its payload reference's schema version, in addition to matching the privacy scope and passing metadata validation. The same check is applied by the atomic local transaction primitive before persistence. SHA-256 metadata validation now accepts only lowercase ASCII hexadecimal characters, avoiding broader Unicode character classifications.
+
+A regression test confirms that an outbox operation with a mismatched payload schema is rejected without inserting an operation. This is a local consistency check; schema migration between app versions still needs an explicit versioned migration policy.

@@ -308,3 +308,21 @@ The outbox envelope now supports an immutable `RepositoryPayloadReference` conta
 - Tests cover byte-integrity verification, Codable round-trip and rejection of a participant-private payload attached to a shared-family operation.
 
 This is still an integrity descriptor, not a payload store. There is no implementation yet for writing, reading, protecting, migrating or deleting payload bytes. The local family snapshot and outbox are still separate files, so atomic local mutation-plus-enqueue has not been achieved. Do not mark mutations as queued based on this work alone.
+
+
+### Scope-aware payload storage checkpoint — 2026-12-30
+
+A local payload-byte store now complements the outbox's immutable payload references:
+
+- RepositoryPayloadStore is an actor and partitions files by explicit RepositoryDataScope.
+- Caller-provided storage keys are SHA-256 hashed before use as filenames; path separators and traversal strings are never interpreted as paths.
+- Writing the same key, scope and bytes is idempotent. Reusing the same key in the same scope for different bytes is rejected as a collision.
+- The same logical key can exist independently in shared-family and participant-private partitions.
+- Reads verify both byte count and SHA-256 against the immutable reference before returning bytes. Missing or modified payloads fail closed.
+- Delete is scoped by the reference and is idempotent when the file is already absent.
+
+The store is deliberately initialized with an injected root URL. It is not yet wired to an app container, file-protection policy or encryption key-management design. The caller must choose a root that is not shared with a widget or another participant for private payloads.
+
+**Important transaction boundary:** payload bytes and outbox metadata are still written by separate actors/files, and neither is transactionally coupled to LocalFamilyStore's family snapshot. This work does not yet satisfy atomic local mutation + payload + outbox enqueue. A crash can still leave an orphan payload or an untracked local mutation. A later coordinator must define one durable transaction/journal and recovery semantics before any mutation can truthfully return queued.
+
+Tests were added for round-trip reads, idempotent writes, key collisions, scope partitioning and tamper detection. They have not been executed in an Apple/Xcode environment in this session.

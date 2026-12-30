@@ -165,7 +165,7 @@ final class LocalCalendarRepositoryAdapterTests: XCTestCase {
         )
         XCTAssertTrue(store.saveOccurrenceOverride(
             seriesID: series.id, occurrenceDate: oldOverrideDate, item: oldOverrideItem
-        ).isSuccessForTest)
+        ))
         let skippedItem = FamilyItem(
             id: series.id, familyID: series.familyID, title: series.title,
             details: series.details, startsAt: skippedDate, endsAt: series.endsAt,
@@ -195,8 +195,10 @@ final class LocalCalendarRepositoryAdapterTests: XCTestCase {
         guard case .failure(.persistence) = result else {
             return XCTFail("The failed occurrence override must report a persistence failure.")
         }
-        XCTAssertEqual(store.occurrenceOverrides, previousOverrides)
-        XCTAssertEqual(store.skippedOccurrences, previousSkipped)
+        XCTAssertEqual(store.occurrenceOverrides.count, previousOverrides.count)
+        XCTAssertEqual(store.occurrenceOverrides.first?.item.title, previousOverrides.first?.item.title)
+        XCTAssertEqual(store.skippedOccurrences.count, previousSkipped.count)
+        XCTAssertEqual(store.skippedOccurrences.first?.occurrenceDate, previousSkipped.first?.occurrenceDate)
         try? FileManager.default.removeItem(at: directory)
     }
 

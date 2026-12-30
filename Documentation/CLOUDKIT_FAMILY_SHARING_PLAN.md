@@ -326,3 +326,21 @@ The store is deliberately initialized with an injected root URL. It is not yet w
 **Important transaction boundary:** payload bytes and outbox metadata are still written by separate actors/files, and neither is transactionally coupled to LocalFamilyStore's family snapshot. This work does not yet satisfy atomic local mutation + payload + outbox enqueue. A crash can still leave an orphan payload or an untracked local mutation. A later coordinator must define one durable transaction/journal and recovery semantics before any mutation can truthfully return queued.
 
 Tests were added for round-trip reads, idempotent writes, key collisions, scope partitioning and tamper detection. They have not been executed in an Apple/Xcode environment in this session.
+
+
+### Atomic local transaction primitive — 2026-12-30
+
+A first single-file transaction primitive has now been added as a separate domain component:
+
+- RepositoryLocalTransactionStore persists a family snapshot, payload bytes and one outbox envelope in the same Codable snapshot.
+- The store writes a complete candidate snapshot with one atomic file replacement and publishes the new in-memory state only after that write succeeds.
+- Payload references are checked against the supplied bytes, operation scope and stored/new payload set before the candidate can be committed.
+- An invalid payload is rejected before the existing snapshot is changed.
+- Replaying an identical operation ID is a no-op and does not replace the current family snapshot or reset its delivery state.
+- The store exposes the committed revision, snapshot, payloads and operation list for tests and future adapters.
+
+Tests cover reopening the file after a commit and confirming all three parts survived together, plus rejecting tampered payload bytes without changing the prior state.
+
+**Integration is not complete.** This is a new isolated persistence primitive; it has not replaced LocalFamilyStore's current snapshot writer or RepositoryOutboxStore, and existing UI mutations do not call it. Therefore the production app still does not have atomic mutation-plus-enqueue semantics. The transaction file must live in protected participant-private app storage; it must not be placed in an App Group shared with the widget when it contains participant-private payloads. File protection, encryption/key management, migration from existing files, crash-injection testing and production wiring remain required before this can be treated as the app's transaction boundary.
+
+No CloudKit transport, CKShare invitation or cross-device synchronization is implemented by this checkpoint.

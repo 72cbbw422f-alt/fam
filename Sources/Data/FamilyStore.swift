@@ -103,9 +103,44 @@ final class FamilyStore: ObservableObject {
         rescheduleHealthReminders()
     }
     func addShoppingItem(_ title: String) { repository.addShoppingItem(title); refresh() }
-    func addShoppingItem(_ title: String, category: ShoppingCategory) { repository.addShoppingItem(title, category: category); refresh() }
-    func setShoppingItem(_ id: UUID, checked: Bool) { repository.setShoppingItem(id, checked: checked); refresh() }
-    func deleteShoppingItem(_ id: UUID) { repository.deleteShoppingItem(id); refresh() }
+    @discardableResult
+    func addShoppingItem(_ title: String, category: ShoppingCategory) -> Result<Bool, RepositoryFailure> {
+        performShoppingMutation { repository.addShoppingItem(title, category: category) }
+    }
+    @discardableResult
+    func setShoppingItem(_ id: UUID, checked: Bool) -> Result<Bool, RepositoryFailure> {
+        performShoppingMutation { repository.setShoppingItem(id, checked: checked) }
+    }
+    @discardableResult
+    func deleteShoppingItem(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        performShoppingMutation { repository.deleteShoppingItem(id) }
+    }
+    @discardableResult
+    func clearCompletedShoppingItems() -> Result<Bool, RepositoryFailure> {
+        performShoppingMutation { repository.clearCompletedShoppingItems() }
+    }
+    @discardableResult
+    func clearAllShoppingItems() -> Result<Bool, RepositoryFailure> {
+        performShoppingMutation { repository.clearAllShoppingItems() }
+    }
+    @discardableResult
+    func setShoppingItemFavorite(_ title: String, isFavorite: Bool) -> Result<Bool, RepositoryFailure> {
+        performShoppingMutation { repository.setShoppingItemFavorite(title, isFavorite: isFavorite) }
+    }
+
+    private func performShoppingMutation(
+        _ operation: () -> Result<Bool, RepositoryFailure>
+    ) -> Result<Bool, RepositoryFailure> {
+        let result = operation()
+        switch result {
+        case .success:
+            lastMutationError = nil
+        case .failure(let failure):
+            lastMutationError = Self.message(for: failure)
+        }
+        refresh()
+        return result
+    }
     func addGiftIdea(memberID: UUID, birthdayItemID: UUID, title: String, note: String?) {
         repository.addGiftIdea(memberID: memberID, birthdayItemID: birthdayItemID, title: title, note: note)
         refresh()

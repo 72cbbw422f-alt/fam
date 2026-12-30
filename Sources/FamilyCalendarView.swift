@@ -703,7 +703,8 @@ struct FamilyCalendarView: View {
         await LocalReminderScheduler.schedule(
             for: model.sourceItems,
             skipping: model.skippedOccurrences,
-            overrides: model.occurrenceOverrides
+            overrides: model.occurrenceOverrides,
+            includeHealthReminders: false
         )
     }
 

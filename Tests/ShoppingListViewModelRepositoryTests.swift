@@ -63,6 +63,10 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
         }
 
         func setChecked(_ id: UUID, checked: Bool) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            if let failure = nextFailure {
+                nextFailure = nil
+                return .failure(failure)
+            }
             guard let index = items.firstIndex(where: { $0.id == id }) else {
                 return .failure(.validation("Missing item"))
             }
@@ -206,4 +210,39 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
         XCTAssertEqual(model.errorMessage, "Inköpslistan är tillfälligt otillgänglig.")
         XCTAssertTrue(model.items.isEmpty)
     }
+    func testSetCheckedReturnsFalseAndKeepsSnapshotWhenRepositoryFails() async {
+        let repository = FakeShoppingRepository()
+        let item = ShoppingItem(
+            id: UUID(), listID: UUID(), title: "Mjölk",
+            isChecked: false, createdAt: Date(), category: .dairy
+        )
+        repository.items = [item]
+        repository.nextFailure = .persistence("Diskfel")
+        let model = ShoppingListViewModel(repository: repository)
+        await model.load()
+
+        let succeeded = await model.setChecked(item, checked: true)
+
+        XCTAssertFalse(succeeded)
+        XCTAssertEqual(model.items.first?.isChecked, false)
+        XCTAssertEqual(model.errorMessage, "Diskfel")
+    }
+
+    func testSetCheckedReturnsTrueAfterSuccessfulRepositoryMutation() async {
+        let repository = FakeShoppingRepository()
+        let item = ShoppingItem(
+            id: UUID(), listID: UUID(), title: "Mjölk",
+            isChecked: false, createdAt: Date(), category: .dairy
+        )
+        repository.items = [item]
+        let model = ShoppingListViewModel(repository: repository)
+        await model.load()
+
+        let succeeded = await model.setChecked(item, checked: true)
+
+        XCTAssertTrue(succeeded)
+        XCTAssertEqual(model.items.first?.isChecked, true)
+        XCTAssertNil(model.errorMessage)
+    }
+
 }

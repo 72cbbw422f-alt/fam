@@ -237,8 +237,10 @@ final class FamilyCalendarViewModelRepositoryTests: XCTestCase {
         XCTAssertTrue(model.isSaving)
         XCTAssertEqual(repository.mutationCount, 0)
         repository.resumeDelayedSave()
-        XCTAssertTrue(await first.value)
-        XCTAssertTrue(await second.value)
+        let firstSucceeded = await first.value
+        let secondSucceeded = await second.value
+        XCTAssertTrue(firstSucceeded)
+        XCTAssertTrue(secondSucceeded)
         XCTAssertEqual(repository.mutationCount, 2)
         XCTAssertFalse(model.isSaving)
     }

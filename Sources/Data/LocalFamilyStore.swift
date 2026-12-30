@@ -1053,6 +1053,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let pickupIDs = Set(pickups.map(\.id))
         let profileIDs = Set(profile.map(\.id))
         let reminderIDs = Set(reminders.map(\.id))
+        let linkedReminderKeys = reminders.compactMap { reminder -> String? in
+            guard reminder.targetType != .custom, let targetID = reminder.targetID else { return nil }
+            return "\(reminder.targetType.rawValue):\(targetID.uuidString)"
+        }
         let ideaIDs = Set(ideas.map(\.id))
         let giftIDs = Set(gifts.map(\.id))
         guard recordIDs.count == records.count,
@@ -1060,6 +1064,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               pickupIDs.count == pickups.count,
               profileIDs.count == profile.count,
               reminderIDs.count == reminders.count,
+              Set(linkedReminderKeys).count == linkedReminderKeys.count,
               ideaIDs.count == ideas.count,
               giftIDs.count == gifts.count,
               shoppingItemIDs.count == snapshot.shoppingItems.count,

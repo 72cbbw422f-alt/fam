@@ -1431,3 +1431,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - XCTest och Xcode-bygge är ännu inte körda i denna miljö.
 
 - Kompletterade samma felinjiceringsgranskning med ett test för borttagning av familjemedlem. Vid misslyckad snapshot-skrivning verifieras att medlemmen, hälsoposten, kalenderkopplingen och påminnelsen återställs.
+
+
+## 2026-12-30 – snapshot-integritet för hälsodata
+
+- Fortsatt granskning av inläsningsvalideringen visade att hälsodata kontrollerades för familje- och medlemskopplingar, men att snapshoten inte återvaliderade samtliga datumfält eller journalposternas koordinater vid omladdning.
+- Utökade integritetskontrollen för journalposter, recept, läkemedelsuttag, profilinformation och hälsopåminnelser: datumfält måste ha ändliga tidsstämplar och journalposternas koordinater måste vara kompletta och geografiskt giltiga.
+- Lade till regressionstest som manipulerar en giltig snapshot till att innehålla en latitud utanför giltigt intervall och verifierar att snapshoten spärras vid inläsning.
+- Xcode-build och XCTest är ännu inte körda i denna miljö.

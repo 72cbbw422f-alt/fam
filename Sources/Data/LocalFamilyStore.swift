@@ -643,6 +643,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
         let existingRecord = healthRecords.first { $0.id == record.id && $0.familyID == family.id }
         let previousCalendarID = existingRecord?.calendarItemID
+        if record.type == .appointment || record.type == .followUp {
+            let requestedCalendarID = record.calendarItemID ?? previousCalendarID
+            if let requestedCalendarID,
+               let existingItem = items.first(where: { $0.id == requestedCalendarID && $0.familyID == family.id }),
+               existingItem.kind != .healthVisit {
+                return .failure(.validation("Kalenderkopplingen används redan av en annan aktivitet."))
+            }
+        }
         var updated = record
         updated.title = title
         updated.provider = Self.cleaned(updated.provider, limit: 120)

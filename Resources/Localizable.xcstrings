@@ -6864,6 +6864,54 @@
           }
         }
       }
+    },
+    "Notification permission is missing. Enable it in iOS Settings.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notisbehörighet saknas. Aktivera den i iOS-inställningarna."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification permission is missing. Enable it in iOS Settings."
+          }
+        }
+      }
+    },
+    "Reminders are enabled on this device.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelser är aktiverade på den här enheten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders are enabled on this device."
+          }
+        }
+      }
+    },
+    "Local reminders are turned off.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lokala påminnelser är avstängda."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local reminders are turned off."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

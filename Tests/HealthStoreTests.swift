@@ -641,6 +641,33 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertNil(store.persistenceError)
     }
 
+    func testSnapshotRejectsOutOfRangeHealthRecordCoordinates() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            latitude: 61.7, longitude: 17.1
+        )
+        XCTAssertTrue(store.saveHealthRecord(record).isSuccess)
+
+        let fileURL = directory.appendingPathComponent("snapshot.json")
+        let data = try Data(contentsOf: fileURL)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var records = try XCTUnwrap(snapshot["healthRecords"] as? [[String: Any]])
+        records[0]["latitude"] = 120.0
+        snapshot["healthRecords"] = records
+        try JSONSerialization.data(withJSONObject: snapshot).write(to: fileURL)
+
+        let reloaded = LocalFamilyStore(fileURL: fileURL)
+
+        XCTAssertNotNil(reloaded.persistenceError)
+        XCTAssertTrue(reloaded.healthRecords.isEmpty)
+    }
+
     func testSnapshotRejectsDuplicateLinkedHealthReminderTargets() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

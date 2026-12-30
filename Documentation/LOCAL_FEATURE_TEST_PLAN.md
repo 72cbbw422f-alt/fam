@@ -31,7 +31,7 @@ Every test result must be recorded with app version/commit, iOS version, device,
 - [ ] Test yearly birthdays, including 29 February in leap and non-leap years.
 - [ ] Verify event ordering, today/upcoming filters, empty states and long titles/details.
 - [ ] Verify reminder choices and rescheduling after event edits/deletion.
-- [ ] Confirm imported Apple Calendar entries are not duplicated or accidentally modified.
+- [ ] Verify that the Familjen calendar is fully independent: no EventKit access, no reading/importing Apple Calendar events, and no writing/exporting Familjen events to Apple Calendar.
 
 ### Shopping list
 - [ ] Add, check/uncheck, delete and restore/relaunch with items retained.

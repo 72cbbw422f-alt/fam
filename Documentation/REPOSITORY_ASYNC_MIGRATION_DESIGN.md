@@ -205,3 +205,15 @@ The first domain-only step has been implemented without changing the existing `F
 - Updated source and test files were fetched back from the active branch and inspected. XCTest has not been executed; no Xcode build or green CI result is claimed.
 - Commits: `3da2ba8d7b93dc44e5b724389c4d45e2e9e934e2` and `9fc6d9b8b8c7b79eae5903139393799add3ede39`.
 - No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase B progress — 2026-12-30 (calendar repository seam)
+
+- Added `CalendarRepository` and `LocalCalendarRepositoryAdapter` for async calendar snapshots and the calendar mutation commands: save item, save occurrence override, skip occurrence and delete item.
+- Migrated `FamilyCalendarViewModel` to consume the injected async repository instead of reading and mutating `FamilyRepository` directly.
+- Preserved calendar projection inputs, recurring-series anchor behavior, assignment filtering for occurrence overrides, and exclusion of calendar items linked to personal health records.
+- Added request-generation protection so an older delayed calendar snapshot cannot overwrite a newer load.
+- The adapter remains local-only and maps the legacy store persistence error to a typed operation failure. Its realtime lifecycle is still a placeholder; no remote observation or CloudKit sync is implemented.
+- Updated source was fetched back from the active branch and inspected. XCTest and Xcode build have not been executed; no CI result is claimed.
+- Commits: `09d72a11c63604558002282ae626620ba84244f8` and `f4fc6f3d5836938bd51d65aab075714d9c3f53c3`. Latest verified changed-file commit: `f4fc6f3d5836938bd51d65aab075714d9c3f53c3`.
+- No build-number change, IPA, TestFlight upload or merge to `main`.

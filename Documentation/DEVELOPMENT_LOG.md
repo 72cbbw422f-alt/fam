@@ -1132,3 +1132,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Added `ShoppingMutationOutcomeTests` for the `FamilyStore` boundary.
 - Coverage verifies that validation and persistence failures reach the UI-facing facade, failed writes leave the rolled-back shopping snapshot unchanged, successful mutations clear stale errors, and deleting a missing item is reported as a successful no-op.
 - These tests are authored but have not been executed in Xcode in this environment.
+
+## Shopping UI success-feedback correctness
+
+- `ShoppingListViewModel.setChecked`, `delete`, `clearCompleted` and `clearAll` now return whether the repository mutation succeeded.
+- The shopping list view displays its positive confirmation only after the repository reports success. Failed check/uncheck and clear operations therefore no longer produce a misleading success toast.
+- Clearing the full list collapses the completed section only after a successful clear.
+- Added view-model tests for successful and failed check operations, including preservation of the repository snapshot after failure.
+- The local shopping adapter still reports `localOnly`; no CloudKit synchronization is implied.

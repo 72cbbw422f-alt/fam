@@ -1253,3 +1253,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Granskade kalenderns datumlogik: veckorutnät och veckonummer är uttryckligen ISO-baserade enligt produktkravet; daggruppering och dagens/t morgondagens urval använder enhetens aktuella kalender och tidszon.
 - Inga ändringar gjordes i återkommande kalenderlogik eftersom granskningen inte visade en verifierad avvikelse som motiverar en beteendeförändring.
 - Xcode-bygge, XCTest och praktisk kontroll med olika enhetsspråk/regioner återstår.
+
+
+## Persistensgranskning – datumserialisering och tidszon
+
+- Granskade `LocalFamilyStore`s snapshot-läsning och -skrivning samt datumfälten i familjemodellerna.
+- Snapshoten använder standardstrategierna i `JSONEncoder` och `JSONDecoder`; ingen locale-formaterad datumsträng eller egen datumstrategi används i lagringslagret. Datum sparas därför som absoluta `Date`-värden och påverkas inte av att användarens visningsspråk ändras.
+- Identifierade däremot att integritetskontrollen för överhoppade/överskrivna återkommande förekomster bygger en dagsnyckel med `Calendar.current.startOfDay(for:)`. Den tolkningen är beroende av enhetens kalender och tidszon. En tidszonsändring mellan sparning och inläsning kan därför påverka hur två förekomster grupperas vid valideringen.
+- Ingen ändring gjordes i detta pass: förekomsternas avsedda kalenderdag behöver först fastställas som antingen lokal kalenderdag eller stabilt datum oberoende av tidszon. Att byta nyckel utan det beslutet riskerar att ändra återkommande händelsers betydelse.
+- Nästa tekniska steg är ett riktat regressionstest med två explicita tidszoner och en dokumenterad produktregel för förekomstidentitet. Xcode/XCTest har inte körts i denna miljö.

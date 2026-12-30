@@ -128,6 +128,21 @@ struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
         self.status = status
     }
 
+    /// Compares immutable operation identity and routing metadata while
+    /// deliberately ignoring delivery lifecycle fields.
+    func hasSameIdentityAndContent(as other: RepositoryOperationEnvelope) -> Bool {
+        operationID == other.operationID &&
+        familyID == other.familyID &&
+        participantID == other.participantID &&
+        entityID == other.entityID &&
+        entityType == other.entityType &&
+        kind == other.kind &&
+        schemaVersion == other.schemaVersion &&
+        scope == other.scope &&
+        baseChangeTag == other.baseChangeTag &&
+        createdAt == other.createdAt
+    }
+
     /// Claims an eligible operation for delivery. Repeated claims while
     /// in-flight are rejected; a store must serialize competing claimers.
     mutating func markInFlight() throws {
@@ -248,7 +263,9 @@ actor RepositoryOutboxStore {
     /// Reusing an ID for different content is treated as a programming error.
     func enqueue(_ operation: RepositoryOperationEnvelope) throws {
         if let existing = snapshot.operations.first(where: { $0.operationID == operation.operationID }) {
-            guard existing == operation else {
+            // Delivery state is mutable. Re-enqueueing the same logical
+            // operation after a retry or claim must remain idempotent.
+            guard existing.hasSameIdentityAndContent(as: operation) else {
                 throw RepositoryOutboxStoreFailure.operationIDCollision
             }
             return

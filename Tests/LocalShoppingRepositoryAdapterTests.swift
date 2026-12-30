@@ -40,7 +40,7 @@ final class LocalShoppingRepositoryAdapterTests: XCTestCase {
 
         let result = await repository.addItem(title: "Ny vara", category: .other)
 
-        guard case .failure(.persistence) = result else {
+        guard case .failure(.persistence(_)) = result else {
             return XCTFail("Expected a typed persistence failure")
         }
         let snapshot = await repository.snapshot()

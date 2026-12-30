@@ -249,15 +249,18 @@ struct ShoppingListView: View {
         ) {
             Button(clearAction == .all ? "Rensa hela listan" : "Rensa handlade", role: .destructive) {
                 Task {
+                    let didSucceed: Bool
                     if clearAction == .all {
-                        await model.clearAll()
-                        isCompletedExpanded = false
+                        didSucceed = await model.clearAll()
+                        if didSucceed { isCompletedExpanded = false }
                     } else {
-                        await model.clearCompleted()
+                        didSucceed = await model.clearCompleted()
                     }
-                    completedItemMessage = clearAction == .all
-                        ? "Inköpslistan är rensad"
-                        : "Handlade varor är borttagna"
+                    if didSucceed {
+                        completedItemMessage = clearAction == .all
+                            ? "Inköpslistan är rensad"
+                            : "Handlade varor är borttagna"
+                    }
                     clearAction = nil
                 }
             }
@@ -304,10 +307,12 @@ struct ShoppingListView: View {
     private func itemRow(_ item: ShoppingItem) -> some View {
         Button {
             Task {
-                completedItemMessage = item.isChecked
-                    ? "\(item.title) tillbaka på listan"
-                    : "✓  \(item.title) markerad som handlad"
-                await model.setChecked(item, checked: !item.isChecked)
+                let didSucceed = await model.setChecked(item, checked: !item.isChecked)
+                if didSucceed {
+                    completedItemMessage = item.isChecked
+                        ? "\(item.title) tillbaka på listan"
+                        : "✓  \(item.title) markerad som handlad"
+                }
             }
         } label: {
             HStack(spacing: 12) {

@@ -54,22 +54,24 @@ final class ShoppingListViewModel: ObservableObject {
     func stopRealtime() async {}
 
     func addItem() async {
-        let title = newItemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let submittedText = newItemTitle
+        let title = submittedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160 else { return }
         let category = selectedCategory
         let succeeded = await performMutation { [repository] in
             await repository.addItem(title: title, category: category)
         }
-        if succeeded { newItemTitle = "" }
+        if succeeded && newItemTitle == submittedText { newItemTitle = "" }
     }
 
     func addSuggestion(_ suggestion: ShoppingItemSuggestion) async {
+        let submittedText = newItemTitle
         let succeeded = await performMutation { [repository] in
             await repository.addItem(title: suggestion.title, category: suggestion.category)
         }
         if succeeded {
             selectedCategory = suggestion.category
-            newItemTitle = ""
+            if newItemTitle == submittedText { newItemTitle = "" }
         }
     }
 

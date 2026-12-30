@@ -5,6 +5,8 @@ import XCTest
 final class FamilyMessagingViewModelTests: XCTestCase {
     private final class FakeMessagingRepository: FamilyMessagingRepository {
         var current: FamilyMessagingSnapshot
+        private let changes = PassthroughSubject<Void, Never>()
+        var changePublisher: AnyPublisher<Void, Never> { changes.eraseToAnyPublisher() }
         var nextFailure: RepositoryFailure?
         var sendCount = 0
         var readCount = 0
@@ -37,6 +39,7 @@ final class FamilyMessagingViewModelTests: XCTestCase {
                     readAt: nil
                 )]
             )
+            changes.send()
             return success(sendCount)
         }
 
@@ -51,6 +54,7 @@ final class FamilyMessagingViewModelTests: XCTestCase {
                     return updated
                 }
             )
+            changes.send()
             return success(readCount)
         }
 

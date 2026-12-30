@@ -738,4 +738,46 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertNil(store.persistenceError)
     }
 
+
+    func testFailedHealthRecordSaveRollsBackRecordCalendarItemAndReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let owner = try XCTUnwrap(store.members.first)
+        let child = try XCTUnwrap(store.members.first(where: { $0.role == .child }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        let initialDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let record = HealthRecord(
+            familyID: familyID, memberID: owner.id, type: .appointment,
+            title: "Ursprunglig tid", startsAt: initialDate, visibility: .private
+        )
+        XCTAssertTrue(store.saveHealthRecord(record).isSuccess)
+        let savedRecord = try XCTUnwrap(store.healthRecords.first)
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: owner.id, targetType: .record,
+            targetID: savedRecord.id, title: "Besök", firesAt: initialDate
+        )
+        XCTAssertTrue(store.saveHealthReminder(reminder).isSuccess)
+        let previousRecords = store.healthRecords
+        let previousItems = store.items
+        let previousReminders = store.healthReminders
+
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try FileManager.default.removeItem(at: snapshotURL)
+        try Data("block persistence".utf8).write(to: snapshotURL)
+
+        var changed = savedRecord
+        changed.memberID = child.id
+        changed.title = "Ändrad tid"
+        changed.startsAt = initialDate.addingTimeInterval(86_400)
+        changed.visibility = .sharedSummary
+        let result = store.saveHealthRecord(changed)
+
+        XCTAssertFalse(result.isSuccess)
+        XCTAssertEqual(store.healthRecords, previousRecords)
+        XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.healthReminders, previousReminders)
+        XCTAssertNotNil(store.persistenceError)
+    }
 }

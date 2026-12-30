@@ -168,6 +168,13 @@ struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
         self.status = status
     }
 
+    /// Rejects envelopes that cannot be safely routed or versioned.
+    var hasValidMetadata: Bool {
+        !participantID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !entityType.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        schemaVersion > 0
+    }
+
     /// Compares immutable operation identity and routing metadata while
     /// deliberately ignoring delivery lifecycle fields.
     func hasSameIdentityAndContent(as other: RepositoryOperationEnvelope) -> Bool {
@@ -252,6 +259,7 @@ struct RepositoryConflictMetadata: Codable, Equatable, Sendable {
 
 
 enum RepositoryOutboxStoreFailure: Error, Equatable, Sendable {
+    case invalidOperation
     case operationIDCollision
     case operationNotFound
     case invalidPayloadReference
@@ -304,6 +312,9 @@ actor RepositoryOutboxStore {
     /// Enqueue is idempotent for an identical operation ID and envelope.
     /// Reusing an ID for different content is treated as a programming error.
     func enqueue(_ operation: RepositoryOperationEnvelope) throws {
+        guard operation.hasValidMetadata else {
+            throw RepositoryOutboxStoreFailure.invalidOperation
+        }
         if let reference = operation.payloadReference,
            (reference.scope != operation.scope ||
             reference.schemaVersion != operation.schemaVersion ||
@@ -511,6 +522,7 @@ struct RepositoryPayloadWrite: Codable, Equatable, Sendable {
 }
 
 enum RepositoryLocalTransactionFailure: Error, Equatable, Sendable {
+    case invalidOperation
     case invalidPayload
     case operationPayloadMissing
     case operationIDCollision
@@ -555,6 +567,9 @@ actor RepositoryLocalTransactionStore {
         payloadWrites: [RepositoryPayloadWrite],
         operation: RepositoryOperationEnvelope
     ) throws -> Int64 {
+        guard operation.hasValidMetadata else {
+            throw RepositoryLocalTransactionFailure.invalidOperation
+        }
         for write in payloadWrites {
             guard write.reference.hasValidMetadata,
                   write.reference.verifies(write.data),
@@ -594,6 +609,9 @@ actor RepositoryLocalTransactionStore {
             } else {
                 candidate.payloads.append(write)
             }
+        }
+        guard candidate.revision < Int64.max else {
+            throw RepositoryLocalTransactionFailure.persistence("Local revision exhausted")
         }
         candidate.familySnapshot = familySnapshot
         candidate.operations.append(operation)

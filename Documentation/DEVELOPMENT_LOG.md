@@ -1341,3 +1341,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Ändrade borttagningen så att kalenderaktiviteten endast tas bort när ingen kvarvarande hälsopost i familjen refererar till den.
 - Lade till regressionstest som sparar två hälsoposter med samma kalender-ID, tar bort den ena och verifierar att den andra posten och kalenderaktiviteten finns kvar även efter omladdning.
 - XCTest och Xcode-build är ännu inte körda.
+
+
+## 2026-12-30 – skydd för delade kalenderkopplingar vid borttagning av familjemedlem
+
+- Vid borttagning av en familjemedlem tas dennes hälsoposter bort.
+- En kopplad kalenderpost tas nu endast bort om ingen kvarvarande hälsopost längre refererar till samma kalender-ID.
+- Detta förhindrar att en kalenderpost som fortfarande används av en annan familjemedlems hälsopost raderas.
+- Regressionstest tillagt med två familjemedlemmar och en delad kalenderkoppling, inklusive kontroll efter omladdning från disk.
+- Xcode-build och XCTest är ännu inte körda i denna miljö.

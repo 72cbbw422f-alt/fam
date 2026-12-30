@@ -1140,3 +1140,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Clearing the full list collapses the completed section only after a successful clear.
 - Added view-model tests for successful and failed check operations, including preservation of the repository snapshot after failure.
 - The local shopping adapter still reports `localOnly`; no CloudKit synchronization is implied.
+
+
+## Apple-plattformens release readiness – dokumentationsavstämning
+
+- Synkroniserade `Documentation/APPLE_PLATFORM_READINESS.md` med den aktiva arbetsgrenen `test/widget-privacy-and-today-events`; den tidigare grenreferensen var inaktuell.
+- Förtydligade att workflow-definitionen finns, men att en grön GitHub Actions-körning för de senaste branch-commitsen inte är verifierad.
+- Lade in senaste verifierade shoppingstatus: mutationsfel når vymodellen och positiv återkoppling visas först efter lyckad lokal lagring.
+- CloudKit, familjedelning, fjärrmeddelanden och fysisk två-iPhone-verifiering är fortfarande releaseblockerare för en delad familjebeta.
+- Ingen ändring på `main`; ingen Xcode-körning eller IPA har producerats i denna arbetsinsats.

@@ -211,7 +211,7 @@ struct ShoppingListView: View {
                 }
             }
 
-            if let error = model.errorMessage ?? FamilyStore.shared.persistenceError {
+            if let error = model.errorMessage {
                 Section {
                     Text(error)
                         .familjenScaledFont(size: 14)

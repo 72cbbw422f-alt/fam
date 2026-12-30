@@ -150,7 +150,7 @@ struct FamilySettingsView: View {
             let granted = await LocalReminderScheduler.requestPermission()
             guard granted else {
                 localRemindersEnabled = false
-                reminderStatus = "Notisbehörighet saknas. Aktivera den i iOS-inställningarna."
+                reminderStatus = String(localized: "Notification permission is missing. Enable it in iOS Settings.")
                 return
             }
             localRemindersEnabled = true
@@ -160,11 +160,11 @@ struct FamilySettingsView: View {
                 overrides: store.occurrenceOverrides,
                     healthReminders: store.healthReminders
             )
-            reminderStatus = "Påminnelser är aktiverade på den här enheten."
+            reminderStatus = String(localized: "Reminders are enabled on this device.")
         } else {
             localRemindersEnabled = false
             await LocalReminderScheduler.clearAll()
-            reminderStatus = "Lokala påminnelser är avstängda."
+            reminderStatus = String(localized: "Local reminders are turned off.")
         }
     }
 }

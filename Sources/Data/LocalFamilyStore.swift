@@ -642,6 +642,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.updatedAt = .now
         let previousRecords = healthRecords
         let previousItems = items
+        let previousReminders = healthReminders
 
         if updated.type == .appointment || updated.type == .followUp {
             // Reuse the persisted link when callers update a record without carrying
@@ -683,6 +684,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             healthRecords.append(updated)
         }
 
+        // Keep record-linked reminders aligned when the record is reassigned.
+        for index in healthReminders.indices where
+            healthReminders[index].familyID == family.id &&
+            healthReminders[index].targetType == .record &&
+            healthReminders[index].targetID == updated.id {
+            healthReminders[index].memberID = updated.memberID
+            healthReminders[index].visibility = updated.visibility
+            healthReminders[index].updatedAt = .now
+        }
+
         // Remove an obsolete linked event only when no other health record uses it.
         if let previousCalendarID, previousCalendarID != updated.calendarItemID,
            !healthRecords.contains(where: { $0.id != updated.id && $0.familyID == family.id && $0.calendarItemID == previousCalendarID }) {
@@ -692,6 +703,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard saveToDisk() else {
             healthRecords = previousRecords
             items = previousItems
+            healthReminders = previousReminders
             return .failure(.persistence(persistenceError ?? "Hälsoposten kunde inte sparas."))
         }
         return .success(true)

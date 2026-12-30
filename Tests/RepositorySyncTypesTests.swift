@@ -158,9 +158,20 @@ final class RepositorySyncTypesTests: XCTestCase {
         try await store.enqueue(operation)
         try await store.enqueue(operation)
 
+        _ = try await store.claimNext(
+            familyID: operation.familyID,
+            participantID: operation.participantID,
+            at: operation.createdAt
+        )
+        // A retry/replay of the original enqueue must not collide merely
+        // because the stored delivery status has advanced to in-flight.
+        try await store.enqueue(operation)
+
         let reloaded = try RepositoryOutboxStore(fileURL: fileURL)
         let operations = await reloaded.allOperations()
-        XCTAssertEqual(operations, [operation])
+        XCTAssertEqual(operations.count, 1)
+        XCTAssertEqual(operations.first?.operationID, operation.operationID)
+        XCTAssertEqual(operations.first?.status, .inFlight)
     }
 
     func testOutboxStoreClaimsOnlyForMatchingParticipantAndFamily() async throws {

@@ -1202,3 +1202,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - `project.yml` har svenska som utvecklingsspråk och svenska/engelska som kända regioner. Detta är nu dokumenterat som nuläge; utvecklingsspråk och standardspråk ändras inte utan ett uttryckligt produktbeslut.
 - Lanseringsländer, fler språk och policy för standardspråk är fortfarande öppna produktbeslut och har inte hittats på.
 - Nästa granskningspunkt är regional formatering och hårdkodade svenska antaganden i UI, widgets och notiser.
+
+## Internationalisering – widgetens deltagartexter
+
+- Granskade kalender, inställningar, notiser, påminnelser, dashboard, födelsedagar, hälsa och widget mot strängkatalogen. De granskade synliga textnycklarna finns i katalogen; 429 nycklar har svenska och engelska värden.
+- Hittade två fallback-texter i `CalendarWidgetEvent.participantLabel` som returnerades som vanliga Swift-strängar i stället för lokaliserade strängar. De kunde därför visas på svenska även när enheten använder engelska.
+- Ändrade fallback-texterna till `String(localized:)` och gjorde berörda XCTest-förväntningar språkmedvetna.
+- XCTest och visuell kontroll på enhet/simulator återstår.

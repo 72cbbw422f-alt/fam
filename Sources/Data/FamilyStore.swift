@@ -36,6 +36,10 @@ final class FamilyStore: ObservableObject {
             }
     }
 
+    func makeMessagingRepository() -> any FamilyMessagingRepository {
+        LocalFamilyMessagingRepositoryAdapter(store: repository)
+    }
+
     func refresh() {
         family = repository.family
         members = repository.members

@@ -1347,6 +1347,7 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 
 - Vid borttagning av en familjemedlem tas dennes hälsoposter bort.
 - En kopplad kalenderpost tas nu endast bort om ingen kvarvarande hälsopost längre refererar till samma kalender-ID.
+- När flera hälsoposter delar en kalenderkoppling behåller kalenderposten samtliga berörda medlems-ID:n, så att kvarvarande poster fortsätter klara snapshotens integritetskontroll.
 - Detta förhindrar att en kalenderpost som fortfarande används av en annan familjemedlems hälsopost raderas.
 - Regressionstest tillagt med två familjemedlemmar och en delad kalenderkoppling, inklusive kontroll efter omladdning från disk.
 - Xcode-build och XCTest är ännu inte körda i denna miljö.

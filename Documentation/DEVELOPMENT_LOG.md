@@ -1164,3 +1164,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Tester verifierar att persistensfel returneras och att tidigare kalenderpost respektive undantagslista återställs.
 - Granskade motsvarande `LocalFamilyStore`-implementation: båda operationerna har explicit rollback vid misslyckad snapshot-skrivning.
 - Testerna är incheckade men inte körda i Xcode. CI-körning saknas för den aktuella commiten.
+
+
+## Kalender – rollbacktest för ändring av en enskild förekomst
+
+- Lade till ett adaptertest som först skapar en befintlig förekomständring och ett separat överhoppningsundantag, och därefter simulerar ett skrivfel när en förekomständring ska ersätta det andra undantaget.
+- Testet verifierar att både tidigare förekomständringar och överhoppningsundantag finns kvar efter persistensfelet.
+- Granskad implementation återställer båda samlingarna när snapshot-skrivningen misslyckas.
+- Testet är endast tillagt i källkoden; XCTest har inte körts i denna miljö.

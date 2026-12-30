@@ -13,6 +13,8 @@ final class ShoppingListViewModel: ObservableObject {
 
     private let repository: any ShoppingRepository
     private var favoriteTitles: [String] = []
+    private var snapshotGeneration: UInt64 = 0
+    private var loadGeneration: UInt64 = 0
 
     init(
         store: (any FamilyRepository)? = nil,
@@ -23,10 +25,15 @@ final class ShoppingListViewModel: ObservableObject {
     }
 
     func load() async {
+        loadGeneration &+= 1
+        let request = loadGeneration
         isLoading = true
-        let snapshot = await repository.snapshot()
-        apply(snapshot)
-        isLoading = false
+        defer {
+            if request == loadGeneration {
+                isLoading = false
+            }
+        }
+        await refreshSnapshot()
     }
 
     var activeItems: [ShoppingItem] { items.filter { !$0.isChecked } }
@@ -104,16 +111,24 @@ final class ShoppingListViewModel: ObservableObject {
         switch await operation() {
         case .success:
             errorMessage = nil
-            let snapshot = await repository.snapshot()
-            apply(snapshot)
+            await refreshSnapshot()
             return true
         case let .failure(failure):
             errorMessage = message(for: failure)
             // The repository snapshot is authoritative after a failed/rolled-back write.
-            let snapshot = await repository.snapshot()
-            apply(snapshot)
+            await refreshSnapshot()
             return false
         }
+    }
+
+    /// Only the newest-started read may update the published UI snapshot.
+    /// This prevents a slow refresh from overwriting data loaded after a mutation.
+    private func refreshSnapshot() async {
+        snapshotGeneration &+= 1
+        let request = snapshotGeneration
+        let snapshot = await repository.snapshot()
+        guard request == snapshotGeneration else { return }
+        apply(snapshot)
     }
 
     private func apply(_ snapshot: ShoppingListSnapshot) {

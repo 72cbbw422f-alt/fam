@@ -263,3 +263,27 @@ Do not persist raw health payloads in a shared outbox. Private operations must b
 - Health/private payloads are absent from shared records, logs and family-wide notifications.
 
 This proposal is deliberately separate from the current protocol so the working local beta is not destabilized by an incomplete asynchronous rewrite.
+
+
+## Durable outbox implementation checkpoint — 2026-12-30
+
+The first local outbox storage primitive is now implemented as a provider-neutral domain component:
+
+- `RepositoryOutboxStore` is an actor, so concurrent callers in one process cannot claim the same operation simultaneously.
+- The store persists its metadata snapshot using an atomic file replacement.
+- Enqueue is idempotent when an existing operation ID has the same envelope; reusing the ID for different metadata is rejected as a collision.
+- Claiming is scoped to the exact family and participant identity. Only pending operations and retry-scheduled operations whose retry date is due can be claimed.
+- Retry, acknowledgement and terminal failure use the guarded envelope lifecycle transitions.
+- On store initialization, previously in-flight operations are reset to pending and can be retried with the same operation ID after an interrupted process.
+
+### Current boundary and remaining work
+
+This is a durable metadata outbox primitive, not yet an end-to-end transactional repository:
+
+- The operation payload is intentionally not stored in the envelope. A payload store and a strict scope-aware resolver are still required.
+- The outbox file is not yet committed in the same transaction as `LocalFamilyStore`'s family snapshot. The required atomic local-mutation-plus-enqueue guarantee is therefore not met yet.
+- The file store is a single-process local primitive. Cross-process coordination, file protection/encryption policy, storage migration and corruption recovery need explicit design and tests.
+- No network transport, CloudKit write, server acknowledgement, server cursor application or two-device sync is implemented.
+- The actor serializes claims within one app process; it does not by itself provide cross-device or cross-process locking.
+
+The next gate is to add payload references and a transaction boundary that can atomically persist the local model mutation and outbox row, then test rollback and crash recovery. Do not report a command as `queued` until that combined transaction is committed.

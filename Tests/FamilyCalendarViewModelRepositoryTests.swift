@@ -11,12 +11,28 @@ final class FamilyCalendarViewModelRepositoryTests: XCTestCase {
         var skippedID: UUID?
         var deletedID: UUID?
         var mutationCount = 0
+        var delayNextSnapshot = false
+        var delayedSnapshotContinuation: CheckedContinuation<FamilyCalendarSnapshot, Never>?
+        var onDelayedSnapshotStarted: (() -> Void)?
 
         init(snapshot: FamilyCalendarSnapshot) {
             current = snapshot
         }
 
-        func snapshot() async -> FamilyCalendarSnapshot { current }
+        func snapshot() async -> FamilyCalendarSnapshot {
+            let captured = current
+            guard delayNextSnapshot else { return captured }
+            delayNextSnapshot = false
+            return await withCheckedContinuation { continuation in
+                delayedSnapshotContinuation = continuation
+                onDelayedSnapshotStarted?()
+            }
+        }
+
+        func resumeDelayedSnapshot(with snapshot: FamilyCalendarSnapshot) {
+            delayedSnapshotContinuation?.resume(returning: snapshot)
+            delayedSnapshotContinuation = nil
+        }
 
         func saveCalendarItem(id: UUID?, title: String, details: String?, startsAt: Date,
                               kind: FamilyItemKind, memberIDs: [UUID], isForEveryone: Bool,
@@ -155,6 +171,28 @@ final class FamilyCalendarViewModelRepositoryTests: XCTestCase {
         XCTAssertEqual(repository.savedOverride?.item.memberIDs, [member.id])
         XCTAssertEqual(repository.savedOverride?.item.responsibleMemberID, member.id)
         XCTAssertEqual(repository.savedOverride?.item.location, "Hallen")
+    }
+
+    func testOlderLoadCannotOverwriteNewerCalendarSnapshot() async {
+        let familyID = UUID()
+        let olderItem = makeItem(familyID: familyID, title: "Äldre")
+        let newerItem = makeItem(familyID: familyID, title: "Nyare")
+        let repository = FakeCalendarRepository(snapshot: makeSnapshot(items: [olderItem]))
+        let model = FamilyCalendarViewModel(repository: repository)
+        let started = expectation(description: "Delayed calendar snapshot started")
+        repository.delayNextSnapshot = true
+        repository.onDelayedSnapshotStarted = { started.fulfill() }
+
+        let olderLoad = Task { await model.load() }
+        await fulfillment(of: [started], timeout: 1)
+
+        repository.current = makeSnapshot(items: [newerItem])
+        await model.load()
+        repository.resumeDelayedSnapshot(with: makeSnapshot(items: [olderItem]))
+        await olderLoad.value
+
+        XCTAssertEqual(model.sourceItems.map(\\.title), ["Nyare"])
+        XCTAssertFalse(model.isLoading)
     }
 
     func testSkipAndDeleteAreForwardedToRepository() async {

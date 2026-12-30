@@ -105,7 +105,7 @@ struct RepositoryPayloadReference: Codable, Equatable, Sendable {
         schemaVersion > 0 &&
         byteCount >= 0 &&
         sha256.count == 64 &&
-        sha256.allSatisfy { $0.isHexDigit && !$0.isUppercase }
+        sha256.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 
     func verifies(_ data: Data) -> Bool {
@@ -305,7 +305,9 @@ actor RepositoryOutboxStore {
     /// Reusing an ID for different content is treated as a programming error.
     func enqueue(_ operation: RepositoryOperationEnvelope) throws {
         if let reference = operation.payloadReference,
-           reference.scope != operation.scope || !reference.hasValidMetadata {
+           (reference.scope != operation.scope ||
+            reference.schemaVersion != operation.schemaVersion ||
+            !reference.hasValidMetadata) {
             throw RepositoryOutboxStoreFailure.invalidPayloadReference
         }
         if let existing = snapshot.operations.first(where: { $0.operationID == operation.operationID }) {
@@ -563,6 +565,7 @@ actor RepositoryLocalTransactionStore {
 
         if let reference = operation.payloadReference {
             guard reference.scope == operation.scope,
+                  reference.schemaVersion == operation.schemaVersion,
                   reference.hasValidMetadata,
                   (payloadWrites.contains(where: { $0.reference == reference }) ||
                    state.payloads.contains(where: { $0.reference == reference })) else {

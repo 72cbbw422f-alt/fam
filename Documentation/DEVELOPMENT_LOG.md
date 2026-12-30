@@ -1126,3 +1126,9 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - The legacy one-argument `addShoppingItem(_ title:)` remains unchanged for compatibility; the richer category-aware path is the result-bearing API.
 - This is still local repository behavior. It does not enqueue CloudKit operations or imply cross-device synchronization.
 - Build and XCTest execution remain pending on an Apple/Xcode environment.
+
+## Shopping mutation outcome regression tests
+
+- Added `ShoppingMutationOutcomeTests` for the `FamilyStore` boundary.
+- Coverage verifies that validation and persistence failures reach the UI-facing facade, failed writes leave the rolled-back shopping snapshot unchanged, successful mutations clear stale errors, and deleting a missing item is reported as a successful no-op.
+- These tests are authored but have not been executed in Xcode in this environment.

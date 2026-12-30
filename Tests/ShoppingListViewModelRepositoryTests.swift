@@ -1,0 +1,124 @@
+import XCTest
+@testable import Familjen
+
+@MainActor
+final class ShoppingListViewModelRepositoryTests: XCTestCase {
+    private final class FakeShoppingRepository: ShoppingRepository {
+        var items: [ShoppingItem] = []
+        var favoriteTitles: [String] = []
+        var nextFailure: RepositoryFailure?
+        var mutationCount = 0
+
+        func snapshot() async -> ShoppingListSnapshot {
+            ShoppingListSnapshot(items: items, favoriteTitles: favoriteTitles)
+        }
+
+        func addItem(title: String, category: ShoppingCategory) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            if let failure = nextFailure {
+                nextFailure = nil
+                return .failure(failure)
+            }
+            mutationCount += 1
+            items.append(ShoppingItem(
+                id: UUID(),
+                listID: UUID(),
+                title: title,
+                isChecked: false,
+                createdAt: Date(),
+                category: category
+            ))
+            return success()
+        }
+
+        func setChecked(_ id: UUID, checked: Bool) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            guard let index = items.firstIndex(where: { $0.id == id }) else {
+                return .failure(.validation("Missing item"))
+            }
+            items[index].isChecked = checked
+            mutationCount += 1
+            return success()
+        }
+
+        func deleteItem(_ id: UUID) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            items.removeAll { $0.id == id }
+            mutationCount += 1
+            return success()
+        }
+
+        func setFavorite(_ title: String, isFavorite: Bool) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            favoriteTitles.removeAll { $0.caseInsensitiveCompare(title) == .orderedSame }
+            if isFavorite { favoriteTitles.append(title) }
+            mutationCount += 1
+            return success()
+        }
+
+        func clearCompleted() async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            items.removeAll(where: \\.isChecked)
+            mutationCount += 1
+            return success()
+        }
+
+        func clearAll() async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            items.removeAll()
+            mutationCount += 1
+            return success()
+        }
+
+        private func success() -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            .success(RepositoryMutationReceipt(localRevision: Int64(mutationCount), syncDisposition: .localOnly))
+        }
+    }
+
+    func testAddItemUsesRepositoryAndClearsInputAfterSuccess() async {
+        let repository = FakeShoppingRepository()
+        let model = ShoppingListViewModel(repository: repository)
+        model.newItemTitle = "  Mjölk  "
+        model.selectedCategory = .dairy
+
+        await model.addItem()
+
+        XCTAssertEqual(repository.mutationCount, 1)
+        XCTAssertEqual(model.items.map(\\.title), ["Mjölk"])
+        XCTAssertEqual(model.items.first?.category, .dairy)
+        XCTAssertEqual(model.newItemTitle, "")
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testFailedAddKeepsInputAndDisplaysTypedFailure() async {
+        let repository = FakeShoppingRepository()
+        repository.nextFailure = .persistence("Diskfel")
+        let model = ShoppingListViewModel(repository: repository)
+        model.newItemTitle = "Mjölk"
+
+        await model.addItem()
+
+        XCTAssertTrue(model.items.isEmpty)
+        XCTAssertEqual(model.newItemTitle, "Mjölk")
+        XCTAssertEqual(model.errorMessage, "Diskfel")
+        XCTAssertEqual(repository.mutationCount, 0)
+    }
+
+    func testLoadAndFavoriteSuggestionsUseRepositorySnapshot() async {
+        let repository = FakeShoppingRepository()
+        repository.favoriteTitles = ["Mjölk"]
+        let model = ShoppingListViewModel(repository: repository)
+
+        await model.load()
+
+        XCTAssertTrue(model.favoriteSuggestions.contains { $0.title == "Mjölk" })
+    }
+
+    func testAddSuggestionKeepsInputWhenRepositoryFails() async {
+        let repository = FakeShoppingRepository()
+        repository.nextFailure = .unavailable
+        let model = ShoppingListViewModel(repository: repository)
+        model.newItemTitle = "mjölk"
+        let suggestion = ShoppingItemSuggestion(title: "Mjölk", category: .dairy)
+
+        await model.addSuggestion(suggestion)
+
+        XCTAssertEqual(model.newItemTitle, "mjölk")
+        XCTAssertEqual(model.errorMessage, "Inköpslistan är tillfälligt otillgänglig.")
+        XCTAssertTrue(model.items.isEmpty)
+    }
+}

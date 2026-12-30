@@ -1333,3 +1333,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade till ett uttryckligt läge för kalender-only-schemaläggning. Det uppdaterar och städar kalenderprefixet men lämnar hälsoprefixet orört. Full schemaläggning i FamilyStore behåller fortsatt ansvar för båda typerna.
 - Kalender-vyn använder nu kalender-only-läget. Lade till regressionstester för att bevara hälsopåminnelser i kalender-only-flödet och fortsatt städa dem i fullständigt flöde.
 - XCTest, Xcode-build och verifiering av faktiska notiser på enhet är ännu inte utförda.
+
+## 2026-12-30 – skydd för delade kalenderkopplingar i hälsoposter
+
+- Granskning av borttagning av hälsoposter visade att en kopplad kalenderaktivitet togs bort direkt när en hälsopost raderades.
+- Om en annan hälsopost fortfarande refererade till samma kalender-ID kunde den andra posten därmed bli utan sin kalenderaktivitet.
+- Ändrade borttagningen så att kalenderaktiviteten endast tas bort när ingen kvarvarande hälsopost i familjen refererar till den.
+- Lade till regressionstest som sparar två hälsoposter med samma kalender-ID, tar bort den ena och verifierar att den andra posten och kalenderaktiviteten finns kvar även efter omladdning.
+- XCTest och Xcode-build är ännu inte körda.

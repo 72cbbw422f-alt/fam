@@ -239,6 +239,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let family else { return .failure(.notConfigured) }
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 160 else { return .failure(.validation("Ange en rubrik på 1–160 tecken.")) }
+        guard Self.hasFiniteTimestamp(startsAt) else {
+            return .failure(.validation("Aktivitetens datum är ogiltigt."))
+        }
+        guard (latitude == nil) == (longitude == nil) else {
+            return .failure(.validation("Platsens koordinater måste anges tillsammans."))
+        }
+        if let latitude, let longitude {
+            guard latitude.isFinite, longitude.isFinite,
+                  (-90...90).contains(latitude), (-180...180).contains(longitude) else {
+                return .failure(.validation("Platsens koordinater är ogiltiga."))
+            }
+        }
 
         var seenMemberIDs = Set<UUID>()
         let validMemberIDs = memberIDs.filter { memberID in

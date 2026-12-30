@@ -25,7 +25,7 @@ struct NotificationsView: View {
                                     Text(entry.subtitle)
                                         .font(.caption)
                                         .foregroundStyle(FamiljenTheme.muted)
-                                    Text(entry.date.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
+                                    Text(entry.date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale.current)))
                                         .font(.caption2)
                                         .foregroundStyle(FamiljenTheme.muted)
                                 }
@@ -74,7 +74,7 @@ struct NotificationsView: View {
                                 Text(notification.body)
                                     .font(.subheadline)
                                     .foregroundStyle(FamiljenTheme.muted)
-                                Text(notification.createdAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
+                                Text(notification.createdAt.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale.current)))
                                     .font(.caption2)
                                     .foregroundStyle(FamiljenTheme.muted)
                             }
@@ -145,7 +145,7 @@ private struct HealthCenterEntryDetail: View {
                     }
                 }
                 Divider().overlay(FamiljenTheme.sand)
-                Label(entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute()), systemImage: "calendar")
+                Label(entry.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Locale.current)), systemImage: "calendar")
                     .font(.subheadline)
                     .foregroundStyle(FamiljenTheme.ink)
                 Text("Det här är en delad sammanfattning. Öppna Hälsa för att se och hantera registrerade uppgifter.")

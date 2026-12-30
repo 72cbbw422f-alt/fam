@@ -184,3 +184,13 @@ The first domain-only step has been implemented without changing the existing `F
 - Updated source and test files were fetched back from the active branch and inspected. XCTest has not been executed; no Xcode build or green CI result is claimed.
 - Commits: `118fc3a03cbdd99b33cc5003bce53adf37553437` and `d23de25e2d24a5ed339f0b252e1db07028ea9eaa`. Latest verified branch HEAD: `d23de25e2d24a5ed339f0b252e1db07028ea9eaa`.
 - No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase A progress — 2026-12-30 (serialized shopping mutations)
+
+- Replaced the view model's previous reject-while-saving guard with a FIFO task chain. A second mutation now waits for the preceding repository operation instead of being silently dropped.
+- The saving indicator remains active while there are queued or executing mutations.
+- Added `testConcurrentAddsAreQueuedInsteadOfDropped`, using a deliberately delayed first add to verify that both sequential user actions reach the repository.
+- Updated view-model and test source were fetched back from the active branch and inspected. XCTest has not been executed; no Xcode build or green CI result is claimed.
+- Commits: `f063be9dcf55be2eb6681de029cae415dba65856` and `bc2102fe1e22dbd7a90c5925f5cca481e5a25d89`.
+- This remains a local-only adapter. No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.

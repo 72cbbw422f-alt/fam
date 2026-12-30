@@ -287,6 +287,27 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         XCTAssertNil(visible[0].reminderOffsets)
     }
 
+    func testSnapshotIncludesEveryBuiltInCalendarCategoryExceptShopping() {
+        let familyID = UUID()
+        let date = Date().addingTimeInterval(86_400)
+        let items = FamilyItemKind.calendarKinds.map { kind in
+            FamilyItem(
+                id: UUID(), familyID: familyID, title: kind.displayName, details: nil,
+                startsAt: date, endsAt: nil, kind: kind, memberID: nil,
+                isRecurringYearly: false, reminderOffsets: nil
+            )
+        }
+
+        let snapshot = CalendarWidgetSnapshot.make(
+            familyName: "Familjen", members: [], items: items, now: Date()
+        )
+
+        XCTAssertEqual(snapshot.events.count, FamilyItemKind.calendarKinds.count)
+        XCTAssertEqual(Set(snapshot.events.map(\.kindName)), Set(FamilyItemKind.calendarKinds.map(\.displayName)))
+        XCTAssertEqual(Set(snapshot.events.map(\.symbol)), Set(FamilyItemKind.calendarKinds.map(\.symbol)))
+        XCTAssertFalse(snapshot.events.contains { $0.kindName == FamilyItemKind.shopping.displayName })
+    }
+
     private func healthVisit(id: UUID, familyID: UUID) -> FamilyItem {
         FamilyItem(id: id, familyID: familyID, title: "Vårdbesök", details: nil,
             startsAt: Date().addingTimeInterval(3600), endsAt: nil, kind: .healthVisit,

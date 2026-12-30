@@ -569,4 +569,76 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.items.contains { $0.id == calendarID })
     }
 
+    func testCustomHealthReminderRejectsLinkedTargetID() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .custom,
+            targetID: UUID(), title: "Egen påminnelse", firesAt: .now
+        )
+
+        let result = store.saveHealthReminder(reminder)
+
+        XCTAssertFalse(result.isSuccess)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
+    func testLinkedHealthReminderRejectsDuplicateTargetWithDifferentID() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel",
+            renewalDueAt: .now, renewalStatus: .due
+        )
+        XCTAssertTrue(store.saveHealthPrescription(prescription).isSuccess)
+        let duplicate = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .prescriptionRenewal,
+            targetID: prescription.id, title: "Dublett", firesAt: .now
+        )
+
+        let result = store.saveHealthReminder(duplicate)
+
+        XCTAssertFalse(result.isSuccess)
+        XCTAssertEqual(store.healthReminders.filter {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        }.count, 1)
+        XCTAssertNil(store.persistenceError)
+    }
+
+    func testPrescriptionCannotChangeMemberWhilePickupsReferenceIt() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Cleo" }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: owner.id, medicationName: "Läkemedel",
+            renewalDueAt: .now, renewalStatus: .due
+        )
+        XCTAssertTrue(store.saveHealthPrescription(prescription).isSuccess)
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: owner.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel", dueAt: .now
+        )
+        XCTAssertTrue(store.saveMedicationPickup(pickup).isSuccess)
+
+        var reassigned = prescription
+        reassigned.memberID = child.id
+        let result = store.saveHealthPrescription(reassigned)
+
+        XCTAssertFalse(result.isSuccess)
+        XCTAssertEqual(store.healthPrescriptions.first?.memberID, owner.id)
+        XCTAssertEqual(store.medicationPickups.first?.prescriptionID, prescription.id)
+        XCTAssertNil(store.persistenceError)
+    }
+
 }

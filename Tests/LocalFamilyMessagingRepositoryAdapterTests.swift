@@ -71,7 +71,7 @@ final class LocalFamilyMessagingRepositoryAdapterTests: XCTestCase {
         }
         XCTAssertEqual(receipt.localRevision, 1)
         XCTAssertEqual(receipt.syncDisposition, .localOnly)
-        XCTAssertEqual(store.messages.map(\.text), ["Hej"])
+        XCTAssertEqual(store.messages.map(\\.text), ["Hej"])
         try? FileManager.default.removeItem(at: directory)
     }
 

@@ -285,3 +285,11 @@ The first domain-only step has been implemented without changing the existing `F
 - Added adapter regression tests for unconfigured sends, validation after a previous persistence failure, and a no-op read operation.
 - Updated source and test files were fetched back from the active branch and inspected. XCTest/Xcode/CI have not been executed or verified; the new tests still require a real Xcode test run.
 - Commit: 280f540dccb604e05e061a426fdd88a3093c3c0e. No CloudKit, build-number change, IPA, TestFlight upload or merge to main.
+
+
+## Phase B messaging follow-up — precise mutation revisions — 2026-12-30
+
+- Refined the local message command result to include whether a mutation actually changed persisted state. A no-op mark-as-read now returns success without advancing the local revision.
+- Added regression coverage for failed read-state persistence and rollback, successful message persistence and receipt creation, and no-op revision stability. The adapter test file now contains five focused tests.
+- Re-fetched and inspected the changed repository, store, adapter and test sources from the active branch. XCTest/Xcode/CI remain unexecuted or unverified in this environment.
+- Latest source commit: f2f9331da04ff0eb7695acc2b7884b8621d0b379. No CloudKit, build-number change, IPA, TestFlight upload or merge to main.

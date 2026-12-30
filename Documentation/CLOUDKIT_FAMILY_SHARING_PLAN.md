@@ -202,3 +202,64 @@ This is a conservative schema-level baseline for the first CloudKit mapping. It 
 - Which notification events are family-wide versus participant/device-specific?
 
 These decisions are intentionally left open rather than guessed. No production CloudKit code should be generated from this baseline until the open decisions and authorization tests are settled.
+
+
+## Async repository contract proposal — 2026-12-30
+
+The existing `FamilyRepository` is a synchronous, main-actor protocol. Its getters expose in-memory arrays and many mutation methods return `Void`; some newer operations return `Result<Bool, RepositoryFailure>`. This is a useful local-store contract but is not a safe remote contract. A CloudKit adapter must not be added as a drop-in implementation of these synchronous methods.
+
+### Target contract
+
+Introduce a separate async boundary rather than changing every current call site in one risky migration:
+
+- `FamilyCommandRepository`: async mutation commands returning `Result<RepositoryMutationReceipt, RepositoryFailure>`.
+- `FamilySnapshotRepository`: async initial snapshot and incremental snapshot/change fetches, scoped to an authenticated participant and active family.
+- `FamilySyncEngine`: owns durable outbox delivery, remote change-token persistence, retry/backoff, idempotency and sync-state publication. It is not a view model and must not own SwiftUI state.
+- `LocalFamilyStore`: remains the local persistence implementation and offline cache. Existing synchronous UI paths remain supported during migration; adapters bridge them only where semantics are honest.
+
+A command receipt must distinguish local acceptance from server confirmation. A successful local write is not a successful CloudKit write. Use `RepositorySyncDisposition.localOnly` for the local-only provider, `.queued` only after a durable outbox transaction has committed, and `.synchronized` only after the server acknowledges the operation. Do not issue a queued receipt if the operation ID or payload was not durably stored.
+
+### Minimum operation envelope
+
+Each queued operation should persist:
+
+- Stable `operationID` (created once per user intent and reused on every retry).
+- Family ID, authenticated participant mapping and model/record ID.
+- Operation kind (create/update/delete) and schema version.
+- Base server change tag/revision where applicable.
+- A validated, privacy-filtered payload or a reference to a locally persisted payload.
+- Creation time, attempt count, next eligible retry time and delivery state.
+
+Do not persist raw health payloads in a shared outbox. Private operations must be routed to the participant-private store. Do not log message text, health content, invitation tokens or other private payloads in diagnostics.
+
+### Delivery and conflict rules
+
+1. Commit the local data change and outbox operation atomically. If either write fails, roll back both and return a persistence failure.
+2. Deliver operations in dependency order per family/record, not by relying on global wall-clock timestamps.
+3. Retry transient network/server failures with bounded exponential backoff and jitter; permission denial and revoked membership are terminal until the user/account state changes.
+4. Treat a repeated operation ID as the same logical operation. The remote adapter must deduplicate it and return the original acknowledgement rather than creating a second record.
+5. For updates, compare the server change tag. Never silently replace a newer remote version. Return a conflict with enough metadata for a field-aware merge or user-visible resolution.
+6. Deletes must be represented as idempotent tombstone/delete operations until acknowledged; a local disappearance alone is not proof of remote deletion.
+7. Apply remote changes to the local cache transactionally, advance the server change token only after the corresponding changes are committed, and safely replay a page if the process terminates mid-application.
+8. When membership is revoked or the active Apple Account changes, stop delivery and subscriptions, clear the active shared snapshot, and prevent queued operations from being sent under a different participant identity.
+
+### Staged migration plan
+
+- **A. Define value types:** add command envelope, outbox state, remote change cursor and conflict metadata as pure domain types. Add Codable round-trip and equality tests.
+- **B. Build local outbox:** implement durable atomic enqueue/claim/ack/retry operations against an injectable store. Test process-restart recovery, duplicate enqueue, retry and failed transaction rollback.
+- **C. Add async façade:** migrate one low-risk feature (shopping) end-to-end. Keep legacy synchronous methods as local-only compatibility paths; do not make them appear remotely committed.
+- **D. Add change application:** implement versioned remote snapshot application, token advancement and stale-update conflict tests using a fake transport.
+- **E. Add CloudKit transport:** only after A–D and Apple capability/container setup are verified. Test permission failure, network loss, account switching, revoked shares and concurrent writes against two separate Apple Accounts.
+
+### Acceptance tests before any real CloudKit adapter
+
+- Re-enqueuing the same operation ID never creates duplicate local or remote records.
+- A crash between local mutation and enqueue cannot leave an untracked mutation.
+- A crash during remote page application cannot advance the cursor past unapplied changes.
+- A failed remote write remains visibly pending/failed and is not reported as synchronized.
+- A stale change tag produces a conflict and preserves both versions until resolution.
+- An account switch cannot deliver the previous account's queued operations.
+- Revoked membership blocks subsequent reads and writes and clears cached shared projections.
+- Health/private payloads are absent from shared records, logs and family-wide notifications.
+
+This proposal is deliberately separate from the current protocol so the working local beta is not destabilized by an incomplete asynchronous rewrite.

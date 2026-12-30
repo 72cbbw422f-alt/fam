@@ -641,6 +641,34 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertNil(store.persistenceError)
     }
 
+    func testHealthRecordCannotOverwriteUnrelatedCalendarItemWithMatchingID() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let calendarID = UUID()
+        let calendarResult = store.saveCalendarItem(
+            id: calendarID, title: "Familjeaktivitet", details: nil, startsAt: date,
+            kind: .other, memberIDs: [member.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        XCTAssertTrue(calendarResult.isSuccess)
+        let originalItem = try XCTUnwrap(store.items.first(where: { $0.id == calendarID }))
+
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: date, calendarItemID: calendarID
+        )
+        let result = store.saveHealthRecord(record)
+
+        XCTAssertFalse(result.isSuccess)
+        XCTAssertEqual(store.items.first(where: { $0.id == calendarID }), originalItem)
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
     func testSnapshotRejectsOutOfRangeHealthRecordCoordinates() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

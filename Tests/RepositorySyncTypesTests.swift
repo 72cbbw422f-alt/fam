@@ -493,4 +493,55 @@ final class RepositorySyncTypesTests: XCTestCase {
         XCTAssertTrue(operations.isEmpty)
     }
 
+
+    func testOutboxRejectsInvalidOperationMetadata() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let invalid = RepositoryOperationEnvelope(
+            operationID: UUID(), familyID: UUID(), participantID: " ",
+            entityID: UUID(), entityType: "ShoppingItem", kind: .create,
+            schemaVersion: 1, scope: .sharedFamily,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let store = try RepositoryOutboxStore(fileURL: directory.appendingPathComponent("outbox.json"))
+        do {
+            try await store.enqueue(invalid)
+            XCTFail("Expected invalid participant metadata to be rejected")
+        } catch {
+            XCTAssertEqual(error as? RepositoryOutboxStoreFailure, .invalidOperation)
+        }
+        let operations = await store.allOperations()
+        XCTAssertTrue(operations.isEmpty)
+    }
+
+    func testLocalTransactionRejectsInvalidOperationMetadataWithoutCommit() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try RepositoryLocalTransactionStore(
+            fileURL: directory.appendingPathComponent("transaction.json")
+        )
+        let invalid = RepositoryOperationEnvelope(
+            operationID: UUID(), familyID: UUID(), participantID: "participant-a",
+            entityID: UUID(), entityType: "ShoppingItem", kind: .create,
+            schemaVersion: 0, scope: .sharedFamily,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        do {
+            _ = try await store.commit(
+                familySnapshot: Data("must-not-commit".utf8),
+                payloadWrites: [],
+                operation: invalid
+            )
+            XCTFail("Expected invalid schema version to be rejected")
+        } catch {
+            XCTAssertEqual(error as? RepositoryLocalTransactionFailure, .invalidOperation)
+        }
+        let revision = await store.currentRevision()
+        let operations = await store.operations()
+        XCTAssertEqual(revision, 0)
+        XCTAssertTrue(operations.isEmpty)
+    }
+
 }

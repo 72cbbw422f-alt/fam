@@ -396,4 +396,74 @@ final class RepositorySyncTypesTests: XCTestCase {
         }
     }
 
+
+    func testLocalTransactionAtomicallyPersistsSnapshotPayloadAndOutbox() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("transaction.json")
+        let store = try RepositoryLocalTransactionStore(fileURL: fileURL)
+        let bytes = Data("shared shopping payload".utf8)
+        let reference = RepositoryPayloadReference(
+            storageKey: "shopping/one", scope: .sharedFamily, schemaVersion: 1, data: bytes
+        )
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(), familyID: UUID(), participantID: "participant-a",
+            entityID: UUID(), entityType: "ShoppingItem", kind: .create,
+            schemaVersion: 1, scope: .sharedFamily, payloadReference: reference,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        let revision = try await store.commit(
+            familySnapshot: Data("family-state".utf8),
+            payloadWrites: [RepositoryPayloadWrite(reference: reference, data: bytes)],
+            operation: operation
+        )
+        let restarted = try RepositoryLocalTransactionStore(fileURL: fileURL)
+
+        XCTAssertEqual(revision, 1)
+        let restoredSnapshot = await restarted.currentFamilySnapshot()
+        let restoredPayloads = await restarted.storedPayloads()
+        let restoredOperations = await restarted.operations()
+        XCTAssertEqual(restoredSnapshot, Data("family-state".utf8))
+        XCTAssertEqual(restoredPayloads, [RepositoryPayloadWrite(reference: reference, data: bytes)])
+        XCTAssertEqual(restoredOperations.map(\.operationID), [operation.operationID])
+    }
+
+    func testLocalTransactionRejectsInvalidPayloadWithoutChangingPriorState() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try RepositoryLocalTransactionStore(
+            fileURL: directory.appendingPathComponent("transaction.json")
+        )
+        let bytes = Data("expected".utf8)
+        let reference = RepositoryPayloadReference(
+            storageKey: "private/item", scope: .participantPrivate, schemaVersion: 1, data: bytes
+        )
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(), familyID: UUID(), participantID: "participant-a",
+            entityID: UUID(), entityType: "HealthRecord", kind: .create,
+            schemaVersion: 1, scope: .participantPrivate, payloadReference: reference,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        do {
+            _ = try await store.commit(
+                familySnapshot: Data("should-not-commit".utf8),
+                payloadWrites: [RepositoryPayloadWrite(reference: reference, data: Data("tampered".utf8))],
+                operation: operation
+            )
+            XCTFail("Expected invalid payload to be rejected")
+        } catch {
+            XCTAssertEqual(error as? RepositoryLocalTransactionFailure, .invalidPayload)
+        }
+        let revision = await store.currentRevision()
+        let snapshot = await store.currentFamilySnapshot()
+        let operations = await store.operations()
+        XCTAssertEqual(revision, 0)
+        XCTAssertTrue(snapshot.isEmpty)
+        XCTAssertTrue(operations.isEmpty)
+    }
+
 }

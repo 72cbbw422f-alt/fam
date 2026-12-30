@@ -1156,3 +1156,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade till adaptertester som simulerar skrivfel vid borttagning av en enskild vara och vid rensning av handlade varor.
 - Tester verifierar att repository returnerar ett typat persistensfel och att föregående varusnapshot återställs utan dataförlust.
 - Testerna är incheckade men inte körda i Xcode i denna miljö. Ingen grön CI-körning är verifierad.
+
+
+## Kalender – regressionstester för radering och återkommande undantag
+
+- Lade till adaptertester för misslyckad radering av kalenderaktivitet och misslyckad överhoppning av en återkommande förekomst.
+- Tester verifierar att persistensfel returneras och att tidigare kalenderpost respektive undantagslista återställs.
+- Granskade motsvarande `LocalFamilyStore`-implementation: båda operationerna har explicit rollback vid misslyckad snapshot-skrivning.
+- Testerna är incheckade men inte körda i Xcode. CI-körning saknas för den aktuella commiten.

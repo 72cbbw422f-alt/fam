@@ -641,4 +641,32 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertNil(store.persistenceError)
     }
 
+    func testSnapshotRejectsDuplicateLinkedHealthReminderTargets() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel",
+            renewalDueAt: .now, renewalStatus: .due
+        )
+        XCTAssertTrue(store.saveHealthPrescription(prescription).isSuccess)
+
+        let fileURL = directory.appendingPathComponent("snapshot.json")
+        let data = try Data(contentsOf: fileURL)
+        var snapshot = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var reminders = try XCTUnwrap(snapshot["healthReminders"] as? [[String: Any]])
+        var duplicate = try XCTUnwrap(reminders.first)
+        duplicate["id"] = UUID().uuidString
+        reminders.append(duplicate)
+        snapshot["healthReminders"] = reminders
+        try JSONSerialization.data(withJSONObject: snapshot).write(to: fileURL)
+
+        let reloaded = LocalFamilyStore(fileURL: fileURL)
+
+        XCTAssertNotNil(reloaded.persistenceError)
+        XCTAssertTrue(reloaded.healthReminders.isEmpty)
+    }
+
 }

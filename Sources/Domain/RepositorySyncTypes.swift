@@ -100,6 +100,14 @@ struct RepositoryPayloadReference: Codable, Equatable, Sendable {
             .joined()
     }
 
+    var hasValidMetadata: Bool {
+        !storageKey.isEmpty &&
+        schemaVersion > 0 &&
+        byteCount >= 0 &&
+        sha256.count == 64 &&
+        sha256.allSatisfy { $0.isHexDigit && !$0.isUppercase }
+    }
+
     func verifies(_ data: Data) -> Bool {
         guard data.count == byteCount else { return false }
         let digest = SHA256.hash(data: data)
@@ -246,6 +254,7 @@ struct RepositoryConflictMetadata: Codable, Equatable, Sendable {
 enum RepositoryOutboxStoreFailure: Error, Equatable, Sendable {
     case operationIDCollision
     case operationNotFound
+    case invalidPayloadReference
     case persistence(String)
 }
 
@@ -295,6 +304,10 @@ actor RepositoryOutboxStore {
     /// Enqueue is idempotent for an identical operation ID and envelope.
     /// Reusing an ID for different content is treated as a programming error.
     func enqueue(_ operation: RepositoryOperationEnvelope) throws {
+        if let reference = operation.payloadReference,
+           reference.scope != operation.scope || !reference.hasValidMetadata {
+            throw RepositoryOutboxStoreFailure.invalidPayloadReference
+        }
         if let existing = snapshot.operations.first(where: { $0.operationID == operation.operationID }) {
             // Delivery state is mutable. Re-enqueueing the same logical
             // operation after a retry or claim must remain idempotent.

@@ -60,6 +60,13 @@ Every test result must be recorded with app version/commit, iOS version, device,
 - [ ] Handle no-text, unsupported image, cancellation and permission-denied cases gracefully.
 - [ ] Confirm source images are processed on-device and are not uploaded by the local beta.
 
+### Recurring calendar events and timezone behavior
+- [ ] Verify weekly, monthly and yearly recurrence across daylight-saving transitions.
+- [ ] Verify skipped occurrences and edited single-occurrence overrides remain attached to the intended original occurrence after relaunch.
+- [ ] Verify recurrence projection, skip/override matching and snapshot-integrity validation when the device timezone changes.
+- [ ] Do not mark cross-timezone recurrence behavior as passed until the product rule is defined: follow the device's current local timezone, or preserve the series' originating timezone.
+- [ ] After that rule is decided, add regression coverage for skipped and overridden occurrences across at least two explicit timezones, including persistence/reload.
+
 ### Persistence, recovery and migration readiness
 - [ ] Verify all supported entities survive force-quit and relaunch.
 - [ ] Verify app upgrade preserves data and older snapshots decode safely.

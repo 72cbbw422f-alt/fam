@@ -242,14 +242,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard Self.hasFiniteTimestamp(startsAt) else {
             return .failure(.validation("Aktivitetens datum är ogiltigt."))
         }
-        guard (latitude == nil) == (longitude == nil) else {
-            return .failure(.validation("Platsens koordinater måste anges tillsammans."))
-        }
-        if let latitude, let longitude {
-            guard latitude.isFinite, longitude.isFinite,
-                  (-90...90).contains(latitude), (-180...180).contains(longitude) else {
-                return .failure(.validation("Platsens koordinater är ogiltiga."))
-            }
+        guard Self.hasValidCoordinates(latitude: latitude, longitude: longitude) else {
+            return .failure(.validation("Platsens koordinater är ogiltiga eller ofullständiga."))
         }
 
         var seenMemberIDs = Set<UUID>()
@@ -362,6 +356,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let family else { return .failure(.notConfigured) }
         guard items.contains(where: { $0.id == seriesID && $0.familyID == family.id }),
               item.familyID == family.id,
+              Self.hasFiniteTimestamp(occurrenceDate),
+              Self.hasFiniteTimestamp(item.startsAt),
+              Self.hasValidCoordinates(latitude: item.latitude, longitude: item.longitude),
               Set(item.memberIDs).count == item.memberIDs.count,
               item.memberIDs.allSatisfy({ isActiveFamilyMember($0) }),
               item.responsibleMemberID.map({ responsibleID in
@@ -1005,6 +1002,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     private static func hasFiniteTimestamp(_ date: Date) -> Bool {
         date.timeIntervalSince1970.isFinite
+    }
+
+    private static func hasValidCoordinates(latitude: Double?, longitude: Double?) -> Bool {
+        guard (latitude == nil) == (longitude == nil) else { return false }
+        guard let latitude, let longitude else { return true }
+        return latitude.isFinite && longitude.isFinite &&
+            (-90...90).contains(latitude) && (-180...180).contains(longitude)
     }
 
     private static func cleaned(_ value: String?, limit: Int) -> String? {

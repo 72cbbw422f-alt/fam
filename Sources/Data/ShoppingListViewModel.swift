@@ -15,6 +15,8 @@ final class ShoppingListViewModel: ObservableObject {
     private var favoriteTitles: [String] = []
     private var snapshotGeneration: UInt64 = 0
     private var loadGeneration: UInt64 = 0
+    private var mutationTail: Task<Bool, Never>?
+    private var pendingMutationCount = 0
 
     init(
         store: (any FamilyRepository)? = nil,
@@ -102,12 +104,31 @@ final class ShoppingListViewModel: ObservableObject {
     }
 
     private func performMutation(
-        _ operation: () async -> Result<RepositoryMutationReceipt, RepositoryFailure>
+        _ operation: @escaping @MainActor () async -> Result<RepositoryMutationReceipt, RepositoryFailure>
     ) async -> Bool {
-        guard !isSaving else { return false }
+        // Queue mutations instead of dropping a second user action while the first
+        // repository operation is suspended.
+        let previous = mutationTail
+        pendingMutationCount += 1
         isSaving = true
-        defer { isSaving = false }
 
+        let task = Task { @MainActor [weak self] in
+            if let previous {
+                _ = await previous.value
+            }
+            guard let self else { return false }
+            let succeeded = await self.executeMutation(operation)
+            self.pendingMutationCount -= 1
+            self.isSaving = self.pendingMutationCount > 0
+            return succeeded
+        }
+        mutationTail = task
+        return await task.value
+    }
+
+    private func executeMutation(
+        _ operation: @MainActor () async -> Result<RepositoryMutationReceipt, RepositoryFailure>
+    ) async -> Bool {
         switch await operation() {
         case .success:
             errorMessage = nil

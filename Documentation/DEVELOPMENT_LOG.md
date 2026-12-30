@@ -1316,3 +1316,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testet är incheckat men inte kört i Xcode/XCTest i denna miljö.
 - Själva UserNotifications-triggern har inte verifierats på fysisk iPhone eller genom en körd simulator.
 - Ändringen gäller de befintliga fasta valen en vecka/dag före. Övriga offsetvärden fortsätter använda absolut tidsdifferens.
+
+## 2026-12-30 – notifierings-ID och städning av inaktuella påminnelser
+
+- Granskade identifieraren för kalenderpåminnelser: den består av aktivitetens UUID, förekomstens starttid i Unix-sekunder och påminnelseoffset.
+- En flyttad förekomst får därmed ett nytt ID; en ren rubrikändring behåller ID och uppdaterar samma notisbegäran.
+- Städningen begränsas till Familjens egna prefix för kalender- och hälsopåminnelser. Andra appar/notistjänster påverkas inte.
+- Inaktuella begäranden tas bort först efter att samtliga önskade notiser har lagts till utan fel. Vid ett tilläggsfel behålls gamla begäranden för att undvika att användaren blir utan påminnelse.
+- Lade till regressionstester för ID-byte vid flytt, ID-stabilitet vid rubrikändring, isolerad städning och skydd vid misslyckat tillägg.
+- XCTest och Xcode-build är ännu inte körda i denna miljö.

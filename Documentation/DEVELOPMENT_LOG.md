@@ -1149,3 +1149,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade in senaste verifierade shoppingstatus: mutationsfel når vymodellen och positiv återkoppling visas först efter lyckad lokal lagring.
 - CloudKit, familjedelning, fjärrmeddelanden och fysisk två-iPhone-verifiering är fortfarande releaseblockerare för en delad familjebeta.
 - Ingen ändring på `main`; ingen Xcode-körning eller IPA har producerats i denna arbetsinsats.
+
+
+## Inköpslista – regressionstester för radering och rensning
+
+- Lade till adaptertester som simulerar skrivfel vid borttagning av en enskild vara och vid rensning av handlade varor.
+- Tester verifierar att repository returnerar ett typat persistensfel och att föregående varusnapshot återställs utan dataförlust.
+- Testerna är incheckade men inte körda i Xcode i denna miljö. Ingen grön CI-körning är verifierad.

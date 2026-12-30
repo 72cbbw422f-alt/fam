@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import Familjen
 
@@ -56,6 +57,14 @@ final class FamilyMessagingViewModelTests: XCTestCase {
             )
             changes.send()
             return success(readCount)
+        }
+
+        func simulateIncoming(_ message: FamilyMessage) {
+            current = FamilyMessagingSnapshot(
+                family: current.family, members: current.members,
+                messages: current.messages + [message]
+            )
+            changes.send()
         }
 
         func resumeSend() {
@@ -123,6 +132,21 @@ final class FamilyMessagingViewModelTests: XCTestCase {
         XCTAssertEqual(model.unreadCount(in: "family", currentMemberID: currentID), 1)
         XCTAssertEqual(model.unreadCount(in: "direct", currentMemberID: currentID), 1)
         XCTAssertEqual(model.messages(in: "family").count, 2)
+    }
+
+    func testRepositoryChangeRefreshesVisibleMessages() async throws {
+        let repository = FakeMessagingRepository(snapshot: makeSnapshot())
+        let model = FamilyMessagingViewModel(repository: repository)
+        await model.load()
+        let incoming = FamilyMessage(
+            id: UUID(), conversationID: "family", kind: .family,
+            senderID: UUID(), text: "Nytt från annan källa", sentAt: .now, readAt: nil
+        )
+
+        repository.simulateIncoming(incoming)
+        try await Task.sleep(for: .milliseconds(30))
+
+        XCTAssertEqual(model.messages(in: "family").map(\\.text), ["Nytt från annan källa"])
     }
 
     func testConcurrentSendsAreQueued() async {

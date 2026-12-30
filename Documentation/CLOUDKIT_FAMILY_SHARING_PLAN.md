@@ -287,3 +287,12 @@ This is a durable metadata outbox primitive, not yet an end-to-end transactional
 - The actor serializes claims within one app process; it does not by itself provide cross-device or cross-process locking.
 
 The next gate is to add payload references and a transaction boundary that can atomically persist the local model mutation and outbox row, then test rollback and crash recovery. Do not report a command as `queued` until that combined transaction is committed.
+
+
+### Idempotency correction — 2026-12-30
+
+A follow-up review found that comparing the entire envelope during enqueue would incorrectly reject a replay after the stored operation had moved from `pending` to `inFlight` or `retryScheduled`. Delivery state is mutable and must not be part of the logical operation identity.
+
+The store now compares immutable operation/routing metadata for a repeated operation ID and leaves the existing delivery state untouched. Reusing the same ID with different family, participant, entity, kind, schema, privacy scope, base change tag or creation time is still rejected. A regression test replays enqueue after claim and verifies that the single stored operation remains in-flight.
+
+This does not solve payload-level idempotency: payload references and their immutable content hash are still required before remote delivery can be considered safe.

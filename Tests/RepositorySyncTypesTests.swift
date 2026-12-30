@@ -252,4 +252,60 @@ final class RepositorySyncTypesTests: XCTestCase {
         XCTAssertEqual(recovered?.operationID, operation.operationID)
         XCTAssertEqual(recovered?.status, .inFlight)
     }
+
+    func testPayloadReferenceVerifiesExactBytesAndRetainsPrivacyScope() throws {
+        let payload = Data("{\"title\":\"Milk\"}".utf8)
+        let reference = RepositoryPayloadReference(
+            storageKey: "payload/shopping-item-1",
+            scope: .sharedFamily,
+            schemaVersion: 1,
+            data: payload
+        )
+        XCTAssertTrue(reference.hasValidMetadata)
+        XCTAssertTrue(reference.verifies(payload))
+        XCTAssertFalse(reference.verifies(Data("{\"title\":\"Bread\"}".utf8)))
+
+        let decoded = try JSONDecoder().decode(
+            RepositoryPayloadReference.self,
+            from: JSONEncoder().encode(reference)
+        )
+        XCTAssertEqual(decoded, reference)
+        XCTAssertEqual(decoded.scope, .sharedFamily)
+    }
+
+    func testOutboxRejectsPayloadReferenceWithDifferentPrivacyScope() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let payload = Data("private health content".utf8)
+        let reference = RepositoryPayloadReference(
+            storageKey: "payload/private-record",
+            scope: .participantPrivate,
+            schemaVersion: 1,
+            data: payload
+        )
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(),
+            familyID: UUID(),
+            participantID: "participant-a",
+            entityID: UUID(),
+            entityType: "HealthRecord",
+            kind: .create,
+            schemaVersion: 1,
+            scope: .sharedFamily,
+            payloadReference: reference,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let store = try RepositoryOutboxStore(
+            fileURL: directory.appendingPathComponent("outbox.json")
+        )
+
+        do {
+            try await store.enqueue(operation)
+            XCTFail("Expected mismatched payload scope to be rejected")
+        } catch {
+            XCTAssertEqual(error as? RepositoryOutboxStoreFailure, .invalidPayloadReference)
+        }
+        XCTAssertTrue(await store.allOperations().isEmpty)
+    }
 }

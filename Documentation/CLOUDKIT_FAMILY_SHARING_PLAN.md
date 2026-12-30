@@ -358,3 +358,13 @@ A regression test confirms that an outbox operation with a mismatched payload sc
 The outbox and local transaction boundary now reject malformed operation metadata before persistence. Participant identity and entity type must be non-empty after trimming whitespace, and schema versions must be positive. The transaction store also guards its monotonic revision against integer overflow rather than allowing a wrapped revision.
 
 Regression tests cover rejection by both persistence boundaries and verify that no operation or revision is committed. This is local input validation only: participant identity still has to be authenticated and authorized by a future CloudKit adapter; a non-empty string is not proof of identity.
+
+
+### Transaction replay and collision checkpoint — 2026-12-30
+
+The local transaction primitive now has regression coverage for two important idempotency cases:
+
+- Replaying the same immutable operation ID and envelope is a no-op: the transaction revision and previously committed family snapshot remain unchanged.
+- Reusing an operation ID for a different operation kind is rejected as a collision, and the previously committed snapshot, revision and operation list remain intact.
+
+These checks protect local retry/replay behavior. They do not provide remote idempotency until a future CloudKit transport persists and deduplicates the same operation ID server-side. The current transaction store also remains separate from the production LocalFamilyStore mutation path.

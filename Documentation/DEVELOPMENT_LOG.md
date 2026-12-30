@@ -1429,3 +1429,5 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Uttagstestet verifierar återställning av uttag och dess påminnelse.
 - Testerna kontrollerar att samtliga berörda samlingar är oförändrade efter persistensfelet.
 - XCTest och Xcode-bygge är ännu inte körda i denna miljö.
+
+- Kompletterade samma felinjiceringsgranskning med ett test för borttagning av familjemedlem. Vid misslyckad snapshot-skrivning verifieras att medlemmen, hälsoposten, kalenderkopplingen och påminnelsen återställs.

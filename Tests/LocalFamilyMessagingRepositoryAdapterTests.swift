@@ -38,6 +38,43 @@ final class LocalFamilyMessagingRepositoryAdapterTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    func testMarkReadPersistenceFailureRollsBackReadState() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let storeFile = directory.appendingPathComponent("family.json")
+        let store = LocalFamilyStore(fileURL: storeFile)
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        let adapter = LocalFamilyMessagingRepositoryAdapter(store: store)
+        let sent = await adapter.sendMessage("Hej", conversationID: "family", kind: .family)
+        guard case .success = sent else { return XCTFail("Setup message should persist.") }
+
+        try FileManager.default.removeItem(at: storeFile)
+        try FileManager.default.createDirectory(at: storeFile, withIntermediateDirectories: false)
+        let result = await adapter.markConversationRead("family")
+
+        XCTAssertEqual(result.failureValue, .persistence(store.persistenceError ?? ""))
+        XCTAssertNil(store.messages.first?.readAt)
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testSuccessfulSendReturnsPersistedLocalReceipt() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let store = LocalFamilyStore(fileURL: directory.appendingPathComponent("family.json"))
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        let adapter = LocalFamilyMessagingRepositoryAdapter(store: store)
+
+        let result = await adapter.sendMessage(" Hej ", conversationID: "family", kind: .family)
+
+        guard case .success(let receipt) = result else {
+            return XCTFail("A valid message should return a success receipt.")
+        }
+        XCTAssertEqual(receipt.localRevision, 1)
+        XCTAssertEqual(receipt.syncDisposition, .localOnly)
+        XCTAssertEqual(store.messages.map(\\.text), ["Hej"])
+        try? FileManager.default.removeItem(at: directory)
+    }
+
     func testMarkReadWithNoUnreadMessagesIsSuccessfulNoOp() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -50,6 +87,7 @@ final class LocalFamilyMessagingRepositoryAdapterTests: XCTestCase {
             return XCTFail("A no-op read receipt should succeed.")
         }
         XCTAssertEqual(receipt.syncDisposition, .localOnly)
+        XCTAssertEqual(receipt.localRevision, 0)
         try? FileManager.default.removeItem(at: directory)
     }
 }

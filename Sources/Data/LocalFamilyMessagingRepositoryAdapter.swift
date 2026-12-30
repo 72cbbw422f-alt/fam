@@ -44,8 +44,8 @@ final class LocalFamilyMessagingRepositoryAdapter: FamilyMessagingRepository {
 
     func markConversationRead(_ conversationID: String) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
         switch store.markConversationRead(conversationID) {
-        case .success:
-            return .success(nextReceipt())
+        case .success(let changed):
+            return .success(changed ? nextReceipt() : currentReceipt())
         case .failure(let failure):
             return .failure(failure)
         }
@@ -53,6 +53,10 @@ final class LocalFamilyMessagingRepositoryAdapter: FamilyMessagingRepository {
 
     private func nextReceipt() -> RepositoryMutationReceipt {
         localRevision += 1
-        return RepositoryMutationReceipt(localRevision: localRevision, syncDisposition: .localOnly)
+        return currentReceipt()
+    }
+
+    private func currentReceipt() -> RepositoryMutationReceipt {
+        RepositoryMutationReceipt(localRevision: localRevision, syncDisposition: .localOnly)
     }
 }

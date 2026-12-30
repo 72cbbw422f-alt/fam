@@ -509,7 +509,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         if !saveToDisk() { christmasGifts = previous }
     }
 
-    func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) -> Result<Void, RepositoryFailure> {
+    func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) -> Result<Bool, RepositoryFailure> {
         guard let family,
               let senderID = members.first(where: { $0.familyID == family.id && $0.role == .owner })?.id else {
             return .failure(.notConfigured)
@@ -526,10 +526,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             messages = previous
             return .failure(.persistence(persistenceError ?? "Meddelandet kunde inte sparas."))
         }
-        return .success(())
+        return .success(true)
     }
 
-    func markConversationRead(_ conversationID: String) -> Result<Void, RepositoryFailure> {
+    func markConversationRead(_ conversationID: String) -> Result<Bool, RepositoryFailure> {
         let previous = messages
         var changed = false
         for index in messages.indices where messages[index].conversationID == conversationID
@@ -537,12 +537,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             messages[index].readAt = .now
             changed = true
         }
-        guard changed else { return .success(()) }
+        guard changed else { return .success(false) }
         guard saveToDisk() else {
             messages = previous
             return .failure(.persistence(persistenceError ?? "Lässtatus kunde inte sparas."))
         }
-        return .success(())
+        return .success(true)
     }
 
     func markNotificationRead(_ id: UUID) {

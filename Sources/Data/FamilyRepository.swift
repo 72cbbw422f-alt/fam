@@ -55,8 +55,8 @@ protocol FamilyRepository: AnyObject {
     func updateChristmasGift(_ gift: ChristmasGift)
     func deleteChristmasGift(_ id: UUID)
     func deleteGiftIdea(_ id: UUID)
-    func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) -> Result<Void, RepositoryFailure>
-    func markConversationRead(_ conversationID: String) -> Result<Void, RepositoryFailure>
+    func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) -> Result<Bool, RepositoryFailure>
+    func markConversationRead(_ conversationID: String) -> Result<Bool, RepositoryFailure>
     func saveHealthRecord(_ record: HealthRecord)
     func deleteHealthRecord(_ id: UUID)
     func saveHealthPrescription(_ prescription: HealthPrescription)

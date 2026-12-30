@@ -501,3 +501,113 @@ actor RepositoryPayloadStore {
             .appendingPathComponent(keyDigest + ".payload", isDirectory: false)
     }
 }
+
+
+struct RepositoryPayloadWrite: Codable, Equatable, Sendable {
+    let reference: RepositoryPayloadReference
+    let data: Data
+}
+
+enum RepositoryLocalTransactionFailure: Error, Equatable, Sendable {
+    case invalidPayload
+    case operationPayloadMissing
+    case operationIDCollision
+    case persistence(String)
+}
+
+/// Single-file transaction boundary for a local family snapshot, payload bytes
+/// and outbox metadata. Keep this file in participant-private app storage.
+actor RepositoryLocalTransactionStore {
+    private struct Snapshot: Codable {
+        var revision: Int64 = 0
+        var familySnapshot: Data = Data()
+        var payloads: [RepositoryPayloadWrite] = []
+        var operations: [RepositoryOperationEnvelope] = []
+    }
+
+    private let fileURL: URL
+    private var state: Snapshot
+
+    init(fileURL: URL) throws {
+        self.fileURL = fileURL
+        do {
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                state = try JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: fileURL))
+            } else {
+                state = Snapshot()
+            }
+        } catch {
+            throw RepositoryLocalTransactionFailure.persistence(error.localizedDescription)
+        }
+    }
+
+    /// Persists all three parts through one atomic file replacement. A failure
+    /// leaves the previous complete snapshot visible to subsequent reads.
+    @discardableResult
+    func commit(
+        familySnapshot: Data,
+        payloadWrites: [RepositoryPayloadWrite],
+        operation: RepositoryOperationEnvelope
+    ) throws -> Int64 {
+        for write in payloadWrites {
+            guard write.reference.hasValidMetadata,
+                  write.reference.verifies(write.data),
+                  write.reference.scope == operation.scope else {
+                throw RepositoryLocalTransactionFailure.invalidPayload
+            }
+        }
+
+        if let reference = operation.payloadReference {
+            guard reference.scope == operation.scope,
+                  reference.hasValidMetadata,
+                  (payloadWrites.contains(where: { $0.reference == reference }) ||
+                   state.payloads.contains(where: { $0.reference == reference })) else {
+                throw RepositoryLocalTransactionFailure.operationPayloadMissing
+            }
+        }
+
+        if let existing = state.operations.first(where: { $0.operationID == operation.operationID }) {
+            guard existing.hasSameIdentityAndContent(as: operation) else {
+                throw RepositoryLocalTransactionFailure.operationIDCollision
+            }
+            // An identical replay is a no-op; it must not replace the current
+            // family snapshot or reset the delivery state.
+            return state.revision
+        }
+
+        var candidate = state
+        for write in payloadWrites {
+            if let existing = candidate.payloads.first(where: {
+                $0.reference.storageKey == write.reference.storageKey &&
+                $0.reference.scope == write.reference.scope
+            }) {
+                guard existing == write else {
+                    throw RepositoryLocalTransactionFailure.invalidPayload
+                }
+            } else {
+                candidate.payloads.append(write)
+            }
+        }
+        candidate.familySnapshot = familySnapshot
+        candidate.operations.append(operation)
+        candidate.revision += 1
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            try encoder.encode(candidate).write(to: fileURL, options: .atomic)
+            state = candidate
+            return candidate.revision
+        } catch {
+            throw RepositoryLocalTransactionFailure.persistence(error.localizedDescription)
+        }
+    }
+
+    func currentRevision() -> Int64 { state.revision }
+    func currentFamilySnapshot() -> Data { state.familySnapshot }
+    func storedPayloads() -> [RepositoryPayloadWrite] { state.payloads }
+    func operations() -> [RepositoryOperationEnvelope] { state.operations }
+}

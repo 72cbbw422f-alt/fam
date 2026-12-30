@@ -81,26 +81,30 @@ final class ShoppingListViewModel: ObservableObject {
         }
     }
 
-    func setChecked(_ item: ShoppingItem, checked: Bool) async {
-        _ = await performMutation { [repository] in
+    @discardableResult
+    func setChecked(_ item: ShoppingItem, checked: Bool) async -> Bool {
+        await performMutation { [repository] in
             await repository.setChecked(item.id, checked: checked)
         }
     }
 
-    func delete(_ item: ShoppingItem) async {
-        _ = await performMutation { [repository] in
+    @discardableResult
+    func delete(_ item: ShoppingItem) async -> Bool {
+        await performMutation { [repository] in
             await repository.deleteItem(item.id)
         }
     }
 
-    func clearCompleted() async {
-        _ = await performMutation { [repository] in
+    @discardableResult
+    func clearCompleted() async -> Bool {
+        await performMutation { [repository] in
             await repository.clearCompleted()
         }
     }
 
-    func clearAll() async {
-        _ = await performMutation { [repository] in
+    @discardableResult
+    func clearAll() async -> Bool {
+        await performMutation { [repository] in
             await repository.clearAll()
         }
     }

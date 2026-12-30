@@ -304,3 +304,13 @@ The first domain-only step has been implemented without changing the existing `F
 - The compatibility implementation for repositories that only expose the legacy void saveItem command now returns unavailable rather than falsely reporting a confirmed write.
 - Source and tests were committed and re-fetched for inspection. No Xcode/XCTest run is available in this environment; GitHub reports no status checks for the commit. This change is not a build or TestFlight verification.
 - Commit: bc437d773e503cda2f275312238078e7d41a8ce8. CloudKit, cross-account identity and remote sync remain unimplemented; main remains untouched.
+
+
+## Phase D hardening — operation-scoped shopping outcomes — 2026-12-30
+
+- Migrated shopping-list commands (add, check, delete, clear completed, clear all and favorite changes) to return operation-specific typed results from LocalFamilyStore.
+- LocalShoppingRepositoryAdapter now maps each command result directly to a receipt or failure; it no longer reads the shared persistenceError flag to infer success.
+- Failed disk writes restore the prior shopping/favorite state. Invalid input, missing items and unchanged state are represented as validation failures or successful no-ops as appropriate. No-op commands do not advance localRevision.
+- Added three focused adapter regression tests for stale persistence errors, failed-write rollback and no-op revision stability.
+- The compatibility defaults for older repository implementations return unavailable when they cannot confirm persistence, rather than fabricating a successful write.
+- Commit: 60b03b46c60a979447be4d0b1ac2cca8f7084a9f. XCTest/Xcode/CI remain unexecuted or unverified; no CloudKit or TestFlight work is included.

@@ -41,6 +41,44 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertGreaterThan(candidate.fireDate, now)
     }
 
+    func testDayBasedRemindersKeepLocalWallClockTimeAcrossDST() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        let eventDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 3, day: 28, hour: 9
+        )))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 3, day: 20, hour: 8
+        )))
+        let item = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Sommartidsmöte",
+            details: nil, startsAt: eventDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false,
+            reminderOffsets: [7 * 24 * 60 * 60, 24 * 60 * 60, 60 * 60]
+        )
+
+        let candidates = LocalReminderScheduler.makeCandidates(
+            for: [item], now: now, using: calendar
+        )
+        let week = try XCTUnwrap(candidates.first { $0.offset == 7 * 24 * 60 * 60 })
+        let day = try XCTUnwrap(candidates.first { $0.offset == 24 * 60 * 60 })
+        let hour = try XCTUnwrap(candidates.first { $0.offset == 60 * 60 })
+
+        let weekParts = calendar.dateComponents([.month, .day, .hour], from: week.fireDate)
+        XCTAssertEqual(weekParts.month, 3)
+        XCTAssertEqual(weekParts.day, 21)
+        XCTAssertEqual(weekParts.hour, 9)
+        XCTAssertEqual(eventDate.timeIntervalSince(week.fireDate), 167 * 60 * 60)
+
+        let dayParts = calendar.dateComponents([.month, .day, .hour], from: day.fireDate)
+        XCTAssertEqual(dayParts.month, 3)
+        XCTAssertEqual(dayParts.day, 27)
+        XCTAssertEqual(dayParts.hour, 9)
+        XCTAssertEqual(eventDate.timeIntervalSince(day.fireDate), 23 * 60 * 60)
+
+        XCTAssertEqual(hour.fireDate, eventDate.addingTimeInterval(-60 * 60))
+    }
+
     func testPastNonRecurringItemDoesNotCreateReminder() {
         let item = FamilyItem(id: UUID(), familyID: UUID(), title: "Gammal bokning",
             details: nil, startsAt: Date(timeIntervalSince1970: 1_700_000_000),

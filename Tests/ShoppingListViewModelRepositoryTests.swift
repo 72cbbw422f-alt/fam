@@ -179,6 +179,7 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
 
         model.newItemTitle = "Bröd"
         let secondAdd = Task { await model.addItem() }
+        model.newItemTitle = "Ägg"
         XCTAssertTrue(model.isSaving)
         XCTAssertEqual(repository.mutationCount, 0)
 
@@ -188,6 +189,7 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
 
         XCTAssertEqual(repository.mutationCount, 2)
         XCTAssertEqual(Set(model.items.map(\\.title)), Set(["Mjölk", "Bröd"]))
+        XCTAssertEqual(model.newItemTitle, "Ägg")
         XCTAssertFalse(model.isSaving)
     }
 

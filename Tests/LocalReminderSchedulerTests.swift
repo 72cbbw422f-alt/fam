@@ -190,4 +190,72 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidates.map(\.id), sortedIDs)
     }
 
+
+    func testReminderIdentifierChangesWhenOccurrenceTimeChanges() throws {
+        let now = Date(timeIntervalSince1970: 1_900_000_000)
+        let originalDate = now.addingTimeInterval(10_000)
+        let item = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Möte",
+            details: nil, startsAt: originalDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [3_600]
+        )
+        let original = try XCTUnwrap(
+            LocalReminderScheduler.makeCandidates(for: [item], now: now).first
+        )
+
+        var editedItem = item
+        editedItem.startsAt = originalDate.addingTimeInterval(86_400)
+        let edited = try XCTUnwrap(
+            LocalReminderScheduler.makeCandidates(for: [editedItem], now: now).first
+        )
+
+        XCTAssertNotEqual(original.id, edited.id,
+                          "A moved occurrence must get a new notification identifier.")
+        XCTAssertTrue(original.id.hasPrefix(item.id.uuidString))
+        XCTAssertTrue(edited.id.hasPrefix(item.id.uuidString))
+    }
+
+    func testReminderIdentifierStaysStableWhenOnlyTitleChanges() throws {
+        let now = Date(timeIntervalSince1970: 1_900_000_000)
+        let item = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Möte",
+            details: nil, startsAt: now.addingTimeInterval(10_000),
+            endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [3_600]
+        )
+        let original = try XCTUnwrap(
+            LocalReminderScheduler.makeCandidates(for: [item], now: now).first
+        )
+        var renamedItem = item
+        renamedItem.title = "Planeringsmöte"
+        let renamed = try XCTUnwrap(
+            LocalReminderScheduler.makeCandidates(for: [renamedItem], now: now).first
+        )
+
+        XCTAssertEqual(original.id, renamed.id,
+                       "A content-only edit should update the existing notification.")
+    }
+
+    func testObsoleteCleanupRemovesOnlyManagedIdentifiersNotInDesiredSet() {
+        let existing = [
+            "familjen-item-old-occurrence",
+            "familjen-health-old-reminder",
+            "third-party-notification",
+            "familjen-item-current-occurrence"
+        ]
+        let desired: Set<String> = ["familjen-item-current-occurrence"]
+
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: existing, desiredIdentifiers: desired
+            ),
+            ["familjen-health-old-reminder", "familjen-item-old-occurrence"]
+        )
+    }
+
+    func testObsoleteRemindersAreRetainedIfAnyDesiredAddFails() {
+        XCTAssertFalse(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: false))
+        XCTAssertTrue(LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: true))
+    }
+
 }

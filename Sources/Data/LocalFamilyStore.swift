@@ -687,7 +687,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousReminders = healthReminders
         let linkedCalendarID = healthRecords.first(where: { $0.id == id })?.calendarItemID
         healthRecords.removeAll { $0.id == id && $0.familyID == family.id }
-        if let linkedCalendarID {
+        if let linkedCalendarID,
+           !healthRecords.contains(where: {
+               $0.familyID == family.id && $0.calendarItemID == linkedCalendarID
+           }) {
             items.removeAll { $0.id == linkedCalendarID && $0.familyID == family.id }
         }
         // Record-specific reminders must not outlive the health record they describe.

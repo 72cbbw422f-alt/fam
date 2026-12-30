@@ -1226,3 +1226,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Widgetens datumrubrik och händelsernas klockslag använder nu uttryckligen `Locale.current`, i linje med övriga kalender- och notisvyer.
 - Ändringen är avgränsad till presentation; snapshot-data och kalenderns tidsvärden ändras inte.
 - Xcode-bygge, XCTest och visuell kontroll av widgeten på iPhone återstår.
+
+
+## Internationalisering – datum i familjemedlemmar och meddelanden
+
+- En bredare sökning genom Swift-filerna hittade två kvarvarande datum-/tidsformat utan uttrycklig locale: födelsedagsdatum i medlemslistan och klockslag på meddelanden.
+- Båda använder nu `Locale.current`, så datum- och tidsordning följer enhetens regionala inställningar.
+- Övriga granskade `.formatted()`-anrop i de kontrollerade vyerna hade redan explicit locale eller saknade behov av ändring.
+- Xcode-bygge, XCTest och visuell verifiering på enhet återstår.

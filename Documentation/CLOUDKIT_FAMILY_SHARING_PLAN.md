@@ -140,3 +140,19 @@ A second source audit identified repository-level work that must precede a relia
 6. Add tests for network failure, permission denial, duplicate retry, concurrent edits, account switching, share revocation and migration interruption.
 
 No production CloudKit code should be added until this repository contract and health-data privacy model are settled. The current local beta must remain functional while the remote path is developed behind a feature/configuration boundary.
+
+
+## Implementation checkpoint — 2026-12-30
+
+The current branch now contains the first operation-outcome groundwork, but it is not yet a CloudKit-ready repository contract:
+
+- `RepositoryFailure`, `RepositorySyncDisposition`, `RepositoryMutationReceipt` and `RepositorySyncState` model failure, local/queued/confirmed disposition, stable operation IDs and user-visible sync state.
+- Calendar, shopping, messaging and health mutation paths have begun returning operation-specific outcomes. The facade and broad repository surface are still predominantly synchronous; these types do not by themselves provide a durable outbox, remote acknowledgement, retry, or server change-token handling.
+- The widget projection has an explicit fail-closed health-privacy boundary: personal health visits are excluded; shared health visits are reduced to a type-only summary; orphaned or inconsistently linked health visits are excluded. This is a local widget projection, not a complete CloudKit field-classification policy.
+- `FamilyStore.refresh()` still publishes the local repository snapshot and writes the widget projection. A future remote adapter must define which values are committed, pending, stale or failed before this facade can safely represent remote state.
+
+### Next engineering gate
+
+Before implementing a CloudKit adapter, complete a repository-wide classification table for each model and field (shared family data, participant-private data, device-only data), including all health models and free-text fields. Then define the async command/read contract and durable outbox semantics, including operation-ID persistence, retry idempotency, conflict resolution and account-switch behavior. Keep the CloudKit implementation behind a separate provider boundary until those contracts and their tests are in place.
+
+No CloudKit capability, container, CKShare flow, remote sync, or two-device behavior is claimed as implemented by this checkpoint.

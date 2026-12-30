@@ -140,4 +140,64 @@ final class LocalCalendarRepositoryAdapterTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
+
+    func testFailedOccurrenceOverrideRestoresPreviousOverrideAndSkippedOccurrences() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let storeFile = directory.appendingPathComponent("family.json")
+        let store = LocalFamilyStore(fileURL: storeFile)
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        let seriesDate = Date(timeIntervalSince1970: 1_900_000_000)
+        _ = store.saveCalendarItem(
+            id: nil, title: "Återkommande", details: nil, startsAt: seriesDate,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: [],
+            location: nil, latitude: nil, longitude: nil, recurrenceFrequency: .yearly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let oldOverrideDate = Calendar.current.date(byAdding: .day, value: 1, to: seriesDate)!
+        let skippedDate = Calendar.current.date(byAdding: .day, value: 2, to: seriesDate)!
+        let oldOverrideItem = FamilyItem(
+            id: UUID(), familyID: series.familyID, title: "Tidigare ändring",
+            details: nil, startsAt: oldOverrideDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            memberIDs: [], isForEveryone: true, recurrenceFrequency: .none
+        )
+        XCTAssertTrue(store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: oldOverrideDate, item: oldOverrideItem
+        ).isSuccessForTest)
+        let skippedItem = FamilyItem(
+            id: series.id, familyID: series.familyID, title: series.title,
+            details: series.details, startsAt: skippedDate, endsAt: series.endsAt,
+            kind: series.kind, memberID: series.memberID,
+            isRecurringYearly: series.isRecurringYearly, reminderOffsets: series.reminderOffsets,
+            memberIDs: series.memberIDs, isForEveryone: series.isForEveryone,
+            recurrenceFrequency: series.recurrenceFrequency
+        )
+        XCTAssertTrue(store.skipOccurrence(of: skippedItem).isSuccessForTest)
+        let previousOverrides = store.occurrenceOverrides
+        let previousSkipped = store.skippedOccurrences
+
+        try FileManager.default.removeItem(at: storeFile)
+        try FileManager.default.createDirectory(at: storeFile, withIntermediateDirectories: false)
+        let replacement = FamilyItem(
+            id: UUID(), familyID: series.familyID, title: "Misslyckad ändring",
+            details: nil, startsAt: skippedDate, endsAt: nil, kind: .event,
+            memberID: nil, isRecurringYearly: false, reminderOffsets: [],
+            memberIDs: [], isForEveryone: true, recurrenceFrequency: .none
+        )
+        let adapter = LocalCalendarRepositoryAdapter(store: store)
+
+        let result = await adapter.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: skippedDate, item: replacement
+        )
+
+        guard case .failure(.persistence) = result else {
+            return XCTFail("The failed occurrence override must report a persistence failure.")
+        }
+        XCTAssertEqual(store.occurrenceOverrides, previousOverrides)
+        XCTAssertEqual(store.skippedOccurrences, previousSkipped)
+        try? FileManager.default.removeItem(at: directory)
+    }
+
 }

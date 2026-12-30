@@ -407,10 +407,10 @@ struct FamilyHealthView: View {
                 Text(item.medicationName).familjenScaledFont(size: 15, weight: .semibold).foregroundStyle(FamiljenTheme.ink)
                 Text(memberName(item.memberID)).familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
                 if let date = item.renewalDueAt {
-                    Text("Renew: \(date.formatted(.dateTime.day().month(.abbreviated).year()))")
+                    Text("Renew: \(date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)))")
                         .familjenScaledFont(size: 12, weight: .medium).foregroundStyle(FamiljenTheme.navy)
                 }
-                Text("Uttag kvar: \(item.remainingRepeats.map { String($0) } ?? "Not specified")")
+                Text(String(localized: "Remaining refills:") + " \(item.remainingRepeats.map { String($0) } ?? String(localized: "Not specified"))")
                     .familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer(minLength: 0)
@@ -426,7 +426,7 @@ struct FamilyHealthView: View {
             Image(systemName: "bag").font(.system(size: 20)).foregroundStyle(FamiljenTheme.champagneDeep).frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.medicationName).familjenScaledFont(size: 15, weight: .semibold).foregroundStyle(FamiljenTheme.ink)
-                Text("\(memberName(item.memberID)) · Collect by \(item.dueAt.formatted(.dateTime.day().month(.abbreviated)))")
+                Text("\(memberName(item.memberID)) · Collect by \(item.dueAt.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)))")
                     .familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer()
@@ -461,7 +461,7 @@ struct FamilyHealthView: View {
             Image(systemName: "bell").foregroundStyle(FamiljenTheme.champagneDeep).frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title).familjenScaledFont(size: 14, weight: .semibold).foregroundStyle(FamiljenTheme.ink)
-                Text("\(memberName(item.memberID)) · \(item.firesAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()))")
+                Text("\(memberName(item.memberID)) · \(item.firesAt.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale.current)))")
                     .familjenScaledFont(size: 12).foregroundStyle(FamiljenTheme.muted)
             }
             Spacer()

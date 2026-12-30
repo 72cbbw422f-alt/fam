@@ -217,3 +217,13 @@ The first domain-only step has been implemented without changing the existing `F
 - Updated source was fetched back from the active branch and inspected. XCTest and Xcode build have not been executed; no CI result is claimed.
 - Commits: `09d72a11c63604558002282ae626620ba84244f8` and `f4fc6f3d5836938bd51d65aab075714d9c3f53c3`. Latest verified changed-file commit: `f4fc6f3d5836938bd51d65aab075714d9c3f53c3`.
 - No build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase B test coverage — 2026-12-30 (calendar repository view model)
+
+- Added `Tests/FamilyCalendarViewModelRepositoryTests.swift` with a fake async repository.
+- Covered repository-backed calendar loading and personal-health-item exclusion; typed mutation failure presentation; preservation of location, coordinates, participant IDs and recurrence frequency when saving; occurrence override construction and filtering of unknown member IDs; forwarding skip/delete commands; and stale snapshot completion protection.
+- Test source and the migrated view-model/adapter files were fetched back from the active branch and inspected.
+- Tests have not been executed because Xcode is unavailable in this environment. No simulator or CI result is claimed.
+- Commits: `44f5cd40eab3254c420fdd37e3a6f5968e0c6956` and `a652db32c3c7ad4774e129f02529c30d7061e9af`.
+- No build-number change, IPA, TestFlight upload or merge to `main`.

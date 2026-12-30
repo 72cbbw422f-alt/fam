@@ -38,7 +38,8 @@ Detta är en viktig skillnad mot den äldre `main`-grenen. Utgå från local-fir
 ### Fastslaget
 - Scandinavian Premium / Modern iOS.
 - Champagne, sand, marinblått och varm ljus bakgrund.
-- Befintliga kategorispecifika ikoner och färger ska behållas konsekventa.
+- Kalendern är helt fristående från Apple Kalender: ingen EventKit-åtkomst, import, export eller tvåvägssynk i den första versionen.
+- Kalenderaktiviteter använder Familjens egna inbyggda kategorier med konsekventa ikoner och färger. Egna användarskapade kategorier med valbar ikon är en möjlig framtida utökning, inte ett krav för första TestFlight-versionen.
 - Förbättra hierarkin mellan rubrik, aktivitet, datum/tid, plats, berörda personer och ansvarig.
 - Startsidan ska fungera som en familjeöversikt, inte bara som en meny.
 - Kalendern ska ha tydliga datumgrupper, antal aktiviteter per dag och markeringar för dagar med innehåll.
@@ -81,7 +82,7 @@ Statusen nedan avser vad som finns i källkoden. Den ska inte förväxlas med fu
 | Notisbehörighet | Fråga första gången appen startas; central inställning för att slå på/av lokala påminnelser | Implementerat i senaste commit |
 | Standardpåminnelser | Val av förval för nya kalenderaktiviteter | Implementerat |
 | OCR | Lokal textavläsning av bokningsskärmbilder med svensk datum-/tidsigenkänning | OCR-motor implementerad; fullständigt gransknings- och importflöde ska fortsätta verifieras |
-| Apple Kalender/EventKit | Tidigare importfunktion har tagits bort helt i commit `d0f755a` | Inte del av aktuell beta |
+| Apple Kalender/EventKit | Ingen integration; Familjens kalender använder endast Familjens egna poster | Medvetet bortvald för aktuell beta |
 | CloudKit / synk | Ingen molnlagring, familjedelning eller synk | Inte implementerat |
 | Remote push | Ingen APNs-leverans när appen är stängd eller i bakgrunden | Inte implementerat |
 | iOS-hemskärmswidgets | Godkänd designriktning | Inte implementerat |
@@ -117,7 +118,7 @@ Varje telefon har en egen, separat datamängd. En ändring som görs på Niklas 
 - Jämförelse: `local-first-beta` är 406 commits före `main` och 0 commits bakom.
 - Pull request #1, “Convert Familjen to local-first iOS beta”, är öppen som draft och mergeable.
 - PR:n ska inte mergeas och standardgrenen ska inte ändras utan uttryckligt beslut.
-- Skillnaden mellan grenarna är avsiktlig: `main` innehåller den äldre Supabase-/inloggningsarkitekturen, medan `local-first-beta` har lokal lagring och har tagit bort Supabase, Sign in with Apple och EventKit från aktuell app.
+- Skillnaden mellan grenarna är avsiktlig: `main` innehåller den äldre Supabase-/inloggningsarkitekturen, medan `test/widget-privacy-and-today-events` har lokal lagring och saknar Supabase, Sign in with Apple och EventKit i aktuell app.
 
 ## 7. Verifiering och byggstatus
 

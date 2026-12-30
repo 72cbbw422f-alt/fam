@@ -75,6 +75,11 @@ enum RepositoryOutboxStatus: String, Codable, Equatable, Sendable {
     case terminalFailure
 }
 
+/// Invalid lifecycle transitions are rejected rather than silently rewritten.
+enum RepositoryOutboxTransitionFailure: Error, Equatable, Sendable {
+    case invalidTransition(from: RepositoryOutboxStatus, to: RepositoryOutboxStatus)
+}
+
 /// Metadata-only envelope for a queued command. Payload bytes are deliberately
 /// excluded: a storage adapter must resolve and validate a payload in the
 /// envelope's declared privacy scope before delivery.
@@ -121,6 +126,55 @@ struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
         self.attemptCount = attemptCount
         self.nextAttemptAt = nextAttemptAt
         self.status = status
+    }
+
+    /// Claims an eligible operation for delivery. Repeated claims while
+    /// in-flight are rejected; a store must serialize competing claimers.
+    mutating func markInFlight() throws {
+        guard status == .pending || status == .retryScheduled else {
+            throw RepositoryOutboxTransitionFailure.invalidTransition(
+                from: status,
+                to: .inFlight
+            )
+        }
+        status = .inFlight
+        nextAttemptAt = nil
+    }
+
+    /// Records a transient failure. The caller supplies a bounded retry date
+    /// calculated by the sync engine's backoff policy.
+    mutating func scheduleRetry(at date: Date) throws {
+        guard status == .inFlight else {
+            throw RepositoryOutboxTransitionFailure.invalidTransition(
+                from: status,
+                to: .retryScheduled
+            )
+        }
+        attemptCount += 1
+        nextAttemptAt = date
+        status = .retryScheduled
+    }
+
+    mutating func acknowledge() throws {
+        guard status == .inFlight else {
+            throw RepositoryOutboxTransitionFailure.invalidTransition(
+                from: status,
+                to: .acknowledged
+            )
+        }
+        nextAttemptAt = nil
+        status = .acknowledged
+    }
+
+    mutating func failPermanently() throws {
+        guard status == .inFlight else {
+            throw RepositoryOutboxTransitionFailure.invalidTransition(
+                from: status,
+                to: .terminalFailure
+            )
+        }
+        nextAttemptAt = nil
+        status = .terminalFailure
     }
 }
 

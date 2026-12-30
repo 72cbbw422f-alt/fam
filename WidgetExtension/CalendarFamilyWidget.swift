@@ -59,7 +59,7 @@ private struct CalendarFamilyWidgetView: View {
         let displayedEvent = todayEvent ?? snapshot.upcomingEvents.first
         return VStack(alignment: .leading, spacing: 8) {
             header(todayEvent == nil && displayedEvent != nil ? String(localized: "NÄSTA") : String(localized: "IDAG"))
-            Text(Date.now.formatted(.dateTime.day().month(.abbreviated)))
+            Text(Date.now.formatted(.dateTime.locale(Locale.current).day().month(.abbreviated)))
                 .font(.system(size: 25, weight: .semibold, design: .rounded)).foregroundStyle(navy)
             Spacer(minLength: 0)
             if let next = displayedEvent { eventLine(next, compact: true) }
@@ -118,7 +118,7 @@ private struct CalendarFamilyWidgetView: View {
                 Text(event.title).font(compact ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
                     .foregroundStyle(navy).lineLimit(1)
                     .privacySensitive()
-                Text("\(event.startsAt.formatted(date: .omitted, time: .shortened)) · \(event.participantLabel)")
+                Text("\(event.startsAt.formatted(.dateTime.locale(Locale.current).hour().minute())) · \(event.participantLabel)")
                     .font(.system(size: 10)).foregroundStyle(navy.opacity(0.68)).lineLimit(1)
                     .privacySensitive()
             }

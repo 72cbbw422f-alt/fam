@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// A failure returned by one repository command. Unlike the legacy shared
@@ -80,6 +81,34 @@ enum RepositoryOutboxTransitionFailure: Error, Equatable, Sendable {
     case invalidTransition(from: RepositoryOutboxStatus, to: RepositoryOutboxStatus)
 }
 
+/// Immutable pointer and integrity metadata for an opaque locally stored payload.
+/// The payload itself remains in a separate scope-aware store.
+struct RepositoryPayloadReference: Codable, Equatable, Sendable {
+    let storageKey: String
+    let scope: RepositoryDataScope
+    let schemaVersion: Int
+    let byteCount: Int
+    let sha256: String
+
+    init(storageKey: String, scope: RepositoryDataScope, schemaVersion: Int, data: Data) {
+        self.storageKey = storageKey
+        self.scope = scope
+        self.schemaVersion = schemaVersion
+        self.byteCount = data.count
+        self.sha256 = SHA256.hash(data: data)
+            .map { String(format: "%02x", $0) }
+            .joined()
+    }
+
+    func verifies(_ data: Data) -> Bool {
+        guard data.count == byteCount else { return false }
+        let digest = SHA256.hash(data: data)
+            .map { String(format: "%02x", $0) }
+            .joined()
+        return digest == sha256
+    }
+}
+
 /// Metadata-only envelope for a queued command. Payload bytes are deliberately
 /// excluded: a storage adapter must resolve and validate a payload in the
 /// envelope's declared privacy scope before delivery.
@@ -92,6 +121,7 @@ struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
     let kind: RepositoryOperationKind
     let schemaVersion: Int
     let scope: RepositoryDataScope
+    let payloadReference: RepositoryPayloadReference?
     let baseChangeTag: String?
     let createdAt: Date
     var attemptCount: Int
@@ -107,6 +137,7 @@ struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
         kind: RepositoryOperationKind,
         schemaVersion: Int,
         scope: RepositoryDataScope,
+        payloadReference: RepositoryPayloadReference? = nil,
         baseChangeTag: String? = nil,
         createdAt: Date,
         attemptCount: Int = 0,
@@ -121,6 +152,7 @@ struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
         self.kind = kind
         self.schemaVersion = schemaVersion
         self.scope = scope
+        self.payloadReference = payloadReference
         self.baseChangeTag = baseChangeTag
         self.createdAt = createdAt
         self.attemptCount = attemptCount
@@ -139,6 +171,7 @@ struct RepositoryOperationEnvelope: Codable, Equatable, Sendable {
         kind == other.kind &&
         schemaVersion == other.schemaVersion &&
         scope == other.scope &&
+        payloadReference == other.payloadReference &&
         baseChangeTag == other.baseChangeTag &&
         createdAt == other.createdAt
     }

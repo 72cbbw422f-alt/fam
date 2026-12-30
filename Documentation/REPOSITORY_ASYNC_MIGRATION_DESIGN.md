@@ -250,3 +250,17 @@ The first domain-only step has been implemented without changing the existing `F
 - Files were fetched back from the active branch and inspected. XCTest/Xcode/CI have not been executed or verified.
 - Commits: `2374ce4318f559fed076a2c73f591728e11a063b`, `cb4f1aa0f33855cf9301353ff2c7e4b344317b74`, `98e7a7b02877b0e1a1878664ac8ceda72aab6469`.
 - No build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase B progress — messaging UI integration — 2026-12-30
+
+- Added a repository change publisher to `FamilyMessagingRepository`; the local adapter forwards the underlying `FamilyRepository.changePublisher`.
+- `FamilyMessagingViewModel` now observes repository changes and refreshes its published messaging snapshot, while retaining generation protection against stale reads.
+- `FamilyStore` exposes a messaging-adapter factory over its existing repository instance. This avoids creating a second store or bypassing the configured repository factory.
+- Wired `FamilyMessagesView` and `FamilyChatView` to the same injected `FamilyMessagingViewModel`. Conversation lists, previews, unread counts, message bubbles, and read receipts now use the repository-backed view model instead of reading/mutating `FamilyStore` directly.
+- Sending is asynchronous; the draft is cleared only after a successful send and only if the field still contains the exact submitted text. Newer text typed while a send is pending is preserved.
+- Added a fake-repository regression test for an external repository change refreshing the visible message snapshot.
+- The adapter remains local-only and explicitly reports `.localOnly`. The UI notice remains accurate. No CloudKit, cross-account messaging, push delivery or authenticated participant authorization is implemented.
+- Source and tests were fetched back and inspected. XCTest/Xcode/CI have not been run or verified in this environment.
+- Commits: `a39ad20a893fce40fbf6468ce7cacd0a730de901`, `f16c3429c798fb2247d4475aa687e4ffec72a878`, `e9251dfb8b5387a5a26576ec25ecd3d52be2de07`, `e83704e7c548bb3cf58590469713bfc8e6bc358d`, `19e54b295f16239aa66568be40afbf5ca0f75da6`, `94bdfd48b1a2ded5959f1f58456411fcc4434ca6`.
+- No build-number change, IPA, TestFlight upload or merge to `main`.

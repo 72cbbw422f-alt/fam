@@ -1392,3 +1392,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade till regressionstest för NaN-datum, ofullständiga koordinatpar och koordinater utanför giltigt intervall.
 - Ogiltiga indata avvisas innan kalenderlistan ändras eller skrivning till disk påbörjas.
 - XCTest och Xcode-bygge är ännu inte körda i den här miljön.
+
+
+## 2026-12-30 – validering av ändrade återkommande kalenderförekomster
+
+- Fortsatt persistensgranskning hittade att en ändrad enskild återkomst kunde ta emot ett ogiltigt ursprungsdatum, startdatum eller koordinatpar trots att vanliga kalenderposter redan validerades.
+- Återkomstundantag validerar nu båda datumen och återanvänder samma kontroll för koordinater: latitud/longitud måste anges tillsammans, vara ändliga och ligga inom geografiskt giltiga intervall.
+- Samma koordinatvalidering används nu av både vanliga kalenderposter och ändrade förekomster.
+- Lade till regressionstest för NaN-/oändliga datum och koordinater utanför giltigt intervall.
+- XCTest och Xcode-bygge är ännu inte körda i denna miljö.

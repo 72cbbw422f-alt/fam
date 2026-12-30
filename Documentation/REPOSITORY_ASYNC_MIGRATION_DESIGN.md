@@ -194,3 +194,14 @@ The first domain-only step has been implemented without changing the existing `F
 - Updated view-model and test source were fetched back from the active branch and inspected. XCTest has not been executed; no Xcode build or green CI result is claimed.
 - Commits: `f063be9dcf55be2eb6681de029cae415dba65856` and `bc2102fe1e22dbd7a90c5925f5cca481e5a25d89`.
 - This remains a local-only adapter. No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase A progress — 2026-12-30 (queued shopping input safety and calendar audit)
+
+- Protected text entered while a shopping mutation is queued: a successful earlier add now clears the text field only if its current value still matches the exact text submitted by that operation.
+- Applied the same conditional-clear rule to suggestion-based adds, preventing a delayed success from erasing newer user input.
+- Extended `testConcurrentAddsAreQueuedInsteadOfDropped` to type a third value while two adds are pending and assert that the newer value remains after both complete.
+- Re-audited `FamilyCalendarViewModel` and `FamilyRepository` as preparation for Phase B. Calendar still calls synchronous repository mutations and reads the shared `persistenceError`; recurrence, occurrence overrides/skips, participant assignment and personal-health calendar filtering must be preserved during its migration. No calendar implementation was changed in this audit.
+- Updated source and test files were fetched back from the active branch and inspected. XCTest has not been executed; no Xcode build or green CI result is claimed.
+- Commits: `3da2ba8d7b93dc44e5b724389c4d45e2e9e934e2` and `9fc6d9b8b8c7b79eae5903139393799add3ede39`.
+- No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.

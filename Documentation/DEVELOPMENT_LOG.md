@@ -1194,3 +1194,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Fortsatt granskning visade att tandläkarkategorin hade ett separat emoji-utförande i appens `CategoryIcon`, medan widgeten använde kategorins SF Symbol (`mouth`).
 - Tog bort specialfallet så att kategorikortet använder `FamilyItemKind.symbol` på samma sätt som widgetens snapshot. Färg och kortets visuella utformning är oförändrade.
 - Visuell kontroll i Xcode/Simulator återstår; ingen SwiftUI-rendering eller XCTest har körts i denna miljö.
+
+## Internationell produktinriktning – dokumenterad
+
+- Förtydligat i README och masterdokumentationen att Familjen ska vara en internationell app, inte en Sverige-specifik produkt.
+- Granskning av `Resources/Localizable.xcstrings`: 429 strängnycklar finns och samtliga är markerade som översatta på både svenska och engelska.
+- `project.yml` har svenska som utvecklingsspråk och svenska/engelska som kända regioner. Detta är nu dokumenterat som nuläge; utvecklingsspråk och standardspråk ändras inte utan ett uttryckligt produktbeslut.
+- Lanseringsländer, fler språk och policy för standardspråk är fortfarande öppna produktbeslut och har inte hittats på.
+- Nästa granskningspunkt är regional formatering och hårdkodade svenska antaganden i UI, widgets och notiser.

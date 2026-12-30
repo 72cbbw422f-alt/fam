@@ -505,4 +505,34 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.healthReminders.isEmpty)
         XCTAssertNil(reloaded.persistenceError)
     }
+
+    func testDeletingHealthRecordPreservesCalendarItemStillLinkedToAnotherRecord() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let calendarID = UUID()
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök A", startsAt: date, calendarItemID: calendarID
+        )
+        let second = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .followUp,
+            title: "Uppföljning B", startsAt: date.addingTimeInterval(86_400),
+            calendarItemID: calendarID
+        )
+        XCTAssertTrue(store.saveHealthRecord(first).isSuccess)
+        XCTAssertTrue(store.saveHealthRecord(second).isSuccess)
+        XCTAssertTrue(store.items.contains { $0.id == calendarID })
+
+        XCTAssertTrue(store.deleteHealthRecord(first.id).isSuccess)
+
+        XCTAssertEqual(store.healthRecords.map(\.id), [second.id])
+        XCTAssertTrue(store.items.contains { $0.id == calendarID })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertTrue(reloaded.items.contains { $0.id == calendarID })
+    }
+
 }

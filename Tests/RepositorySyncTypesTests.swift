@@ -466,4 +466,31 @@ final class RepositorySyncTypesTests: XCTestCase {
         XCTAssertTrue(operations.isEmpty)
     }
 
+
+    func testOutboxRejectsPayloadReferenceWithDifferentSchemaVersion() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let reference = RepositoryPayloadReference(
+            storageKey: "payload/v1", scope: .sharedFamily, schemaVersion: 1,
+            data: Data("payload".utf8)
+        )
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(), familyID: UUID(), participantID: "participant-a",
+            entityID: UUID(), entityType: "ShoppingItem", kind: .create,
+            schemaVersion: 2, scope: .sharedFamily, payloadReference: reference,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let store = try RepositoryOutboxStore(fileURL: directory.appendingPathComponent("outbox.json"))
+
+        do {
+            try await store.enqueue(operation)
+            XCTFail("Expected schema mismatch to be rejected")
+        } catch {
+            XCTAssertEqual(error as? RepositoryOutboxStoreFailure, .invalidPayloadReference)
+        }
+        let operations = await store.allOperations()
+        XCTAssertTrue(operations.isEmpty)
+    }
+
 }

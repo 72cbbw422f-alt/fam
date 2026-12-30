@@ -1881,4 +1881,39 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertNil(store.persistenceError)
     }
 
+
+    func testOccurrenceOverrideRejectsInvalidDatesAndCoordinates() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.saveCalendarItem(
+            id: nil, title: "Återkommande", details: nil, startsAt: .now,
+            kind: .family, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: true, reminderOffsets: []
+        )
+        let series = try XCTUnwrap(store.items.first)
+
+        let invalidOccurrenceDate = store.saveOccurrenceOverride(
+            seriesID: series.id,
+            occurrenceDate: Date(timeIntervalSince1970: .nan),
+            item: series
+        )
+        var invalidItemDate = series
+        invalidItemDate.startsAt = Date(timeIntervalSince1970: .infinity)
+        let invalidOverrideDate = store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: series.startsAt, item: invalidItemDate
+        )
+        var invalidCoordinates = series
+        invalidCoordinates.latitude = 95
+        invalidCoordinates.longitude = 17
+        let invalidOverrideCoordinates = store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: series.startsAt, item: invalidCoordinates
+        )
+
+        XCTAssertFalse(invalidOccurrenceDate.isSuccess)
+        XCTAssertFalse(invalidOverrideDate.isSuccess)
+        XCTAssertFalse(invalidOverrideCoordinates.isSuccess)
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
 }

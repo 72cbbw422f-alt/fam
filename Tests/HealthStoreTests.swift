@@ -669,4 +669,35 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.healthReminders.isEmpty)
     }
 
+    func testReassigningHealthRecordKeepsLinkedReminderValid() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Cleo" }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        var record = HealthRecord(
+            familyID: familyID, memberID: owner.id, type: .note,
+            title: "Uppföljning", startsAt: .now
+        )
+        XCTAssertTrue(store.saveHealthRecord(record).isSuccess)
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: owner.id, targetType: .record,
+            targetID: record.id, title: "Kontakta vården", firesAt: .now
+        )
+        XCTAssertTrue(store.saveHealthReminder(reminder).isSuccess)
+
+        record.memberID = child.id
+        record.visibility = .sharedSummary
+        let result = store.saveHealthRecord(record)
+
+        XCTAssertTrue(result.isSuccess)
+        XCTAssertEqual(store.healthReminders.first?.memberID, child.id)
+        XCTAssertEqual(store.healthReminders.first?.visibility, .sharedSummary)
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertNil(reloaded.persistenceError)
+        XCTAssertEqual(reloaded.healthReminders.first?.memberID, child.id)
+    }
+
 }

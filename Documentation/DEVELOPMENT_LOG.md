@@ -1117,3 +1117,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - CI körs på grenen efter att push-triggern lagts till; verifiering av den slutliga commiten inväntas.
 - Interaktionerna är inte fysiskt verifierade på iPhone i denna arbetsinsats; särskilt långtryck/context menu, listscroll och månadsväljaren behöver kontrolleras på enheten.
 - Arbetsgren: `feature/calendar-event-details`.
+
+## Shopping mutation outcome propagation
+
+- Updated the UI-facing `FamilyStore` shopping commands to return the repository's typed `Result<Bool, RepositoryFailure>` for category-aware add, check/uncheck, delete, clear-completed, clear-all and favorite changes.
+- Shopping failures now populate the same `lastMutationError` surface used by health mutations; successful results clear the previous mutation error.
+- The store refreshes its published snapshot after each operation so the repository remains authoritative after both successful writes and rollback.
+- The legacy one-argument `addShoppingItem(_ title:)` remains unchanged for compatibility; the richer category-aware path is the result-bearing API.
+- This is still local repository behavior. It does not enqueue CloudKit operations or imply cross-device synchronization.
+- Build and XCTest execution remain pending on an Apple/Xcode environment.

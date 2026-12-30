@@ -700,4 +700,42 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.healthReminders.first?.memberID, child.id)
     }
 
+
+    func testHealthStoreRejectsNonFiniteDatesBeforePersistence() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let invalidDate = Date(timeIntervalSince1970: .nan)
+        let infiniteDate = Date(timeIntervalSince1970: .infinity)
+
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .note,
+            title: "Ogiltig journalpost", startsAt: invalidDate
+        )
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel",
+            prescriptionValidUntil: infiniteDate
+        )
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: member.id,
+            medicationName: "Läkemedel", dueAt: invalidDate
+        )
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .custom,
+            title: "Ogiltig påminnelse", firesAt: invalidDate
+        )
+
+        XCTAssertFalse(store.saveHealthRecord(record).isSuccess)
+        XCTAssertFalse(store.saveHealthPrescription(prescription).isSuccess)
+        XCTAssertFalse(store.saveMedicationPickup(pickup).isSuccess)
+        XCTAssertFalse(store.saveHealthReminder(reminder).isSuccess)
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertTrue(store.healthPrescriptions.isEmpty)
+        XCTAssertTrue(store.medicationPickups.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
 }

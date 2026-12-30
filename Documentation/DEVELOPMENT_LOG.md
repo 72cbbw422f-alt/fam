@@ -1376,3 +1376,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Påminnelserna ingår i rollback om snapshot-sparningen misslyckas.
 - Regressionstest kontrollerar att omplaceringen kan sparas och läsas in utan att snapshot-integriteten fallerar.
 - Xcode-build och XCTest är ännu inte körda.
+
+## 2026-12-30 – validering av datum i hälsodata
+
+- Granskning av hälsolagring visade att datumfält i journalposter, recept, läkemedelsuttag och manuella påminnelser saknade explicit kontroll av att tidsstämpeln är ändlig.
+- Lade till validering som avvisar NaN och oändliga datum innan data ändras eller skrivs till JSON.
+- Receptets båda valfria datumfält kontrolleras när de anges.
+- Lade till regressionstest som verifierar att ogiltiga datum avvisas utan att någon hälsopost eller något påminnelseobjekt sparas.
+- XCTest och Xcode-bygge är ännu inte körda i den här miljön.

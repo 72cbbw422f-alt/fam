@@ -117,7 +117,7 @@ extension FamilyRepository {
                           location: String?, recurrenceFrequency: FamilyRecurrenceFrequency) -> Result<Bool, RepositoryFailure> {
         saveItem(id: id, title: title, details: details, startsAt: startsAt, kind: kind,
                  memberID: memberIDs.first, recurring: recurring, reminderOffsets: reminderOffsets)
-        return .success(true)
+        return .failure(.unavailable)
     }
 }
 

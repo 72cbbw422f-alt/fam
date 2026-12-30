@@ -293,3 +293,14 @@ The first domain-only step has been implemented without changing the existing `F
 - Added regression coverage for failed read-state persistence and rollback, successful message persistence and receipt creation, and no-op revision stability. The adapter test file now contains five focused tests.
 - Re-fetched and inspected the changed repository, store, adapter and test sources from the active branch. XCTest/Xcode/CI remain unexecuted or unverified in this environment.
 - Latest source commit: f2f9331da04ff0eb7695acc2b7884b8621d0b379. No CloudKit, build-number change, IPA, TestFlight upload or merge to main.
+
+
+## Phase C hardening — operation-scoped calendar outcomes — 2026-12-30
+
+- Migrated the local calendar write boundary to operation-specific results for save, occurrence override, skip and delete. The adapter no longer reads the shared persistenceError flag to infer success.
+- LocalFamilyStore now returns typed validation, configuration and persistence failures for calendar commands. Failed writes restore the affected calendar, recurrence and linked health-record state.
+- Duplicate skip requests and missing delete targets are successful no-ops and do not advance the adapter's local revision.
+- Added three LocalCalendarRepositoryAdapter regression tests covering stale persistence errors, failed-write rollback and duplicate-skip revision stability.
+- The compatibility implementation for repositories that only expose the legacy void saveItem command now returns unavailable rather than falsely reporting a confirmed write.
+- Source and tests were committed and re-fetched for inspection. No Xcode/XCTest run is available in this environment; GitHub reports no status checks for the commit. This change is not a build or TestFlight verification.
+- Commit: bc437d773e503cda2f275312238078e7d41a8ce8. CloudKit, cross-account identity and remote sync remain unimplemented; main remains untouched.

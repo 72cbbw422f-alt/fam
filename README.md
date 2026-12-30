@@ -15,7 +15,8 @@ Native iOS family planner built with SwiftUI.
 - Each device has independent family data.
 - A repository abstraction keeps the storage provider replaceable for a future CloudKit implementation.
 - Local calendar reminders are device-specific.
-- Apple Calendar/EventKit integration has been removed from the current beta.
+- The family calendar is fully standalone: no Apple Calendar/EventKit access, import, export or synchronization.
+- Calendar entries use Familjen's built-in categories and icons. Custom user-created categories are a possible future enhancement, not part of the initial beta.
 
 ## Architecture
 - iOS client: SwiftUI

@@ -274,3 +274,14 @@ The first domain-only step has been implemented without changing the existing `F
 - Added a repository-change regression test. The test source and view-model source were verified directly against the latest commit tree/blob.
 - Latest branch HEAD: `c310964d1a5e59060130bfba442980ffecae7637`. GitHub reports zero check runs and zero status records for this commit; no XCTest/Xcode/CI result is verified.
 - Local messaging remains local-only. CloudKit, cross-account identity, server authorization and push delivery are not implemented.
+
+
+## Phase B hardening — operation-scoped local messaging outcomes — 2026-12-30
+
+- Changed the FamilyRepository message commands to return an operation-scoped Result instead of relying on the shared persistenceError value after a void call.
+- LocalFamilyStore.sendMessage now distinguishes missing family/owner configuration, invalid message input and a failed disk write. It rolls back the in-memory message on a failed write and returns the failure from that exact operation.
+- LocalFamilyStore.markConversationRead returns success for a no-op, and returns a persistence failure only when the read-state write for that operation fails; failed writes restore the prior message snapshot.
+- LocalFamilyMessagingRepositoryAdapter now maps the command result directly to a receipt or typed failure. It no longer reads persistenceError to infer whether a message operation succeeded.
+- Added adapter regression tests for unconfigured sends, validation after a previous persistence failure, and a no-op read operation.
+- Updated source and test files were fetched back from the active branch and inspected. XCTest/Xcode/CI have not been executed or verified; the new tests still require a real Xcode test run.
+- Commit: 280f540dccb604e05e061a426fdd88a3093c3c0e. No CloudKit, build-number change, IPA, TestFlight upload or merge to main.

@@ -1410,3 +1410,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade till regressionstest som först sparar en giltig koppling, blockerar därefter snapshot-filen och försöker ändra familjemedlem, datum, titel och synlighet.
 - Testet kontrollerar att hälsopost, kalenderaktivitet och påminnelse ligger kvar exakt som före försöket.
 - XCTest och Xcode-bygge är ännu inte körda i denna miljö.
+
+
+## 2026-12-30 – rollbacktester för recept och läkemedelsuttag
+
+- Lade till separata persistensfelstester för uppdatering av recept respektive läkemedelsuttag.
+- Recepttestet verifierar att både receptdata och den automatiskt länkade förnyelsepåminnelsen återställs när snapshot-skrivningen misslyckas.
+- Uttagstestet verifierar att både uttagsdata och dess länkade påminnelse återställs efter samma typ av fel.
+- Tester följer samma felinjicering som övriga persistensregressioner: snapshot-filen ersätts tillfälligt med en blockerande fil.
+- XCTest och Xcode-bygge är ännu inte körda i denna miljö.

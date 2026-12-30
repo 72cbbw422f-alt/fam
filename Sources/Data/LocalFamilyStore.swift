@@ -619,6 +619,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard record.familyID == family.id, isActiveFamilyMember(record.memberID) else {
             return .failure(.validation("Hälsoposten eller familjemedlemmen är ogiltig."))
         }
+        guard Self.hasFiniteTimestamp(record.startsAt) else {
+            return .failure(.validation("Hälsopostens datum är ogiltigt."))
+        }
         let title = record.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 160 else { return .failure(.validation("Ange en rubrik på 1–160 tecken.")) }
         let hasLatitude = record.latitude != nil
@@ -744,6 +747,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               prescription.remainingRepeats.map({ $0 >= 0 }) ?? true else {
             return .failure(.validation("Ange ett giltigt läkemedelsnamn och antal uttag."))
         }
+        guard prescription.prescriptionValidUntil.map(Self.hasFiniteTimestamp) ?? true,
+              prescription.renewalDueAt.map(Self.hasFiniteTimestamp) ?? true else {
+            return .failure(.validation("Receptets datum är ogiltigt."))
+        }
         if let existing = healthPrescriptions.first(where: {
             $0.id == prescription.id && $0.familyID == family.id
         }), existing.memberID != prescription.memberID,
@@ -805,6 +812,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         let name = pickup.medicationName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 160 else { return .failure(.validation("Ange ett läkemedelsnamn på 1–160 tecken.")) }
+        guard Self.hasFiniteTimestamp(pickup.dueAt) else {
+            return .failure(.validation("Uthämtningens datum är ogiltigt."))
+        }
         if let prescriptionID = pickup.prescriptionID {
             guard healthPrescriptions.contains(where: {
                 $0.id == prescriptionID && $0.familyID == family.id && $0.memberID == pickup.memberID
@@ -889,6 +899,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let family else { return .failure(.notConfigured) }
         guard reminder.familyID == family.id, isActiveFamilyMember(reminder.memberID) else {
             return .failure(.validation("Påminnelsen eller familjemedlemmen är ogiltig."))
+        }
+        guard Self.hasFiniteTimestamp(reminder.firesAt) else {
+            return .failure(.validation("Påminnelsens datum är ogiltigt."))
         }
         let linkedTargetIsValid: Bool
         switch reminder.targetType {
@@ -976,6 +989,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                 firesAt: firesAt, isEnabled: true, visibility: visibility
             ))
         }
+    }
+
+    private static func hasFiniteTimestamp(_ date: Date) -> Bool {
+        date.timeIntervalSince1970.isFinite
     }
 
     private static func cleaned(_ value: String?, limit: Int) -> String? {

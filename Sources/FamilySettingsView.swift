@@ -16,11 +16,11 @@ struct FamilySettingsView: View {
     @State private var reminderStatus: String?
 
     private let reminderOptions: [FamilyReminderOption] = [
-        FamilyReminderOption(title: "En vecka före", offset: 7 * 24 * 60 * 60, symbol: "calendar"),
-        FamilyReminderOption(title: "En dag före", offset: 24 * 60 * 60, symbol: "sun.max"),
-        FamilyReminderOption(title: "En timme före", offset: 60 * 60, symbol: "clock"),
-        FamilyReminderOption(title: "15 minuter före", offset: 15 * 60, symbol: "timer"),
-        FamilyReminderOption(title: "Vid start", offset: 0, symbol: "bell")
+        FamilyReminderOption(title: "One week before", offset: 7 * 24 * 60 * 60, symbol: "calendar"),
+        FamilyReminderOption(title: "One day before", offset: 24 * 60 * 60, symbol: "sun.max"),
+        FamilyReminderOption(title: "One hour before", offset: 60 * 60, symbol: "clock"),
+        FamilyReminderOption(title: "15 minutes before", offset: 15 * 60, symbol: "timer"),
+        FamilyReminderOption(title: "At start", offset: 0, symbol: "bell")
     ]
 
     var body: some View {
@@ -63,7 +63,7 @@ struct FamilySettingsView: View {
                             Image(systemName: option.symbol)
                                 .foregroundStyle(FamiljenTheme.champagneDeep)
                                 .frame(width: 25)
-                            Text(option.title)
+                            Text(LocalizedStringKey(option.title))
                                 .foregroundStyle(FamiljenTheme.ink)
                             Spacer()
                             Image(systemName: defaultReminderOffsets.contains(option.offset) ? "checkmark.circle.fill" : "circle")

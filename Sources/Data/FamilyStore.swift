@@ -23,6 +23,7 @@ final class FamilyStore: ObservableObject {
     @Published private(set) var healthReminders: [HealthReminder] = []
     @Published private(set) var messages: [FamilyMessage] = []
     @Published private(set) var persistenceError: String?
+    @Published private(set) var lastMutationError: String?
 
     private let repository: any FamilyRepository
     private var cancellable: AnyCancellable?
@@ -118,47 +119,68 @@ final class FamilyStore: ObservableObject {
         repository.sendMessage(text, conversationID: conversationID, kind: kind); refresh()
     }
     func markConversationRead(_ conversationID: String) { repository.markConversationRead(conversationID); refresh() }
-    func saveHealthRecord(_ record: HealthRecord) {
-        repository.saveHealthRecord(record)
-        refresh()
-        rescheduleHealthReminders()
+    func saveHealthRecord(_ record: HealthRecord) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.saveHealthRecord(record) }
     }
-    func deleteHealthRecord(_ id: UUID) {
-        repository.deleteHealthRecord(id)
-        refresh()
-        rescheduleHealthReminders()
+    func deleteHealthRecord(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.deleteHealthRecord(id) }
     }
-    func saveHealthPrescription(_ prescription: HealthPrescription) {
-        repository.saveHealthPrescription(prescription)
-        refresh()
-        rescheduleHealthReminders()
+    func saveHealthPrescription(_ prescription: HealthPrescription) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.saveHealthPrescription(prescription) }
     }
-    func deleteHealthPrescription(_ id: UUID) {
-        repository.deleteHealthPrescription(id)
-        refresh()
-        rescheduleHealthReminders()
+    func deleteHealthPrescription(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.deleteHealthPrescription(id) }
     }
-    func saveMedicationPickup(_ pickup: MedicationPickup) {
-        repository.saveMedicationPickup(pickup)
-        refresh()
-        rescheduleHealthReminders()
+    func saveMedicationPickup(_ pickup: MedicationPickup) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.saveMedicationPickup(pickup) }
     }
-    func deleteMedicationPickup(_ id: UUID) {
-        repository.deleteMedicationPickup(id)
-        refresh()
-        rescheduleHealthReminders()
+    func deleteMedicationPickup(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.deleteMedicationPickup(id) }
     }
-    func saveHealthProfileInformation(_ information: HealthProfileInformation) { repository.saveHealthProfileInformation(information); refresh() }
-    func deleteHealthProfileInformation(_ id: UUID) { repository.deleteHealthProfileInformation(id); refresh() }
-    func saveHealthReminder(_ reminder: HealthReminder) {
-        repository.saveHealthReminder(reminder)
-        refresh()
-        rescheduleHealthReminders()
+    func saveHealthProfileInformation(_ information: HealthProfileInformation) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation({ repository.saveHealthProfileInformation(information) }, rescheduleReminders: false)
     }
-    func deleteHealthReminder(_ id: UUID) {
-        repository.deleteHealthReminder(id)
+    func deleteHealthProfileInformation(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation({ repository.deleteHealthProfileInformation(id) }, rescheduleReminders: false)
+    }
+    func saveHealthReminder(_ reminder: HealthReminder) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.saveHealthReminder(reminder) }
+    }
+    func deleteHealthReminder(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        performHealthMutation { repository.deleteHealthReminder(id) }
+    }
+
+    private func performHealthMutation(
+        _ operation: () -> Result<Bool, RepositoryFailure>,
+        rescheduleReminders: Bool = true
+    ) -> Result<Bool, RepositoryFailure> {
+        let result = operation()
+        switch result {
+        case .success:
+            lastMutationError = nil
+        case .failure(let failure):
+            lastMutationError = Self.message(for: failure)
+        }
         refresh()
-        rescheduleHealthReminders()
+        if case .success(true) = result, rescheduleReminders {
+            rescheduleHealthReminders()
+        }
+        return result
+    }
+
+    private static func message(for failure: RepositoryFailure) -> String {
+        switch failure {
+        case .persistence(let message), .validation(let message), .unknown(let message):
+            return message
+        case .notConfigured:
+            return "Familjen är inte konfigurerad."
+        case .permissionDenied:
+            return "Du saknar behörighet att ändra uppgiften."
+        case .unavailable:
+            return "Funktionen är tillfälligt otillgänglig."
+        case .conflict:
+            return "Uppgiften har ändrats på en annan enhet. Uppdatera och försök igen."
+        }
     }
 
     private func rescheduleHealthReminders() {

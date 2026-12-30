@@ -57,16 +57,16 @@ protocol FamilyRepository: AnyObject {
     func deleteGiftIdea(_ id: UUID)
     func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) -> Result<Bool, RepositoryFailure>
     func markConversationRead(_ conversationID: String) -> Result<Bool, RepositoryFailure>
-    func saveHealthRecord(_ record: HealthRecord)
-    func deleteHealthRecord(_ id: UUID)
-    func saveHealthPrescription(_ prescription: HealthPrescription)
-    func deleteHealthPrescription(_ id: UUID)
-    func saveMedicationPickup(_ pickup: MedicationPickup)
-    func deleteMedicationPickup(_ id: UUID)
-    func saveHealthProfileInformation(_ information: HealthProfileInformation)
-    func deleteHealthProfileInformation(_ id: UUID)
-    func saveHealthReminder(_ reminder: HealthReminder)
-    func deleteHealthReminder(_ id: UUID)
+    func saveHealthRecord(_ record: HealthRecord) -> Result<Bool, RepositoryFailure>
+    func deleteHealthRecord(_ id: UUID) -> Result<Bool, RepositoryFailure>
+    func saveHealthPrescription(_ prescription: HealthPrescription) -> Result<Bool, RepositoryFailure>
+    func deleteHealthPrescription(_ id: UUID) -> Result<Bool, RepositoryFailure>
+    func saveMedicationPickup(_ pickup: MedicationPickup) -> Result<Bool, RepositoryFailure>
+    func deleteMedicationPickup(_ id: UUID) -> Result<Bool, RepositoryFailure>
+    func saveHealthProfileInformation(_ information: HealthProfileInformation) -> Result<Bool, RepositoryFailure>
+    func deleteHealthProfileInformation(_ id: UUID) -> Result<Bool, RepositoryFailure>
+    func saveHealthReminder(_ reminder: HealthReminder) -> Result<Bool, RepositoryFailure>
+    func deleteHealthReminder(_ id: UUID) -> Result<Bool, RepositoryFailure>
     func markNotificationRead(_ id: UUID)
 }
 
@@ -76,16 +76,16 @@ extension FamilyRepository {
     var medicationPickups: [MedicationPickup] { [] }
     var healthProfileInformation: [HealthProfileInformation] { [] }
     var healthReminders: [HealthReminder] { [] }
-    func saveHealthRecord(_ record: HealthRecord) { }
-    func deleteHealthRecord(_ id: UUID) { }
-    func saveHealthPrescription(_ prescription: HealthPrescription) { }
-    func deleteHealthPrescription(_ id: UUID) { }
-    func saveMedicationPickup(_ pickup: MedicationPickup) { }
-    func deleteMedicationPickup(_ id: UUID) { }
-    func saveHealthProfileInformation(_ information: HealthProfileInformation) { }
-    func deleteHealthProfileInformation(_ id: UUID) { }
-    func saveHealthReminder(_ reminder: HealthReminder) { }
-    func deleteHealthReminder(_ id: UUID) { }
+    func saveHealthRecord(_ record: HealthRecord) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func deleteHealthRecord(_ id: UUID) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func saveHealthPrescription(_ prescription: HealthPrescription) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func deleteHealthPrescription(_ id: UUID) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func saveMedicationPickup(_ pickup: MedicationPickup) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func deleteMedicationPickup(_ id: UUID) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func saveHealthProfileInformation(_ information: HealthProfileInformation) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func deleteHealthProfileInformation(_ id: UUID) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func saveHealthReminder(_ reminder: HealthReminder) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func deleteHealthReminder(_ id: UUID) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
     var skippedOccurrences: [FamilyOccurrenceException] { [] }
     var giftIdeas: [GiftIdea] { [] }
     var christmasGifts: [ChristmasGift] { [] }

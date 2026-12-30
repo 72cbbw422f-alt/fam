@@ -314,3 +314,14 @@ The first domain-only step has been implemented without changing the existing `F
 - Added three focused adapter regression tests for stale persistence errors, failed-write rollback and no-op revision stability.
 - The compatibility defaults for older repository implementations return unavailable when they cannot confirm persistence, rather than fabricating a successful write.
 - Commit: 60b03b46c60a979447be4d0b1ac2cca8f7084a9f. XCTest/Xcode/CI remain unexecuted or unverified; no CloudKit or TestFlight work is included.
+
+
+## Phase E hardening — health mutations return typed outcomes — 2026-12-30
+
+- Converted all ten health-data repository commands (record, prescription, pickup, profile information and reminder create/update/delete) to operation-scoped `Result<Bool, RepositoryFailure>` outcomes.
+- LocalFamilyStore now distinguishes unconfigured family, invalid ownership/relationships, invalid fields, persistence failures and successful no-op deletes. Failed writes roll back all linked collections, including calendar items and reminders.
+- FamilyStore now propagates typed outcomes, refreshes the authoritative snapshot after success or rollback, exposes `lastMutationError`, and reschedules local reminders only after a persisted mutation.
+- Health editors now dismiss only after a successful repository result and display operation-specific validation/persistence messages rather than relying solely on a potentially stale shared persistence flag.
+- Added four regression tests for invalid record validation, failed record/calendar-link rollback, missing-record delete no-op and facade error propagation.
+- Source changes and tests are committed for the active test branch. No Xcode/XCTest or physical-device verification has been performed; no TestFlight build is claimed.
+- Commit: pending verification.

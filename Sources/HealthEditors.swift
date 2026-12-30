@@ -89,8 +89,7 @@ struct HealthRecordEditorView: View {
             if original != nil {
                 Section {
                     Button("Delete health item", role: .destructive) {
-                        if let original { store.deleteHealthRecord(original.id) }
-                        if store.persistenceError == nil { dismiss() }
+                        if let original, case .success = store.deleteHealthRecord(original.id) { dismiss() }
                     }
                 }
             }
@@ -124,7 +123,7 @@ struct HealthRecordEditorView: View {
 
     @ViewBuilder
     private var persistenceErrorSection: some View {
-        if let message = store.persistenceError {
+        if let message = store.lastMutationError ?? store.persistenceError {
             Section { Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
         }
     }
@@ -156,8 +155,7 @@ struct HealthRecordEditorView: View {
             calendarItemID: original?.calendarItemID,
             createdAt: original?.createdAt ?? .now
         )
-        store.saveHealthRecord(value)
-        if store.persistenceError == nil { dismiss() }
+        if case .success = store.saveHealthRecord(value) { dismiss() }
     }
 }
 
@@ -222,8 +220,7 @@ struct HealthPrescriptionEditorView: View {
             if original != nil {
                 Section {
                     Button("Delete prescription", role: .destructive) {
-                        if let original { store.deleteHealthPrescription(original.id) }
-                        if store.persistenceError == nil { dismiss() }
+                        if let original, case .success = store.deleteHealthPrescription(original.id) { dismiss() }
                     }
                 }
             }
@@ -253,7 +250,7 @@ struct HealthPrescriptionEditorView: View {
 
     @ViewBuilder
     private var persistenceErrorSection: some View {
-        if let message = store.persistenceError {
+        if let message = store.lastMutationError ?? store.persistenceError {
             Section { Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
         }
     }
@@ -275,8 +272,7 @@ struct HealthPrescriptionEditorView: View {
             visibility: visibility,
             createdAt: original?.createdAt ?? .now
         )
-        store.saveHealthPrescription(value)
-        if store.persistenceError == nil { dismiss() }
+        if case .success = store.saveHealthPrescription(value) { dismiss() }
     }
 }
 
@@ -326,8 +322,7 @@ struct MedicationPickupEditorView: View {
             if original != nil {
                 Section {
                     Button("Delete collection item", role: .destructive) {
-                        if let original { store.deleteMedicationPickup(original.id) }
-                        if store.persistenceError == nil { dismiss() }
+                        if let original, case .success = store.deleteMedicationPickup(original.id) { dismiss() }
                     }
                 }
             }
@@ -367,7 +362,7 @@ struct MedicationPickupEditorView: View {
 
     @ViewBuilder
     private var persistenceErrorSection: some View {
-        if let message = store.persistenceError {
+        if let message = store.lastMutationError ?? store.persistenceError {
             Section { Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
         }
     }
@@ -385,8 +380,7 @@ struct MedicationPickupEditorView: View {
             visibility: visibility,
             createdAt: original?.createdAt ?? .now
         )
-        store.saveMedicationPickup(value)
-        if store.persistenceError == nil { dismiss() }
+        if case .success = store.saveMedicationPickup(value) { dismiss() }
     }
 }
 
@@ -426,8 +420,7 @@ struct HealthInformationEditorView: View {
             if original != nil {
                 Section {
                     Button("Delete information", role: .destructive) {
-                        if let original { store.deleteHealthProfileInformation(original.id) }
-                        if store.persistenceError == nil { dismiss() }
+                        if let original, case .success = store.deleteHealthProfileInformation(original.id) { dismiss() }
                     }
                 }
             }
@@ -457,19 +450,19 @@ struct HealthInformationEditorView: View {
 
     @ViewBuilder
     private var persistenceErrorSection: some View {
-        if let message = store.persistenceError {
+        if let message = store.lastMutationError ?? store.persistenceError {
             Section { Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
         }
     }
 
     private func save() {
         guard let familyID = store.family?.id, let memberID else { return }
-        store.saveHealthProfileInformation(HealthProfileInformation(
+        let result = store.saveHealthProfileInformation(HealthProfileInformation(
             id: original?.id ?? UUID(), familyID: familyID, memberID: memberID,
             type: type, title: title, details: details, visibility: visibility,
             createdAt: original?.createdAt ?? .now
         ))
-        if store.persistenceError == nil { dismiss() }
+        if case .success = result { dismiss() }
     }
 }
 
@@ -507,8 +500,7 @@ struct HealthReminderEditorView: View {
             if original != nil {
                 Section {
                     Button("Delete reminder", role: .destructive) {
-                        if let original { store.deleteHealthReminder(original.id) }
-                        if store.persistenceError == nil { dismiss() }
+                        if let original, case .success = store.deleteHealthReminder(original.id) { dismiss() }
                     }
                 }
             }
@@ -538,19 +530,19 @@ struct HealthReminderEditorView: View {
 
     @ViewBuilder
     private var persistenceErrorSection: some View {
-        if let message = store.persistenceError {
+        if let message = store.lastMutationError ?? store.persistenceError {
             Section { Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
         }
     }
 
     private func save() {
         guard let familyID = store.family?.id, let memberID else { return }
-        store.saveHealthReminder(HealthReminder(
+        let result = store.saveHealthReminder(HealthReminder(
             id: original?.id ?? UUID(), familyID: familyID, memberID: memberID,
             targetType: original?.targetType ?? .custom, targetID: original?.targetID,
             title: title, firesAt: firesAt, isEnabled: isEnabled,
             visibility: visibility, createdAt: original?.createdAt ?? .now
         ))
-        if store.persistenceError == nil { dismiss() }
+        if case .success = result { dismiss() }
     }
 }

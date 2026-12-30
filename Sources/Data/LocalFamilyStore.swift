@@ -605,17 +605,19 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     // MARK: - Health records
 
-    func saveHealthRecord(_ record: HealthRecord) {
-        guard let family, record.familyID == family.id,
-              isActiveFamilyMember(record.memberID) else { return }
+    func saveHealthRecord(_ record: HealthRecord) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard record.familyID == family.id, isActiveFamilyMember(record.memberID) else {
+            return .failure(.validation("Hälsoposten eller familjemedlemmen är ogiltig."))
+        }
         let title = record.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, title.count <= 160 else { return }
+        guard !title.isEmpty, title.count <= 160 else { return .failure(.validation("Ange en rubrik på 1–160 tecken.")) }
         let hasLatitude = record.latitude != nil
         let hasLongitude = record.longitude != nil
-        guard hasLatitude == hasLongitude else { return }
+        guard hasLatitude == hasLongitude else { return .failure(.validation("Platsens koordinater måste anges tillsammans.")) }
         if let latitude = record.latitude, let longitude = record.longitude {
             guard latitude.isFinite, longitude.isFinite,
-                  (-90...90).contains(latitude), (-180...180).contains(longitude) else { return }
+                  (-90...90).contains(latitude), (-180...180).contains(longitude) else { return .failure(.validation("Platsens koordinater är ogiltiga.")) }
         }
 
         let existingRecord = healthRecords.first { $0.id == record.id && $0.familyID == family.id }
@@ -669,14 +671,17 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             items.removeAll { $0.id == previousCalendarID && $0.familyID == family.id }
         }
 
-        if !saveToDisk() {
+        guard saveToDisk() else {
             healthRecords = previousRecords
             items = previousItems
+            return .failure(.persistence(persistenceError ?? "Hälsoposten kunde inte sparas."))
         }
+        return .success(true)
     }
 
-    func deleteHealthRecord(_ id: UUID) {
-        guard let family, healthRecords.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
+    func deleteHealthRecord(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard healthRecords.contains(where: { $0.id == id && $0.familyID == family.id }) else { return .success(false) }
         let previousRecords = healthRecords
         let previousItems = items
         let previousReminders = healthReminders
@@ -687,19 +692,25 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         // Record-specific reminders must not outlive the health record they describe.
         healthReminders.removeAll { $0.familyID == family.id && $0.targetType == .record && $0.targetID == id }
-        if !saveToDisk() {
+        guard saveToDisk() else {
             healthRecords = previousRecords
             items = previousItems
             healthReminders = previousReminders
+            return .failure(.persistence(persistenceError ?? "Hälsoposten kunde inte tas bort."))
         }
+        return .success(true)
     }
 
-    func saveHealthPrescription(_ prescription: HealthPrescription) {
-        guard let family, prescription.familyID == family.id,
-              isActiveFamilyMember(prescription.memberID) else { return }
+    func saveHealthPrescription(_ prescription: HealthPrescription) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard prescription.familyID == family.id, isActiveFamilyMember(prescription.memberID) else {
+            return .failure(.validation("Receptet eller familjemedlemmen är ogiltig."))
+        }
         let name = prescription.medicationName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.count <= 160,
-              prescription.remainingRepeats.map({ $0 >= 0 }) ?? true else { return }
+              prescription.remainingRepeats.map({ $0 >= 0 }) ?? true else {
+            return .failure(.validation("Ange ett giltigt läkemedelsnamn och antal uttag."))
+        }
         var updated = prescription
         updated.medicationName = name
         updated.notes = Self.cleaned(updated.notes, limit: 2000)
@@ -717,14 +728,17 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             title: "Receptförnyelse", firesAt: renewalIsActive ? updated.renewalDueAt : nil,
             visibility: updated.visibility
         )
-        if !saveToDisk() {
+        guard saveToDisk() else {
             healthPrescriptions = previousPrescriptions
             healthReminders = previousReminders
+            return .failure(.persistence(persistenceError ?? "Receptet kunde inte sparas."))
         }
+        return .success(true)
     }
 
-    func deleteHealthPrescription(_ id: UUID) {
-        guard let family, healthPrescriptions.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
+    func deleteHealthPrescription(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard healthPrescriptions.contains(where: { $0.id == id && $0.familyID == family.id }) else { return .success(false) }
         let previousPrescriptions = healthPrescriptions
         let previousPickups = medicationPickups
         let previousReminders = healthReminders
@@ -734,22 +748,26 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             medicationPickups[index].prescriptionID = nil
         }
         healthReminders.removeAll { $0.familyID == family.id && $0.targetType == .prescriptionRenewal && $0.targetID == id }
-        if !saveToDisk() {
+        guard saveToDisk() else {
             healthPrescriptions = previousPrescriptions
             medicationPickups = previousPickups
             healthReminders = previousReminders
+            return .failure(.persistence(persistenceError ?? "Receptet kunde inte tas bort."))
         }
+        return .success(true)
     }
 
-    func saveMedicationPickup(_ pickup: MedicationPickup) {
-        guard let family, pickup.familyID == family.id,
-              isActiveFamilyMember(pickup.memberID) else { return }
+    func saveMedicationPickup(_ pickup: MedicationPickup) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard pickup.familyID == family.id, isActiveFamilyMember(pickup.memberID) else {
+            return .failure(.validation("Uthämtningen eller familjemedlemmen är ogiltig."))
+        }
         let name = pickup.medicationName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, name.count <= 160 else { return }
+        guard !name.isEmpty, name.count <= 160 else { return .failure(.validation("Ange ett läkemedelsnamn på 1–160 tecken.")) }
         if let prescriptionID = pickup.prescriptionID {
             guard healthPrescriptions.contains(where: {
                 $0.id == prescriptionID && $0.familyID == family.id && $0.memberID == pickup.memberID
-            }) else { return }
+            }) else { return .failure(.validation("Det kopplade receptet tillhör inte familjemedlemmen.")) }
         }
         var updated = pickup
         updated.medicationName = name
@@ -767,29 +785,36 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             firesAt: updated.status == .planned ? updated.dueAt : nil,
             visibility: updated.visibility
         )
-        if !saveToDisk() {
+        guard saveToDisk() else {
             medicationPickups = previousPickups
             healthReminders = previousReminders
+            return .failure(.persistence(persistenceError ?? "Uthämtningen kunde inte sparas."))
         }
+        return .success(true)
     }
 
-    func deleteMedicationPickup(_ id: UUID) {
-        guard let family, medicationPickups.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
+    func deleteMedicationPickup(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard medicationPickups.contains(where: { $0.id == id && $0.familyID == family.id }) else { return .success(false) }
         let previousPickups = medicationPickups
         let previousReminders = healthReminders
         medicationPickups.removeAll { $0.id == id && $0.familyID == family.id }
         healthReminders.removeAll { $0.familyID == family.id && $0.targetType == .medicationPickup && $0.targetID == id }
-        if !saveToDisk() {
+        guard saveToDisk() else {
             medicationPickups = previousPickups
             healthReminders = previousReminders
+            return .failure(.persistence(persistenceError ?? "Uthämtningen kunde inte tas bort."))
         }
+        return .success(true)
     }
 
-    func saveHealthProfileInformation(_ information: HealthProfileInformation) {
-        guard let family, information.familyID == family.id,
-              isActiveFamilyMember(information.memberID) else { return }
+    func saveHealthProfileInformation(_ information: HealthProfileInformation) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard information.familyID == family.id, isActiveFamilyMember(information.memberID) else {
+            return .failure(.validation("Informationen eller familjemedlemmen är ogiltig."))
+        }
         let title = information.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, title.count <= 160 else { return }
+        guard !title.isEmpty, title.count <= 160 else { return .failure(.validation("Ange en rubrik på 1–160 tecken.")) }
         var updated = information
         updated.title = title
         updated.details = Self.cleaned(updated.details, limit: 4000)
@@ -800,19 +825,30 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         } else {
             healthProfileInformation.append(updated)
         }
-        if !saveToDisk() { healthProfileInformation = previous }
+        guard saveToDisk() else {
+            healthProfileInformation = previous
+            return .failure(.persistence(persistenceError ?? "Informationen kunde inte sparas."))
+        }
+        return .success(true)
     }
 
-    func deleteHealthProfileInformation(_ id: UUID) {
-        guard let family, healthProfileInformation.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
+    func deleteHealthProfileInformation(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard healthProfileInformation.contains(where: { $0.id == id && $0.familyID == family.id }) else { return .success(false) }
         let previous = healthProfileInformation
         healthProfileInformation.removeAll { $0.id == id && $0.familyID == family.id }
-        if !saveToDisk() { healthProfileInformation = previous }
+        guard saveToDisk() else {
+            healthProfileInformation = previous
+            return .failure(.persistence(persistenceError ?? "Informationen kunde inte tas bort."))
+        }
+        return .success(true)
     }
 
-    func saveHealthReminder(_ reminder: HealthReminder) {
-        guard let family, reminder.familyID == family.id,
-              isActiveFamilyMember(reminder.memberID) else { return }
+    func saveHealthReminder(_ reminder: HealthReminder) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard reminder.familyID == family.id, isActiveFamilyMember(reminder.memberID) else {
+            return .failure(.validation("Påminnelsen eller familjemedlemmen är ogiltig."))
+        }
         let linkedTargetIsValid: Bool
         switch reminder.targetType {
         case .record:
@@ -830,9 +866,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         case .custom:
             linkedTargetIsValid = true
         }
-        guard linkedTargetIsValid else { return }
+        guard linkedTargetIsValid else { return .failure(.validation("Påminnelsens kopplade post kunde inte hittas.")) }
         let title = reminder.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, title.count <= 160 else { return }
+        guard !title.isEmpty, title.count <= 160 else { return .failure(.validation("Ange en rubrik på 1–160 tecken.")) }
         var updated = reminder
         updated.title = title
         updated.updatedAt = .now
@@ -842,14 +878,23 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         } else {
             healthReminders.append(updated)
         }
-        if !saveToDisk() { healthReminders = previous }
+        guard saveToDisk() else {
+            healthReminders = previous
+            return .failure(.persistence(persistenceError ?? "Påminnelsen kunde inte sparas."))
+        }
+        return .success(true)
     }
 
-    func deleteHealthReminder(_ id: UUID) {
-        guard let family, healthReminders.contains(where: { $0.id == id && $0.familyID == family.id }) else { return }
+    func deleteHealthReminder(_ id: UUID) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard healthReminders.contains(where: { $0.id == id && $0.familyID == family.id }) else { return .success(false) }
         let previous = healthReminders
         healthReminders.removeAll { $0.id == id && $0.familyID == family.id }
-        if !saveToDisk() { healthReminders = previous }
+        guard saveToDisk() else {
+            healthReminders = previous
+            return .failure(.persistence(persistenceError ?? "Påminnelsen kunde inte tas bort."))
+        }
+        return .success(true)
     }
 
     private func upsertLinkedHealthReminder(

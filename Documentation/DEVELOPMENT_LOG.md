@@ -1384,3 +1384,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Receptets båda valfria datumfält kontrolleras när de anges.
 - Lade till regressionstest som verifierar att ogiltiga datum avvisas utan att någon hälsopost eller något påminnelseobjekt sparas.
 - XCTest och Xcode-bygge är ännu inte körda i den här miljön.
+
+## 2026-12-30 – validering av kalenderdatum och koordinater
+
+- Kalenderlagringens publika skrivväg kontrollerar nu att startdatumet har en ändlig tidsstämpel.
+- Latitud och longitud måste anges tillsammans; båda måste vara ändliga och ligga inom giltiga geografiska intervall.
+- Lade till regressionstest för NaN-datum, ofullständiga koordinatpar och koordinater utanför giltigt intervall.
+- Ogiltiga indata avvisas innan kalenderlistan ändras eller skrivning till disk påbörjas.
+- XCTest och Xcode-bygge är ännu inte körda i den här miljön.

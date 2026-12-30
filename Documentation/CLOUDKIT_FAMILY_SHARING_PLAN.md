@@ -351,3 +351,10 @@ No CloudKit transport, CKShare invitation or cross-device synchronization is imp
 A final validation pass tightened the payload contract: an operation's schema version must now match its payload reference's schema version, in addition to matching the privacy scope and passing metadata validation. The same check is applied by the atomic local transaction primitive before persistence. SHA-256 metadata validation now accepts only lowercase ASCII hexadecimal characters, avoiding broader Unicode character classifications.
 
 A regression test confirms that an outbox operation with a mismatched payload schema is rejected without inserting an operation. This is a local consistency check; schema migration between app versions still needs an explicit versioned migration policy.
+
+
+### Operation-envelope validation checkpoint — 2026-12-30
+
+The outbox and local transaction boundary now reject malformed operation metadata before persistence. Participant identity and entity type must be non-empty after trimming whitespace, and schema versions must be positive. The transaction store also guards its monotonic revision against integer overflow rather than allowing a wrapped revision.
+
+Regression tests cover rejection by both persistence boundaries and verify that no operation or revision is committed. This is local input validation only: participant identity still has to be authenticated and authorized by a future CloudKit adapter; a non-empty string is not proof of identity.

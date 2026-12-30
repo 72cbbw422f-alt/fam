@@ -6,6 +6,8 @@ The current beta stores all family data in the iOS app's Application Support dir
 - Domain models remain provider-neutral.
 - LocalFamilyStore is the single source of truth for family, members, calendar items, shopping items and the in-app notification inbox.
 - Appointment screenshots are processed on-device with Apple Vision. Images are not uploaded.
+- The family calendar is a standalone in-app calendar. It does not read, import, write or export Apple Calendar events; the app has no EventKit dependency in this beta.
+- Calendar entries use Familjen's built-in category model and category icons. User-created categories and custom icon selection are a possible later enhancement, not part of the initial beta.
 - Local reminders are scheduled on each iPhone with UserNotifications.
 - Family and direct-message conversations are stored locally in the JSON snapshot for UI and interaction testing. They do not sync between devices in this beta.
 

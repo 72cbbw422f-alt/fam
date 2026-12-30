@@ -226,10 +226,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     func saveCalendarItem(id: UUID?, title: String, details: String?, startsAt: Date,
                           kind: FamilyItemKind, memberIDs: [UUID], isForEveryone: Bool,
                           responsibleMemberID: UUID?, recurring: Bool, reminderOffsets: [Int],
-                          location: String? = nil, latitude: Double? = nil, longitude: Double? = nil, recurrenceFrequency: FamilyRecurrenceFrequency = .none) {
-        guard let family else { return }
+                          location: String? = nil, latitude: Double? = nil, longitude: Double? = nil, recurrenceFrequency: FamilyRecurrenceFrequency = .none) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty else { return }
+        guard !clean.isEmpty, clean.count <= 160 else { return .failure(.validation("Ange en rubrik på 1–160 tecken.")) }
 
         var seenMemberIDs = Set<UUID>()
         let validMemberIDs = memberIDs.filter { memberID in
@@ -294,17 +294,22 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                                     longitude: longitude,
                                     recurrenceFrequency: recurrenceFrequency == .none && recurring ? .yearly : recurrenceFrequency))
         }
-        if !saveToDisk() {
+        guard saveToDisk() else {
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            return .failure(.persistence(persistenceError ?? "Kalenderaktiviteten kunde inte sparas."))
         }
+        return .success(true)
     }
 
-    func deleteItem(_ item: FamilyItem) {
-        guard let family, item.familyID == family.id,
-              items.contains(where: { $0.id == item.id && $0.familyID == family.id }) else { return }
+    func deleteItem(_ item: FamilyItem) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard item.familyID == family.id,
+              items.contains(where: { $0.id == item.id && $0.familyID == family.id }) else {
+            return .success(false)
+        }
         let previousItems = items
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
@@ -327,11 +332,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
             giftIdeas = previousGiftIdeas
+            return .failure(.persistence(persistenceError ?? "Kalenderaktiviteten kunde inte tas bort."))
         }
+        return .success(true)
     }
 
-    func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
-        guard let family, items.contains(where: { $0.id == seriesID && $0.familyID == family.id }),
+    func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard items.contains(where: { $0.id == seriesID && $0.familyID == family.id }),
               item.familyID == family.id,
               Set(item.memberIDs).count == item.memberIDs.count,
               item.memberIDs.allSatisfy({ isActiveFamilyMember($0) }),
@@ -339,7 +347,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                   members.contains {
                       $0.id == responsibleID && $0.familyID == family.id && $0.role != .child
                   }
-              }) ?? true else { return }
+              }) ?? true else {
+            return .failure(.validation("Aktiviteten eller deltagarkopplingen är ogiltig."))
+        }
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
         let calendar = Calendar.current
@@ -356,25 +366,33 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             seriesID: seriesID, occurrenceDate: occurrenceDate, item: item
         ))
 
-        if !saveToDisk() {
+        guard saveToDisk() else {
             occurrenceOverrides = previousOverrides
             skippedOccurrences = previousSkippedOccurrences
+            return .failure(.persistence(persistenceError ?? "Ändringen av kalenderförekomsten kunde inte sparas."))
         }
+        return .success(true)
     }
 
-    func skipOccurrence(of item: FamilyItem) {
-        guard let family, item.familyID == family.id,
-              let series = items.first(where: { $0.id == item.id && $0.familyID == family.id }),
-              series.recurrenceFrequency != .none || series.isRecurringYearly else {
-            deleteItem(item)
-            return
+    func skipOccurrence(of item: FamilyItem) -> Result<Bool, RepositoryFailure> {
+        guard let family else { return .failure(.notConfigured) }
+        guard item.familyID == family.id,
+              let series = items.first(where: { $0.id == item.id && $0.familyID == family.id }) else {
+            return .success(false)
+        }
+        guard series.recurrenceFrequency != .none || series.isRecurringYearly else {
+            return deleteItem(item)
         }
         guard !skippedOccurrences.contains(where: {
             $0.seriesID == item.id && Calendar.current.isDate($0.occurrenceDate, inSameDayAs: item.startsAt)
-        }) else { return }
+        }) else { return .success(false) }
         let previous = skippedOccurrences
         skippedOccurrences.append(FamilyOccurrenceException(seriesID: item.id, occurrenceDate: item.startsAt))
-        if !saveToDisk() { skippedOccurrences = previous }
+        guard saveToDisk() else {
+            skippedOccurrences = previous
+            return .failure(.persistence(persistenceError ?? "Förekomsten kunde inte hoppas över."))
+        }
+        return .success(true)
     }
 
     func addShoppingItem(_ title: String) {

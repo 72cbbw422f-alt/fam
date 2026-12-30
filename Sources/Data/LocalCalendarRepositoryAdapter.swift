@@ -53,39 +53,39 @@ final class LocalCalendarRepositoryAdapter: CalendarRepository {
                           responsibleMemberID: UUID?, recurring: Bool, reminderOffsets: [Int],
                           location: String?, latitude: Double?, longitude: Double?,
                           recurrenceFrequency: FamilyRecurrenceFrequency) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.saveCalendarItem(
+        finishMutation(store.saveCalendarItem(
             id: id, title: title, details: details, startsAt: startsAt, kind: kind,
             memberIDs: memberIDs, isForEveryone: isForEveryone,
             responsibleMemberID: responsibleMemberID, recurring: recurring,
             reminderOffsets: reminderOffsets, location: location, latitude: latitude,
             longitude: longitude, recurrenceFrequency: recurrenceFrequency
-        )
-        return finishMutation()
+        ))
     }
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.saveOccurrenceOverride(seriesID: seriesID, occurrenceDate: occurrenceDate, item: item)
-        return finishMutation()
+        finishMutation(store.saveOccurrenceOverride(seriesID: seriesID, occurrenceDate: occurrenceDate, item: item))
     }
 
     func skipOccurrence(of item: FamilyItem) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.skipOccurrence(of: item)
-        return finishMutation()
+        finishMutation(store.skipOccurrence(of: item))
     }
 
     func deleteItem(_ item: FamilyItem) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.deleteItem(item)
-        return finishMutation()
+        finishMutation(store.deleteItem(item))
     }
 
-    private func finishMutation() -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        guard store.persistenceError == nil else {
-            return .failure(.persistence(store.persistenceError ?? "Local persistence failed."))
+    private func finishMutation(
+        _ operation: Result<Bool, RepositoryFailure>
+    ) -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+        switch operation {
+        case .success(let changed):
+            if changed { localRevision += 1 }
+            return .success(RepositoryMutationReceipt(
+                localRevision: localRevision,
+                syncDisposition: .localOnly
+            ))
+        case .failure(let failure):
+            return .failure(failure)
         }
-        localRevision += 1
-        return .success(RepositoryMutationReceipt(
-            localRevision: localRevision,
-            syncDisposition: .localOnly
-        ))
     }
 }

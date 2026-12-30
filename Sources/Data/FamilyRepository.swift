@@ -38,10 +38,10 @@ protocol FamilyRepository: AnyObject {
     func saveCalendarItem(id: UUID?, title: String, details: String?, startsAt: Date,
                          kind: FamilyItemKind, memberIDs: [UUID], isForEveryone: Bool,
                          responsibleMemberID: UUID?, recurring: Bool, reminderOffsets: [Int],
-                         location: String?, latitude: Double?, longitude: Double?, recurrenceFrequency: FamilyRecurrenceFrequency)
-    func deleteItem(_ item: FamilyItem)
-    func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem)
-    func skipOccurrence(of item: FamilyItem)
+                         location: String?, latitude: Double?, longitude: Double?, recurrenceFrequency: FamilyRecurrenceFrequency) -> Result<Bool, RepositoryFailure>
+    func deleteItem(_ item: FamilyItem) -> Result<Bool, RepositoryFailure>
+    func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) -> Result<Bool, RepositoryFailure>
+    func skipOccurrence(of item: FamilyItem) -> Result<Bool, RepositoryFailure>
     func addShoppingItem(_ title: String)
     func addShoppingItem(_ title: String, category: ShoppingCategory)
     func setShoppingItem(_ id: UUID, checked: Bool)
@@ -96,8 +96,9 @@ extension FamilyRepository {
     func updateChristmasGift(_ gift: ChristmasGift) { }
     func deleteChristmasGift(_ id: UUID) { }
     var occurrenceOverrides: [FamilyOccurrenceOverride] { [] }
-    func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) { }
-    func skipOccurrence(of item: FamilyItem) { }
+    func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func skipOccurrence(of item: FamilyItem) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
+    func deleteItem(_ item: FamilyItem) -> Result<Bool, RepositoryFailure> { .failure(.unavailable) }
     var persistenceError: String? { nil }
     func updateMemberSymbol(id: UUID, symbolName: String?) { }
 
@@ -113,9 +114,10 @@ extension FamilyRepository {
     func saveCalendarItem(id: UUID?, title: String, details: String?, startsAt: Date,
                           kind: FamilyItemKind, memberIDs: [UUID], isForEveryone: Bool,
                           responsibleMemberID: UUID?, recurring: Bool, reminderOffsets: [Int],
-                          location: String?, recurrenceFrequency: FamilyRecurrenceFrequency) {
+                          location: String?, recurrenceFrequency: FamilyRecurrenceFrequency) -> Result<Bool, RepositoryFailure> {
         saveItem(id: id, title: title, details: details, startsAt: startsAt, kind: kind,
                  memberID: memberIDs.first, recurring: recurring, reminderOffsets: reminderOffsets)
+        return .success(true)
     }
 }
 

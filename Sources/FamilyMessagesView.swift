@@ -189,7 +189,7 @@ private struct FamilyChatView: View {
                 }
                 Text(message.text).familjenScaledFont(size: 16).foregroundStyle(isMine ? .white : FamiljenTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(message.sentAt.formatted(.dateTime.hour().minute())).familjenScaledFont(size: 11)
+                Text(message.sentAt.formatted(.dateTime.locale(Locale.current).hour().minute())).familjenScaledFont(size: 11)
                     .foregroundStyle(isMine ? .white.opacity(0.72) : FamiljenTheme.muted)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }

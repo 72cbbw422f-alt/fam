@@ -227,3 +227,15 @@ The first domain-only step has been implemented without changing the existing `F
 - Tests have not been executed because Xcode is unavailable in this environment. No simulator or CI result is claimed.
 - Commits: `44f5cd40eab3254c420fdd37e3a6f5968e0c6956` and `a652db32c3c7ad4774e129f02529c30d7061e9af`.
 - No build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Phase B concurrency hardening — 2026-12-30 (calendar mutations)
+
+- Serialized calendar mutations through a FIFO task chain, including the snapshot reads used to validate recurrence-series and member references. A second save/override/skip/delete command is queued instead of overlapping the first repository write.
+- Added a saving state that remains active while calendar mutations are queued or executing.
+- Snapshot refreshes now use a separate generation token so an older delayed read cannot overwrite data refreshed after a mutation.
+- Fixed the loading-state edge case where a superseded initial load could otherwise leave the spinner active after a newer mutation refresh.
+- Added delayed regression tests for queued concurrent saves and for loading-state cleanup after a stale read is superseded by a mutation refresh.
+- Updated source and test files were fetched back from the active branch and inspected. XCTest has not been run; no Xcode/simulator/CI success is claimed.
+- Commits: `f9b6812dbb7eaea24645ade2f09233027fe2b6d7`, `e11e71bfa04543c0b8e160a1ef36f703cf776f31`, `8762ee984745400d6592aa493acfca8dbd5be4e8`, `28078f90cf120cc360a2c317761359792b707ef1`, `c71e4a49767a2dc528672de676caefcbaf798017`.
+- No CloudKit, build-number change, IPA, TestFlight upload or merge to `main`.

@@ -1419,3 +1419,13 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Uttagstestet verifierar att både uttagsdata och dess länkade påminnelse återställs efter samma typ av fel.
 - Tester följer samma felinjicering som övriga persistensregressioner: snapshot-filen ersätts tillfälligt med en blockerande fil.
 - XCTest och Xcode-bygge är ännu inte körda i denna miljö.
+
+
+## 2026-12-30 – rollbacktester för borttagning av hälsodata
+
+- Lade till tre tester som simulerar misslyckad snapshot-skrivning vid borttagning av journalpost, recept och läkemedelsuttag.
+- Journalposttestet verifierar återställning av journalpost, kalenderaktivitet och länkad påminnelse.
+- Recepttestet verifierar återställning av recept, kopplat läkemedelsuttag och förnyelsepåminnelse.
+- Uttagstestet verifierar återställning av uttag och dess påminnelse.
+- Testerna kontrollerar att samtliga berörda samlingar är oförändrade efter persistensfelet.
+- XCTest och Xcode-bygge är ännu inte körda i denna miljö.

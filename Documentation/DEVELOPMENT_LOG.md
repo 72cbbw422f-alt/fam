@@ -1271,3 +1271,21 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testet avser JSON-persistensen för en vanlig kalenderhändelse. Det bevisar inte hur återkommande händelser eller undantag ska bete sig när användaren byter tidszon; den produktregeln är fortfarande öppen.
 - Commit: `785d6d7970b98da3ffdd59cbe6963e9e05bc1281`.
 - XCTest/Xcode har inte körts i denna miljö. Testet är tillagt men inte godkänt.
+
+## 2026-12-30 – återkomstundantag och tidszonsberoende identitet
+
+**Granskning**
+- Återkommande kalenderförekomster projiceras med en gregoriansk kalender i enhetens aktuella tidszon.
+- Undantag (hoppade tillfällen) och override-poster identifieras genom att jämföra ursprungsdatum med `Calendar.isDate(_:inSameDayAs:)`. Samma lokala-dag-jämförelse används när undantag skapas, ersätts och valideras i `LocalFamilyStore`.
+- `FamilyOccurrenceException.id` och `FamilyOccurrenceOverride.id` använder däremot den absoluta Unix-tidpunkten i sekunder. Snapshot-integriteten bygger samtidigt dubblettnycklar från `Calendar.current.startOfDay(for:)`.
+- Det betyder att undantagens logiska identitet inte är helt frikopplad från aktuell tidszon. En tidszonsändring kan ändra vilken lokal kalenderdag en sparad tidpunkt tillhör och därmed påverka matchningen mot en projicerad förekomst.
+
+**Beslut som krävs före kodändring**
+- Det är ännu inte fastställt om en återkommande familjeaktivitet ska följa en fast lokal väggklocka/tidszon eller alltid följa enhetens aktuella tidszon.
+- Det är inte heller fastställt om ett undantag ska identifieras av en absolut tidpunkt eller av ett kalenderdatum i seriens tidszon.
+- Ingen ändring av återkomstmodell, undantags-ID eller befintliga sparade data görs innan denna produktregel är bestämd. En sådan ändring utan migreringsstrategi riskerar att flytta, duplicera eller återaktivera enskilda förekomster.
+
+**Verifiering**
+- Källkod och befintliga tester granskade; ingen Xcode-körning eller XCTest har utförts i denna miljö.
+- Befintligt test för att en normal kalenderposts absoluta tidpunkt överlever omladdning täcker inte återkomstundantag eller tidszonsbyte.
+- Nästa tekniska steg efter produktbeslutet är separata regressionstester för hoppade och flyttade förekomster över tidszonsbyte, inklusive snapshot-integritet och återinläsning.

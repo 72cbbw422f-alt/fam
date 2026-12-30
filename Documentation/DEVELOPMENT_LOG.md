@@ -1243,3 +1243,13 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Lade till svenska och engelska översättningar för samtliga tre nycklar.
 - De övriga kontrollerade statiska strängarna fanns redan i katalogen; dynamiska värden och användarskriven text ska inte läggas in som fasta översättningsnycklar.
 - Xcode-bygge, XCTest och språkväxling på fysisk enhet återstår.
+
+
+## Internationalisering – fullständig avstämning av strängkatalogen
+
+- Validerade `Resources/Localizable.xcstrings` som JSON och räknade samtliga katalogposter.
+- Aktuell katalog innehåller 436 nycklar. Alla 436 har värden och status `translated` för både svenska och engelska; inga saknade eller ofärdiga lokaliseringar hittades.
+- Uppdaterade README och masterdokumentet från det tidigare antalet 429 till det verifierade nuläget 436. Historiska utvecklingsloggposter behålls oförändrade som historik.
+- Granskade kalenderns datumlogik: veckorutnät och veckonummer är uttryckligen ISO-baserade enligt produktkravet; daggruppering och dagens/t morgondagens urval använder enhetens aktuella kalender och tidszon.
+- Inga ändringar gjordes i återkommande kalenderlogik eftersom granskningen inte visade en verifierad avvikelse som motiverar en beteendeförändring.
+- Xcode-bygge, XCTest och praktisk kontroll med olika enhetsspråk/regioner återstår.

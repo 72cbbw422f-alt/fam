@@ -158,7 +158,7 @@ enum LocalReminderScheduler {
                     content.body = String(localized: "Du har ett kommande hälsoärende.")
                 } else {
                     content.title = String(localized: "Påminnelse:") + " " + reminderLabel(for: value.offset)
-                    content.body = "\(value.item.title) · \(value.item.startsAt.formatted(.dateTime.hour().minute()))"
+                    content.body = "\(value.item.title) · \(value.item.startsAt.formatted(.dateTime.hour().minute().locale(Locale.current)))"
                 }
             case .health(let value):
                 fireDate = value.reminder.firesAt

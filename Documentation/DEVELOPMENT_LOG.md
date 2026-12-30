@@ -1188,3 +1188,9 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Ändrade urvalet till den gemensamma `FamilyItemKind.calendarKinds`-definitionen. Shopping är fortsatt exkluderad genom den gemensamma kalenderlistan.
 - Lade till regressionstest som verifierar att samtliga inbyggda kalenderkategorier och deras symboler finns med i widgetens snapshot, medan Inköp inte tas med.
 - XCTest har inte körts i denna miljö; ändringen är endast verifierad genom källkodsgranskning.
+
+## Kategoriikon – gemensam symbol i app och widget
+
+- Fortsatt granskning visade att tandläkarkategorin hade ett separat emoji-utförande i appens `CategoryIcon`, medan widgeten använde kategorins SF Symbol (`mouth`).
+- Tog bort specialfallet så att kategorikortet använder `FamilyItemKind.symbol` på samma sätt som widgetens snapshot. Färg och kortets visuella utformning är oförändrade.
+- Visuell kontroll i Xcode/Simulator återstår; ingen SwiftUI-rendering eller XCTest har körts i denna miljö.

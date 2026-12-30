@@ -1401,3 +1401,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Samma koordinatvalidering används nu av både vanliga kalenderposter och ändrade förekomster.
 - Lade till regressionstest för NaN-/oändliga datum och koordinater utanför giltigt intervall.
 - XCTest och Xcode-bygge är ännu inte körda i denna miljö.
+
+
+## 2026-12-30 – rollbacktest för sammanhängande hälsopost, kalender och påminnelse
+
+- Granskade rollback i `saveHealthRecord`: en ändring kan samtidigt påverka hälsoposten, dess kalenderaktivitet och en länkad journalpåminnelse.
+- Implementationens rollback återställer alla tre samlingarna när snapshot-skrivningen misslyckas.
+- Lade till regressionstest som först sparar en giltig koppling, blockerar därefter snapshot-filen och försöker ändra familjemedlem, datum, titel och synlighet.
+- Testet kontrollerar att hälsopost, kalenderaktivitet och påminnelse ligger kvar exakt som före försöket.
+- XCTest och Xcode-bygge är ännu inte körda i denna miljö.

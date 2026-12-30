@@ -8,9 +8,26 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
         var favoriteTitles: [String] = []
         var nextFailure: RepositoryFailure?
         var mutationCount = 0
+        var delayNextSnapshot = false
+        var delayedSnapshotContinuation: CheckedContinuation<ShoppingListSnapshot, Never>?
+        var onDelayedSnapshotStarted: (() -> Void)?
 
         func snapshot() async -> ShoppingListSnapshot {
-            ShoppingListSnapshot(items: items, favoriteTitles: favoriteTitles)
+            let captured = ShoppingListSnapshot(items: items, favoriteTitles: favoriteTitles)
+            guard delayNextSnapshot else { return captured }
+            delayNextSnapshot = false
+            return await withCheckedContinuation { continuation in
+                delayedSnapshotContinuation = continuation
+                onDelayedSnapshotStarted?()
+            }
+        }
+
+        func resumeDelayedSnapshot() {
+            delayedSnapshotContinuation?.resume(returning: ShoppingListSnapshot(
+                items: [],
+                favoriteTitles: []
+            ))
+            delayedSnapshotContinuation = nil
         }
 
         func addItem(title: String, category: ShoppingCategory) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
@@ -106,6 +123,32 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
         await model.load()
 
         XCTAssertTrue(model.favoriteSuggestions.contains { $0.title == "Mjölk" })
+    }
+
+    func testOlderLoadCannotOverwriteNewerSnapshot() async {
+        let repository = FakeShoppingRepository()
+        let model = ShoppingListViewModel(repository: repository)
+        let started = expectation(description: "First snapshot started")
+        repository.delayNextSnapshot = true
+        repository.onDelayedSnapshotStarted = { started.fulfill() }
+
+        let olderLoad = Task { await model.load() }
+        await fulfillment(of: [started], timeout: 1)
+
+        repository.items = [ShoppingItem(
+            id: UUID(),
+            listID: UUID(),
+            title: "Nyare data",
+            isChecked: false,
+            createdAt: Date(),
+            category: .other
+        )]
+        await model.load()
+        repository.resumeDelayedSnapshot()
+        await olderLoad.value
+
+        XCTAssertEqual(model.items.map(\\.title), ["Nyare data"])
+        XCTAssertFalse(model.isLoading)
     }
 
     func testAddSuggestionKeepsInputWhenRepositoryFails() async {

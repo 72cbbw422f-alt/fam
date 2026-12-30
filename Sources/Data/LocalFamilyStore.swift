@@ -648,11 +648,20 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             // its calendar ID; otherwise a new event would orphan the old one.
             let calendarID = updated.calendarItemID ?? previousCalendarID ?? UUID()
             updated.calendarItemID = calendarID
+            let linkedMemberIDs = Set(healthRecords
+                .filter {
+                    $0.familyID == family.id &&
+                    $0.id != updated.id &&
+                    $0.calendarItemID == calendarID
+                }
+                .map(\\.memberID)
+                .union([updated.memberID]))
             let calendarItem = FamilyItem(
                 id: calendarID, familyID: family.id, title: title, details: updated.notes,
                 startsAt: updated.startsAt, endsAt: nil, kind: .healthVisit,
                 memberID: updated.memberID, isRecurringYearly: false,
-                reminderOffsets: updated.reminderOffsets, memberIDs: [updated.memberID],
+                reminderOffsets: updated.reminderOffsets,
+                memberIDs: linkedMemberIDs.sorted { $0.uuidString < $1.uuidString },
                 isForEveryone: false, responsibleMemberID: nil,
                 location: updated.address ?? updated.location,
                 latitude: updated.latitude,

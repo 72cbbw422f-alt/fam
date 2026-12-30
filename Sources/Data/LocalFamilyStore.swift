@@ -509,18 +509,27 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         if !saveToDisk() { christmasGifts = previous }
     }
 
-    func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) {
-        guard let family, let senderID = members.first(where: { $0.familyID == family.id && $0.role == .owner })?.id else { return }
+    func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) -> Result<Void, RepositoryFailure> {
+        guard let family,
+              let senderID = members.first(where: { $0.familyID == family.id && $0.role == .owner })?.id else {
+            return .failure(.notConfigured)
+        }
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty, clean.count <= 4000 else { return }
+        guard !clean.isEmpty, clean.count <= 4000 else {
+            return .failure(.validation("Skriv ett meddelande på 1–4000 tecken."))
+        }
         let previous = messages
         messages.append(FamilyMessage(id: UUID(), conversationID: conversationID,
                                       kind: kind, senderID: senderID, text: clean,
                                       sentAt: .now, readAt: nil))
-        if !saveToDisk() { messages = previous }
+        guard saveToDisk() else {
+            messages = previous
+            return .failure(.persistence(persistenceError ?? "Meddelandet kunde inte sparas."))
+        }
+        return .success(())
     }
 
-    func markConversationRead(_ conversationID: String) {
+    func markConversationRead(_ conversationID: String) -> Result<Void, RepositoryFailure> {
         let previous = messages
         var changed = false
         for index in messages.indices where messages[index].conversationID == conversationID
@@ -528,7 +537,12 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             messages[index].readAt = .now
             changed = true
         }
-        if changed && !saveToDisk() { messages = previous }
+        guard changed else { return .success(()) }
+        guard saveToDisk() else {
+            messages = previous
+            return .failure(.persistence(persistenceError ?? "Lässtatus kunde inte sparas."))
+        }
+        return .success(())
     }
 
     func markNotificationRead(_ id: UUID) {

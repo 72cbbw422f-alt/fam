@@ -34,20 +34,25 @@ final class LocalFamilyMessagingRepositoryAdapter: FamilyMessagingRepository {
     }
 
     func sendMessage(_ text: String, conversationID: String, kind: FamilyConversationKind) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.sendMessage(text, conversationID: conversationID, kind: kind)
-        return finishMutation()
+        switch store.sendMessage(text, conversationID: conversationID, kind: kind) {
+        case .success:
+            return .success(nextReceipt())
+        case .failure(let failure):
+            return .failure(failure)
+        }
     }
 
     func markConversationRead(_ conversationID: String) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        store.markConversationRead(conversationID)
-        return finishMutation()
+        switch store.markConversationRead(conversationID) {
+        case .success:
+            return .success(nextReceipt())
+        case .failure(let failure):
+            return .failure(failure)
+        }
     }
 
-    private func finishMutation() -> Result<RepositoryMutationReceipt, RepositoryFailure> {
-        guard store.persistenceError == nil else {
-            return .failure(.persistence(store.persistenceError ?? "Local message persistence failed."))
-        }
+    private func nextReceipt() -> RepositoryMutationReceipt {
         localRevision += 1
-        return .success(RepositoryMutationReceipt(localRevision: localRevision, syncDisposition: .localOnly))
+        return RepositoryMutationReceipt(localRevision: localRevision, syncDisposition: .localOnly)
     }
 }

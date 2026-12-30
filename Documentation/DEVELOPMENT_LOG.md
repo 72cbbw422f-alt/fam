@@ -1439,3 +1439,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Utökade integritetskontrollen för journalposter, recept, läkemedelsuttag, profilinformation och hälsopåminnelser: datumfält måste ha ändliga tidsstämplar och journalposternas koordinater måste vara kompletta och geografiskt giltiga.
 - Lade till regressionstest som manipulerar en giltig snapshot till att innehålla en latitud utanför giltigt intervall och verifierar att snapshoten spärras vid inläsning.
 - Xcode-build och XCTest är ännu inte körda i denna miljö.
+
+
+## 2026-12-30 – skydd mot krockande kalender-ID i hälsoposter
+
+- Granskning av kopplingen mellan hälsoposter och kalenderaktiviteter hittade att en hälsopost kunde ange ett kalender-ID som redan tillhörde en vanlig familjeaktivitet.
+- Eftersom sparningen återanvände det angivna ID:t kunde den vanliga kalenderaktiviteten skrivas över som ett vårdbesök.
+- Hälsopostens sparväg avvisar nu en sådan ID-krock innan någon samling ändras. Befintliga vårdbesök kan fortsatt återanvändas av avsedda hälsopostkopplingar.
+- Lade till regressionstest som verifierar att den ursprungliga kalenderaktiviteten bevaras och att hälsoposten avvisas.
+- Xcode-build och XCTest är ännu inte körda i denna miljö.

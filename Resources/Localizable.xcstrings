@@ -6912,6 +6912,22 @@
           }
         }
       }
+    },
+    "Remaining refills:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uttag kvar:"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining refills:"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

@@ -11,6 +11,9 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
         var delayNextSnapshot = false
         var delayedSnapshotContinuation: CheckedContinuation<ShoppingListSnapshot, Never>?
         var onDelayedSnapshotStarted: (() -> Void)?
+        var delayNextAdd = false
+        var delayedAddContinuation: CheckedContinuation<Void, Never>?
+        var onDelayedAddStarted: (() -> Void)?
 
         func snapshot() async -> ShoppingListSnapshot {
             let captured = ShoppingListSnapshot(items: items, favoriteTitles: favoriteTitles)
@@ -30,7 +33,19 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
             delayedSnapshotContinuation = nil
         }
 
+        func resumeDelayedAdd() {
+            delayedAddContinuation?.resume()
+            delayedAddContinuation = nil
+        }
+
         func addItem(title: String, category: ShoppingCategory) async -> Result<RepositoryMutationReceipt, RepositoryFailure> {
+            if delayNextAdd {
+                delayNextAdd = false
+                await withCheckedContinuation { continuation in
+                    delayedAddContinuation = continuation
+                    onDelayedAddStarted?()
+                }
+            }
             if let failure = nextFailure {
                 nextFailure = nil
                 return .failure(failure)
@@ -149,6 +164,31 @@ final class ShoppingListViewModelRepositoryTests: XCTestCase {
 
         XCTAssertEqual(model.items.map(\\.title), ["Nyare data"])
         XCTAssertFalse(model.isLoading)
+    }
+
+    func testConcurrentAddsAreQueuedInsteadOfDropped() async {
+        let repository = FakeShoppingRepository()
+        let model = ShoppingListViewModel(repository: repository)
+        let firstAddStarted = expectation(description: "First add started")
+        repository.delayNextAdd = true
+        repository.onDelayedAddStarted = { firstAddStarted.fulfill() }
+
+        model.newItemTitle = "Mjölk"
+        let firstAdd = Task { await model.addItem() }
+        await fulfillment(of: [firstAddStarted], timeout: 1)
+
+        model.newItemTitle = "Bröd"
+        let secondAdd = Task { await model.addItem() }
+        XCTAssertTrue(model.isSaving)
+        XCTAssertEqual(repository.mutationCount, 0)
+
+        repository.resumeDelayedAdd()
+        await firstAdd.value
+        await secondAdd.value
+
+        XCTAssertEqual(repository.mutationCount, 2)
+        XCTAssertEqual(Set(model.items.map(\\.title)), Set(["Mjölk", "Bröd"]))
+        XCTAssertFalse(model.isSaving)
     }
 
     func testAddSuggestionKeepsInputWhenRepositoryFails() async {

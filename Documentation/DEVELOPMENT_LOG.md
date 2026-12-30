@@ -1218,3 +1218,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Tiden i kalenderpåminnelser som levereras via iOS-notiser formateras också med enhetens locale.
 - Kontrollerade de synliga textnycklarna i hälso- och notisvyerna mot `Localizable.xcstrings`; samtliga granskade nycklar fanns i katalogen.
 - XCTest, Xcode-bygge och visuell kontroll på enhet/simulator återstår.
+
+
+## Internationalisering – datum och tid i kalenderwidgeten
+
+- Fortsatt granskning av regional formatering hittade två datum-/tidsformat i kalenderwidgeten som förlitade sig på implicit standardlocale.
+- Widgetens datumrubrik och händelsernas klockslag använder nu uttryckligen `Locale.current`, i linje med övriga kalender- och notisvyer.
+- Ändringen är avgränsad till presentation; snapshot-data och kalenderns tidsvärden ändras inte.
+- Xcode-bygge, XCTest och visuell kontroll av widgeten på iPhone återstår.

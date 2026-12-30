@@ -1351,3 +1351,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Detta förhindrar att en kalenderpost som fortfarande används av en annan familjemedlems hälsopost raderas.
 - Regressionstest tillagt med två familjemedlemmar och en delad kalenderkoppling, inklusive kontroll efter omladdning från disk.
 - Xcode-build och XCTest är ännu inte körda i denna miljö.
+
+
+## 2026-12-30 – striktare integritet för hälsopåminnelser och receptkopplingar
+
+- Egna hälsopåminnelser får inte innehålla ett kopplat mål-ID; valideringen avvisar nu detta direkt i stället för att låta snapshot-sparningen fallera.
+- En länkad hälsopost kan inte få en andra påminnelse med ett annat påminnelse-ID för samma mål.
+- Ett recepts familjemedlem kan inte ändras medan läkemedelsuttag fortfarande refererar till receptet. Detta ger ett tydligt valideringsfel i stället för ett indirekt integritetsfel vid sparning.
+- Tre regressionstester tillagda.
+- Xcode-build och XCTest är ännu inte körda i denna miljö.

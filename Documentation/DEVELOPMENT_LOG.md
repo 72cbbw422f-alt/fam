@@ -1325,3 +1325,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Inaktuella begäranden tas bort först efter att samtliga önskade notiser har lagts till utan fel. Vid ett tilläggsfel behålls gamla begäranden för att undvika att användaren blir utan påminnelse.
 - Lade till regressionstester för ID-byte vid flytt, ID-stabilitet vid rubrikändring, isolerad städning och skydd vid misslyckat tillägg.
 - XCTest och Xcode-build är ännu inte körda i denna miljö.
+
+## 2026-12-30 – separerad städning av kalender- och hälsopåminnelser
+
+- Granskning av schemaläggningsanropen hittade en kollision mellan två legitima flöden: kalender-vyn schemalägger kalenderpåminnelser utan att ha hälsopåminnelser i sitt underlag, medan FamilyStore schemalägger båda typerna.
+- Den gemensamma städningen kunde därför tolka befintliga hälsopåminnelser som inaktuella när kalender-vyn uppdaterade kalenderpåminnelser.
+- Lade till ett uttryckligt läge för kalender-only-schemaläggning. Det uppdaterar och städar kalenderprefixet men lämnar hälsoprefixet orört. Full schemaläggning i FamilyStore behåller fortsatt ansvar för båda typerna.
+- Kalender-vyn använder nu kalender-only-läget. Lade till regressionstester för att bevara hälsopåminnelser i kalender-only-flödet och fortsatt städa dem i fullständigt flöde.
+- XCTest, Xcode-build och verifiering av faktiska notiser på enhet är ännu inte utförda.

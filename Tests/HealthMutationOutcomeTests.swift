@@ -87,4 +87,40 @@ final class HealthMutationOutcomeTests: XCTestCase {
         XCTAssertEqual(facade.lastMutationError, "Ange en rubrik på 1–160 tecken.")
         XCTAssertTrue(facade.healthRecords.isEmpty)
     }
+    func testOtherHealthMutationsReturnValidationFailuresForInvalidInput() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Ägare")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: " ",
+            remainingRepeats: -1
+        )
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: member.id, medicationName: " ",
+            dueAt: .now
+        )
+        let information = HealthProfileInformation(
+            familyID: familyID, memberID: member.id, type: .allergy, title: " "
+        )
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .record,
+            targetID: UUID(), title: "Ogiltig länk", firesAt: .now
+        )
+
+        guard case .failure(.validation) = store.saveHealthPrescription(prescription),
+              case .failure(.validation) = store.saveMedicationPickup(pickup),
+              case .failure(.validation) = store.saveHealthProfileInformation(information),
+              case .failure(.validation) = store.saveHealthReminder(reminder) else {
+            return XCTFail("Each invalid health mutation must return a typed validation failure.")
+        }
+        XCTAssertTrue(store.healthPrescriptions.isEmpty)
+        XCTAssertTrue(store.medicationPickups.isEmpty)
+        XCTAssertTrue(store.healthProfileInformation.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertNil(store.persistenceError)
+    }
+
 }

@@ -322,6 +322,6 @@ The first domain-only step has been implemented without changing the existing `F
 - LocalFamilyStore now distinguishes unconfigured family, invalid ownership/relationships, invalid fields, persistence failures and successful no-op deletes. Failed writes roll back all linked collections, including calendar items and reminders.
 - FamilyStore now propagates typed outcomes, refreshes the authoritative snapshot after success or rollback, exposes `lastMutationError`, and reschedules local reminders only after a persisted mutation.
 - Health editors now dismiss only after a successful repository result and display operation-specific validation/persistence messages rather than relying solely on a potentially stale shared persistence flag.
-- Added four regression tests for invalid record validation, failed record/calendar-link rollback, missing-record delete no-op and facade error propagation.
+- Added five regression tests for invalid record validation, failed record/calendar-link rollback, missing-record delete no-op, facade error propagation and validation across the remaining health mutation types.
 - Source changes and tests are committed for the active test branch. No Xcode/XCTest or physical-device verification has been performed; no TestFlight build is claimed.
 - Commit: `1ec465ab7efa7550e9b18c4076f828ef8cfd98b9`.

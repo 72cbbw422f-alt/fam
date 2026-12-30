@@ -1181,3 +1181,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Apple Kalender ska inte vara en datakälla eller ett synkroniseringsmål. Familjens egna poster lagras i Familjens datalager.
 - Egna kategorier med valbar ikon är en möjlig framtida utökning, men ska inte blockera den första TestFlight-versionen. Behåll nuvarande inbyggda kategorier tills en separat UX- och datamodellgranskning är gjord.
 - Uppdaterade den lokala testplanen så att den verifierar frånvaron av Apple Kalender-integration i stället för att testa import.
+
+## Kalenderkategorier – synkroniserad täckning i widgeten
+
+- Granskning av kategori-/ikonflödet visade att widgetens snapshot hade en separat hårdkodad lista som saknade Bokning, Tandläkare och Medicin, trots att dessa är inbyggda kalenderkategorier.
+- Ändrade urvalet till den gemensamma `FamilyItemKind.calendarKinds`-definitionen. Shopping är fortsatt exkluderad genom den gemensamma kalenderlistan.
+- Lade till regressionstest som verifierar att samtliga inbyggda kalenderkategorier och deras symboler finns med i widgetens snapshot, medan Inköp inte tas med.
+- XCTest har inte körts i denna miljö; ändringen är endast verifierad genom källkodsgranskning.

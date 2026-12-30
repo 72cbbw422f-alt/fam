@@ -1262,3 +1262,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Identifierade däremot att integritetskontrollen för överhoppade/överskrivna återkommande förekomster bygger en dagsnyckel med `Calendar.current.startOfDay(for:)`. Den tolkningen är beroende av enhetens kalender och tidszon. En tidszonsändring mellan sparning och inläsning kan därför påverka hur två förekomster grupperas vid valideringen.
 - Ingen ändring gjordes i detta pass: förekomsternas avsedda kalenderdag behöver först fastställas som antingen lokal kalenderdag eller stabilt datum oberoende av tidszon. Att byta nyckel utan det beslutet riskerar att ändra återkommande händelsers betydelse.
 - Nästa tekniska steg är ett riktat regressionstest med två explicita tidszoner och en dokumenterad produktregel för förekomstidentitet. Xcode/XCTest har inte körts i denna miljö.
+
+
+## Persistens – regressionstest för absoluta kalenderdatum
+
+- Lade till `testAbsoluteCalendarDateSurvivesReloadAfterDeviceTimeZoneChanges` i `Tests/LocalFamilyStoreTests.swift`.
+- Testet sparar en kalenderhändelse som ett bestämt absolut `Date`-värde, ändrar processens standardtidszon och läser sedan in snapshoten på nytt. Förväntningen är att exakt samma tidsögonblick finns kvar.
+- Testet avser JSON-persistensen för en vanlig kalenderhändelse. Det bevisar inte hur återkommande händelser eller undantag ska bete sig när användaren byter tidszon; den produktregeln är fortfarande öppen.
+- Commit: `785d6d7970b98da3ffdd59cbe6963e9e05bc1281`.
+- XCTest/Xcode har inte körts i denna miljö. Testet är tillagt men inte godkänt.

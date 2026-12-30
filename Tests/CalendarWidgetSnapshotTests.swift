@@ -65,8 +65,8 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
             startsAt: now.addingTimeInterval(7200), endsAt: nil, kind: .event,
             memberID: nil, isRecurringYearly: false, reminderOffsets: nil)
         let snapshot = CalendarWidgetSnapshot.make(familyName: nil, members: [], items: [everyone, unassigned], now: now)
-        XCTAssertEqual(snapshot.events[0].participantLabel, "Hela familjen")
-        XCTAssertEqual(snapshot.events[1].participantLabel, "Ej tilldelad")
+        XCTAssertEqual(snapshot.events[0].participantLabel, String(localized: "Hela familjen"))
+        XCTAssertEqual(snapshot.events[1].participantLabel, String(localized: "Ej tilldelad"))
     }
 
     func testSnapshotDoesNotResolveParticipantNamesFromAnotherFamily() {
@@ -85,7 +85,7 @@ final class CalendarWidgetSnapshotTests: XCTestCase {
         )
 
         XCTAssertEqual(snapshot.events.first?.memberNames, [])
-        XCTAssertEqual(snapshot.events.first?.participantLabel, "Ej tilldelad")
+        XCTAssertEqual(snapshot.events.first?.participantLabel, String(localized: "Ej tilldelad"))
     }
 
     func testSnapshotHandlesDuplicateMemberIDsWithoutCrashing() {

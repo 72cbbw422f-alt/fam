@@ -324,4 +324,4 @@ The first domain-only step has been implemented without changing the existing `F
 - Health editors now dismiss only after a successful repository result and display operation-specific validation/persistence messages rather than relying solely on a potentially stale shared persistence flag.
 - Added four regression tests for invalid record validation, failed record/calendar-link rollback, missing-record delete no-op and facade error propagation.
 - Source changes and tests are committed for the active test branch. No Xcode/XCTest or physical-device verification has been performed; no TestFlight build is claimed.
-- Commit: pending verification.
+- Commit: `1ec465ab7efa7550e9b18c4076f828ef8cfd98b9`.

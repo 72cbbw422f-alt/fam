@@ -264,3 +264,13 @@ The first domain-only step has been implemented without changing the existing `F
 - Source and tests were fetched back and inspected. XCTest/Xcode/CI have not been run or verified in this environment.
 - Commits: `a39ad20a893fce40fbf6468ce7cacd0a730de901`, `f16c3429c798fb2247d4475aa687e4ffec72a878`, `e9251dfb8b5387a5a26576ec25ecd3d52be2de07`, `e83704e7c548bb3cf58590469713bfc8e6bc358d`, `19e54b295f16239aa66568be40afbf5ca0f75da6`, `94bdfd48b1a2ded5959f1f58456411fcc4434ca6`.
 - No build-number change, IPA, TestFlight upload or merge to `main`.
+
+
+## Messaging UI integration and source verification — 2026-12-30
+
+- Wired `FamilyMessagesView` and `FamilyChatView` to a shared `FamilyMessagingViewModel`; the view model is restored as its own data-layer source file and is not duplicated into the view path.
+- The view model observes `FamilyMessagingRepository.changePublisher` and refreshes snapshots with generation protection. The local adapter forwards the existing repository publisher.
+- Async send preserves newer composer input and clears only the exact submitted draft after a successful operation.
+- Added a repository-change regression test. The test source and view-model source were verified directly against the latest commit tree/blob.
+- Latest branch HEAD: `c310964d1a5e59060130bfba442980ffecae7637`. GitHub reports zero check runs and zero status records for this commit; no XCTest/Xcode/CI result is verified.
+- Local messaging remains local-only. CloudKit, cross-account identity, server authorization and push delivery are not implemented.

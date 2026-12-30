@@ -654,7 +654,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                     $0.id != updated.id &&
                     $0.calendarItemID == calendarID
                 }
-                .map(\\.memberID)
+                .map(\.memberID)
                 .union([updated.memberID]))
             let calendarItem = FamilyItem(
                 id: calendarID, familyID: family.id, title: title, details: updated.notes,

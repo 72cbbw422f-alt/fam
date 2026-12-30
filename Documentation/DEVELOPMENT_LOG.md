@@ -1302,3 +1302,17 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testerna är tillagda men inte körda; Xcode/XCTest finns inte tillgängligt i denna miljö.
 - Testet fastställer inte beteende vid byte av tidszon, bara att kalenderbaserad projektion kan behålla lokal väggklockstid över DST när en bestämd tidszon används.
 - Ingen ändring av sparad datamodell eller återkomstundantagens identitet.
+
+## 2026-12-30 – lokala kalenderpåminnelser över sommartid
+
+**Granskning och ändring**
+- Kalenderpåminnelser beräknades tidigare genom att subtrahera offset i sekunder från aktivitetens absoluta tidpunkt. Det gör att en påminnelse en kalenderdag eller kalendervecka före en aktivitet kan hamna en timme fel i lokal väggklocktid när intervallet passerar sommartidsomställning.
+- Påminnelsevalen en vecka före och en dag före beräknas nu med kalenderaritmetik (`Calendar.date(byAdding: .day, ...)`). Tim- och minutbaserade påminnelser behåller absolut tidsdifferens.
+- Kalendern kan injiceras i kandidatgenereringen för deterministiska tester. Produktionsanrop använder enhetens aktuella kalender/tidszon.
+- Lade till regressionstest med `Europe/Stockholm` för en aktivitet 28 mars 2027 kl. 09.00: veckan före ska bli 21 mars kl. 09.00 (167 timmar), dagen före 27 mars kl. 09.00 (23 timmar), och timmen före ska vara exakt 60 minuter före.
+- Berörda filer: `Sources/LocalReminderScheduler.swift`, `Tests/LocalReminderSchedulerTests.swift`.
+
+**Verifiering och avgränsning**
+- Testet är incheckat men inte kört i Xcode/XCTest i denna miljö.
+- Själva UserNotifications-triggern har inte verifierats på fysisk iPhone eller genom en körd simulator.
+- Ändringen gäller de befintliga fasta valen en vecka/dag före. Övriga offsetvärden fortsätter använda absolut tidsdifferens.

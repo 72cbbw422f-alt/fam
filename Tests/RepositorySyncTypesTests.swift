@@ -309,4 +309,87 @@ final class RepositorySyncTypesTests: XCTestCase {
         let storedOperations = await store.allOperations()
         XCTAssertTrue(storedOperations.isEmpty)
     }
+
+    func testPayloadStoreWritesReadsAndIsIdempotentWithinScope() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try RepositoryPayloadStore(rootURL: root)
+        let bytes = Data("private health payload".utf8)
+
+        let first = try await store.put(
+            bytes, storageKey: "../same-key", scope: .participantPrivate, schemaVersion: 1
+        )
+        let replay = try await store.put(
+            bytes, storageKey: "../same-key", scope: .participantPrivate, schemaVersion: 1
+        )
+
+        XCTAssertEqual(first, replay)
+        XCTAssertEqual(try await store.read(first), bytes)
+    }
+
+    func testPayloadStoreRejectsSameKeyWithDifferentBytes() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try RepositoryPayloadStore(rootURL: root)
+        _ = try await store.put(
+            Data("first".utf8), storageKey: "stable-key", scope: .sharedFamily, schemaVersion: 1
+        )
+
+        do {
+            _ = try await store.put(
+                Data("second".utf8), storageKey: "stable-key", scope: .sharedFamily, schemaVersion: 1
+            )
+            XCTFail("Expected a storage-key collision")
+        } catch {
+            XCTAssertEqual(error as? RepositoryPayloadStoreFailure, .keyCollision)
+        }
+    }
+
+    func testPayloadStorePartitionsIdenticalKeysByPrivacyScope() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try RepositoryPayloadStore(rootURL: root)
+        let bytes = Data("same bytes".utf8)
+
+        let shared = try await store.put(
+            bytes, storageKey: "record", scope: .sharedFamily, schemaVersion: 1
+        )
+        let privateRef = try await store.put(
+            bytes, storageKey: "record", scope: .participantPrivate, schemaVersion: 1
+        )
+
+        XCTAssertNotEqual(shared.scope, privateRef.scope)
+        XCTAssertEqual(try await store.read(shared), bytes)
+        XCTAssertEqual(try await store.read(privateRef), bytes)
+    }
+
+    func testPayloadStoreDetectsTamperedPayload() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try RepositoryPayloadStore(rootURL: root)
+        let reference = try await store.put(
+            Data("original".utf8), storageKey: "record", scope: .participantPrivate, schemaVersion: 1
+        )
+
+        // Replace the stored bytes through the store's resolved file location.
+        let keyDigest = SHA256.hash(data: Data(reference.storageKey.utf8))
+            .map { String(format: "%02x", $0) }.joined()
+        let tamperedURL = root
+            .appendingPathComponent(reference.scope.rawValue)
+            .appendingPathComponent(String(keyDigest.prefix(2)))
+            .appendingPathComponent(keyDigest + ".payload")
+        try Data("tampered".utf8).write(to: tamperedURL, options: .atomic)
+
+        do {
+            _ = try await store.read(reference)
+            XCTFail("Expected payload integrity failure")
+        } catch {
+            XCTAssertEqual(error as? RepositoryPayloadStoreFailure, .integrityFailure)
+        }
+    }
+
 }

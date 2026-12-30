@@ -136,4 +136,109 @@ final class RepositorySyncTypesTests: XCTestCase {
         }
         XCTAssertEqual(envelope.status, .pending)
     }
+
+    func testOutboxStorePersistsAndDeduplicatesStableOperationID() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("outbox.json")
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(),
+            familyID: UUID(),
+            participantID: "participant-a",
+            entityID: UUID(),
+            entityType: "ShoppingItem",
+            kind: .create,
+            schemaVersion: 1,
+            scope: .sharedFamily,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+
+        let store = try RepositoryOutboxStore(fileURL: fileURL)
+        try await store.enqueue(operation)
+        try await store.enqueue(operation)
+
+        let reloaded = try RepositoryOutboxStore(fileURL: fileURL)
+        let operations = await reloaded.allOperations()
+        XCTAssertEqual(operations, [operation])
+    }
+
+    func testOutboxStoreClaimsOnlyForMatchingParticipantAndFamily() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("outbox.json")
+        let familyID = UUID()
+        let createdAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(),
+            familyID: familyID,
+            participantID: "participant-a",
+            entityID: UUID(),
+            entityType: "ShoppingItem",
+            kind: .update,
+            schemaVersion: 1,
+            scope: .sharedFamily,
+            createdAt: createdAt
+        )
+        let store = try RepositoryOutboxStore(fileURL: fileURL)
+        try await store.enqueue(operation)
+
+        let wrongParticipant = try await store.claimNext(
+            familyID: familyID,
+            participantID: "participant-b",
+            at: createdAt
+        )
+        XCTAssertNil(wrongParticipant)
+
+        let claimed = try await store.claimNext(
+            familyID: familyID,
+            participantID: "participant-a",
+            at: createdAt
+        )
+        XCTAssertEqual(claimed?.operationID, operation.operationID)
+        XCTAssertEqual(claimed?.status, .inFlight)
+        let secondClaim = try await store.claimNext(
+            familyID: familyID,
+            participantID: "participant-a",
+            at: createdAt
+        )
+        XCTAssertNil(secondClaim)
+    }
+
+    func testOutboxStoreRecoversInterruptedInFlightOperationAfterRestart() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("outbox.json")
+        let familyID = UUID()
+        let createdAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let operation = RepositoryOperationEnvelope(
+            operationID: UUID(),
+            familyID: familyID,
+            participantID: "participant-a",
+            entityID: UUID(),
+            entityType: "ShoppingItem",
+            kind: .delete,
+            schemaVersion: 1,
+            scope: .sharedFamily,
+            createdAt: createdAt
+        )
+        let store = try RepositoryOutboxStore(fileURL: fileURL)
+        try await store.enqueue(operation)
+        _ = try await store.claimNext(
+            familyID: familyID,
+            participantID: "participant-a",
+            at: createdAt
+        )
+
+        let restarted = try RepositoryOutboxStore(fileURL: fileURL)
+        let recovered = try await restarted.claimNext(
+            familyID: familyID,
+            participantID: "participant-a",
+            at: createdAt
+        )
+        XCTAssertEqual(recovered?.operationID, operation.operationID)
+        XCTAssertEqual(recovered?.status, .inFlight)
+    }
 }

@@ -163,9 +163,9 @@ final class LocalCalendarRepositoryAdapterTests: XCTestCase {
             memberID: nil, isRecurringYearly: false, reminderOffsets: [],
             memberIDs: [], isForEveryone: true, recurrenceFrequency: .none
         )
-        XCTAssertTrue(store.saveOccurrenceOverride(
+        guard case .success(true) = store.saveOccurrenceOverride(
             seriesID: series.id, occurrenceDate: oldOverrideDate, item: oldOverrideItem
-        ))
+        ) else { return XCTFail("Initial override should save.") }
         let skippedItem = FamilyItem(
             id: series.id, familyID: series.familyID, title: series.title,
             details: series.details, startsAt: skippedDate, endsAt: series.endsAt,
@@ -174,7 +174,7 @@ final class LocalCalendarRepositoryAdapterTests: XCTestCase {
             memberIDs: series.memberIDs, isForEveryone: series.isForEveryone,
             recurrenceFrequency: series.recurrenceFrequency
         )
-        XCTAssertTrue(store.skipOccurrence(of: skippedItem).isSuccessForTest)
+        guard case .success(true) = store.skipOccurrence(of: skippedItem) else { return XCTFail("Initial skip should save.") }
         let previousOverrides = store.occurrenceOverrides
         let previousSkipped = store.skippedOccurrences
 

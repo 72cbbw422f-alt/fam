@@ -941,4 +941,41 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(store.healthReminders, previousReminders)
         XCTAssertNotNil(store.persistenceError)
     }
+
+    func testFailedMemberDeletionRollsBackMemberAndAllHealthLinks() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let child = try XCTUnwrap(store.members.first(where: { $0.role == .child }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: child.id, type: .appointment,
+            title: "Besök", startsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        XCTAssertTrue(store.saveHealthRecord(record).isSuccess)
+        let savedRecord = try XCTUnwrap(store.healthRecords.first)
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: child.id, targetType: .record,
+            targetID: savedRecord.id, title: "Besök",
+            firesAt: savedRecord.startsAt.addingTimeInterval(-3_600)
+        )
+        XCTAssertTrue(store.saveHealthReminder(reminder).isSuccess)
+        let previousMembers = store.members
+        let previousRecords = store.healthRecords
+        let previousItems = store.items
+        let previousReminders = store.healthReminders
+
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try FileManager.default.removeItem(at: snapshotURL)
+        try Data("block persistence".utf8).write(to: snapshotURL)
+
+        store.deleteMember(id: child.id)
+
+        XCTAssertEqual(store.members, previousMembers)
+        XCTAssertEqual(store.healthRecords, previousRecords)
+        XCTAssertEqual(store.items, previousItems)
+        XCTAssertEqual(store.healthReminders, previousReminders)
+        XCTAssertNotNil(store.persistenceError)
+    }
 }

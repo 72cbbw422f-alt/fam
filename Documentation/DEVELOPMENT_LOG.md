@@ -1360,3 +1360,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Ett recepts familjemedlem kan inte ändras medan läkemedelsuttag fortfarande refererar till receptet. Detta ger ett tydligt valideringsfel i stället för ett indirekt integritetsfel vid sparning.
 - Tre regressionstester tillagda.
 - Xcode-build och XCTest är ännu inte körda i denna miljö.
+
+
+## 2026-12-30 – snapshot-validering av unika länkade hälsopåminnelser
+
+- Snapshot-integriteten kontrollerar nu att varje länkad hälsopost (journalpost, receptförnyelse eller läkemedelsuttag) har högst en länkad påminnelse.
+- Egna påminnelser får fortsatt vara flera och omfattas inte av unikhetsregeln.
+- Regressionstest lägger in en duplicerad länkad påminnelse direkt i en sparad snapshot och kontrollerar att den avvisas vid inläsning.
+- Xcode-build och XCTest är ännu inte körda.

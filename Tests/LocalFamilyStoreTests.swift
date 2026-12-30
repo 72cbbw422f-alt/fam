@@ -209,6 +209,59 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertNil(reloaded.items.first?.memberID)
     }
 
+    func testRecurringWeeklyAndMonthlyEventsKeepLocalWallClockTimeAcrossDST() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+
+        let weeklyAnchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 3, day: 21, hour: 9
+        )))
+        let weeklyReference = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 3, day: 22, hour: 0
+        )))
+        let weekly = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: weeklyAnchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        let weeklyNext = try XCTUnwrap(DashboardViewModel.project(
+            [weekly], from: weeklyReference, using: calendar
+        ).first)
+        let weeklyParts = calendar.dateComponents([.year, .month, .day, .hour], from: weeklyNext.startsAt)
+        XCTAssertEqual(weeklyParts.year, 2027)
+        XCTAssertEqual(weeklyParts.month, 3)
+        XCTAssertEqual(weeklyParts.day, 28)
+        XCTAssertEqual(weeklyParts.hour, 9)
+        XCTAssertEqual(weeklyNext.startsAt.timeIntervalSince(weeklyAnchor), 167 * 60 * 60,
+                       "The spring DST transition makes this local seven-day interval 167 elapsed hours.")
+
+        let monthlyAnchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 3, day: 7, hour: 9
+        )))
+        let monthlyReference = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2027, month: 3, day: 8, hour: 0
+        )))
+        let monthly = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Månadsmöte", details: nil,
+            startsAt: monthlyAnchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .monthly
+        )
+
+        let monthlyNext = try XCTUnwrap(DashboardViewModel.project(
+            [monthly], from: monthlyReference, using: calendar
+        ).first)
+        let monthlyParts = calendar.dateComponents([.year, .month, .day, .hour], from: monthlyNext.startsAt)
+        XCTAssertEqual(monthlyParts.year, 2027)
+        XCTAssertEqual(monthlyParts.month, 4)
+        XCTAssertEqual(monthlyParts.day, 7)
+        XCTAssertEqual(monthlyParts.hour, 9)
+        XCTAssertEqual(monthlyNext.startsAt.timeIntervalSince(monthlyAnchor), 743 * 60 * 60,
+                       "The spring DST transition makes this local calendar-month interval 743 elapsed hours.")
+    }
+
     func testSkippingOneMonthlyOccurrencePersistsWithoutDeletingSeries() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

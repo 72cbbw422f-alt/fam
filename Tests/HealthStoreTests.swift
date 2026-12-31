@@ -377,6 +377,42 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(store.items.first(where: { $0.id == legitimateCalendarID })?.title, "Uppdaterat vårdbesök")
     }
 
+    func testRecordLinkedReminderFollowsMemberAndVisibilityChanges() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Cleo" }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: owner.id, type: .followUp,
+            title: "Uppföljning", startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            visibility: .personal
+        )
+        store.saveHealthRecord(record)
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: owner.id, targetType: .record,
+            targetID: record.id, title: "Förbered uppföljning",
+            firesAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        store.saveHealthReminder(reminder)
+
+        var reassigned = try XCTUnwrap(store.healthRecords.first)
+        reassigned.memberID = child.id
+        reassigned.visibility = .sharedSummary
+        store.saveHealthRecord(reassigned)
+
+        let savedReminder = try XCTUnwrap(store.healthReminders.first)
+        XCTAssertEqual(savedReminder.memberID, child.id)
+        XCTAssertEqual(savedReminder.visibility, .sharedSummary)
+        XCTAssertEqual(savedReminder.targetID, record.id)
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.healthReminders.first?.memberID, child.id)
+        XCTAssertEqual(reloaded.healthReminders.first?.visibility, .sharedSummary)
+    }
+
     func testHealthAppointmentCreatesUpdatesAndDeletesLinkedCalendarItem() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

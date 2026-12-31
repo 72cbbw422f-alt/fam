@@ -136,4 +136,50 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidates.map { $0.reminder.id }, [earlier.id, later.id])
     }
 
+
+    func testObsoleteIdentifiersOnlyIncludeManagedReminderNamespaces() {
+        let existing = [
+            "familjen-item-old",
+            "familjen-health-old",
+            "other-app-reminder",
+            "familjen-item-current"
+        ]
+        let desired: Set<String> = ["familjen-item-current"]
+
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: existing,
+                desiredIdentifiers: desired
+            ),
+            ["familjen-health-old", "familjen-item-old"]
+        )
+    }
+
+    func testFailedReminderAddsPreventObsoleteCleanup() {
+        XCTAssertFalse(
+            LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: false)
+        )
+    }
+
+    func testSuccessfulReminderAddsAllowObsoleteCleanup() {
+        XCTAssertTrue(
+            LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: true)
+        )
+    }
+
+    func testHealthReminderCandidateUsesStableReminderIdentifier() throws {
+        let reminder = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Egen påminnelse", firesAt: Date(timeIntervalSince1970: 1_900_000_000)
+        )
+
+        let candidate = try XCTUnwrap(
+            LocalReminderScheduler.makeHealthCandidates(
+                for: [reminder], now: Date(timeIntervalSince1970: 1_800_000_000)
+            ).first
+        )
+
+        XCTAssertEqual(candidate.id, reminder.id.uuidString)
+    }
+
 }

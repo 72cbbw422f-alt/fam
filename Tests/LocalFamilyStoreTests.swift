@@ -29,6 +29,34 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: snapshotURL.path))
     }
 
+    func testUnreadableSnapshotIsPreservedAndBlocksNewWrites() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenCorruptSnapshot-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let snapshotURL = directory.appendingPathComponent("snapshot.json")
+        try Data("{ invalid snapshot".utf8).write(to: snapshotURL)
+
+        let store = LocalFamilyStore(fileURL: snapshotURL)
+
+        XCTAssertNil(store.family)
+        XCTAssertNotNil(store.persistenceError)
+        let recoveredFiles = try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        ).filter { $0.lastPathComponent.hasPrefix("snapshot.json.corrupt-") }
+        let recoveryURL = try XCTUnwrap(recoveredFiles.first)
+        XCTAssertEqual(try Data(contentsOf: recoveryURL), Data("{ invalid snapshot".utf8))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: snapshotURL.path))
+
+        store.createFamily(name: "Ny familj", ownerName: "Niklas")
+
+        XCTAssertNil(store.family)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: snapshotURL.path))
+        XCTAssertEqual(try Data(contentsOf: recoveryURL), Data("{ invalid snapshot".utf8))
+    }
+
     func testFamilyMemberProfileIconIsBackwardCompatibleAndPersists() throws {
         let familyID = UUID()
         let memberID = UUID()

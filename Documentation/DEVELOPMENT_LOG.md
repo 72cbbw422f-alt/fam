@@ -1346,3 +1346,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Produktionslogiken ändrades inte; befintlig rollback säkras med direkt testtäckning.
 - Testet är incheckat men ännu inte exekverat eller CI-verifierat. Fysisk iPhone-verifiering återstår.
 - Ingen merge utförd.
+
+
+## 2027-01-01 – skydd mot att skriva över oläsbar familjelagring
+- Granskning hittade att en snapshot som inte kunde avkodas flyttades till en återställningsfil, men lagret fortsatte därefter som om det vore en tom familj. Ett nytt familjeskapande kunde då ge intrycket att den gamla datan försvunnit.
+- Oläsbar snapshot bevaras nu i återställningsfil och alla nya skrivningar spärras tills återställning kan hanteras. Ett tydligt felmeddelande visas även när flytten lyckas.
+- Lade till regressionstest som verifierar att originalbytes bevaras, att lagret rapporterar felet och att ett nytt familjeskapande inte skapar en tom ersättningssnapshot.
+- Ändringen är incheckad på arbetsgrenen; testresultat inväntar CI. Ingen merge.

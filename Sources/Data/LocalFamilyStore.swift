@@ -557,12 +557,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         }
         // Record-linked reminders follow the record's member and visibility.
         // Otherwise a reassigned record could leave a reminder owned by another member.
-        for index in healthReminders.indices where
-            healthReminders[index].targetType == .record &&
-            healthReminders[index].targetID == updated.id {
-            healthReminders[index].memberID = updated.memberID
-            healthReminders[index].visibility = updated.visibility
-            healthReminders[index].updatedAt = .now
+        if updated.status == .cancelled {
+            healthReminders.removeAll {
+                $0.targetType == .record && $0.targetID == updated.id
+            }
+        } else {
+            for index in healthReminders.indices where
+                healthReminders[index].targetType == .record &&
+                healthReminders[index].targetID == updated.id {
+                healthReminders[index].memberID = updated.memberID
+                healthReminders[index].visibility = updated.visibility
+                healthReminders[index].updatedAt = .now
+            }
         }
         if !saveToDisk() {
             healthRecords = previousRecords

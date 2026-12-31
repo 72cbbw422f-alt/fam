@@ -1229,3 +1229,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 
 **Verifiering**
 - Testet är incheckat men ännu inte verifierat av CI. Ingen fysisk iPhone-testning är genomförd.
+
+
+## 2026-12-31 – synkroniserat ägarskap mellan recept och uthämtningar
+
+**Granskning och ändring**
+- Identifierade att en receptpost kunde byta familjemedlem eller synlighetsnivå medan länkade läkemedelsuthämtningar och deras påminnelser behöll tidigare ägarskap.
+- Länkade uthämtningar följer nu receptets medlem och synlighetsnivå. Uthämtningens egen status och planerade datum bevaras.
+- Länkade uthämtningars påminnelser uppdateras samtidigt.
+- Rollback omfattar recept, uthämtningar och påminnelser vid misslyckad snapshot-skrivning.
+- Lade till regressionstest som verifierar uppdateringen även efter omladdning av lagringen.
+- Kodcommit: `58d9e1ead05ea604b7fbcffdfcfe347e4928c6ab`.
+- Testcommit: `760781cc253de2fc8775ef5d0f1e3a0fec477f3c`.
+
+**Verifiering**
+- Nytt test är incheckat men ännu inte CI-verifierat.
+- Fysisk iPhone-verifiering återstår.

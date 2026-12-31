@@ -145,4 +145,25 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(projected.count, 2)
     }
 
+
+    func testRecurringProjectionPreservesEventDuration() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let end = start.addingTimeInterval(2 * 60 * 60)
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 8)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Långt möte", details: nil,
+            startsAt: start, endsAt: end, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        let projected = try XCTUnwrap(DashboardViewModel.project([series], from: now).first)
+        let projectedEnd = try XCTUnwrap(projected.endsAt)
+
+        XCTAssertEqual(projected.startsAt, calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        XCTAssertEqual(projectedEnd.timeIntervalSince(projected.startsAt), 2 * 60 * 60, accuracy: 1)
+    }
+
 }

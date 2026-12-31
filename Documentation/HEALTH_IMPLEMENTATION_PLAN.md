@@ -214,3 +214,8 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - [x] Ärendekopplade hälsopåminnelser följer hälsopostens familjemedlem och synlighetsnivå vid uppdatering.
 - [x] Rollback återställer även hälsopåminnelser om snapshot-skrivning misslyckas.
 - [ ] CI-verifiering av commits `a6eb26834ae0161973b12e882128d734e5fff97b` och `68f3f4c754c270fa518a3960f747ca544ced7174` inväntas.
+
+- [x] Länkade läkemedelsuthämtningar följer receptets medlem och synlighetsnivå vid receptändring.
+- [x] Länkade uthämtningspåminnelser följer samma ändring utan att ändra uthämtningens status eller datum.
+- [x] Regressionstest verifierar relationerna efter omladdning.
+- [ ] CI-verifiering av commits `58d9e1ead05ea604b7fbcffdfcfe347e4928c6ab` och `760781cc253de2fc8775ef5d0f1e3a0fec477f3c` inväntas.

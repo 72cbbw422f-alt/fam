@@ -497,6 +497,44 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(store.items.isEmpty)
     }
 
+    func testCalendarReassignmentKeepsLinkedHealthReminderOwnershipAligned() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Cleo" }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        let record = HealthRecord(
+            familyID: familyID, memberID: owner.id, type: .appointment,
+            title: "Vårdbesök", startsAt: Date(timeIntervalSince1970: 1_800_000_000),
+            visibility: .personal
+        )
+        store.saveHealthRecord(record)
+        let linkedItem = try XCTUnwrap(store.items.first)
+        store.saveHealthReminder(HealthReminder(
+            familyID: familyID, memberID: owner.id, targetType: .record,
+            targetID: record.id, title: "Förbered besöket",
+            firesAt: Date(timeIntervalSince1970: 1_799_000_000),
+            visibility: .personal
+        ))
+
+        store.saveCalendarItem(
+            id: linkedItem.id, title: "Vårdbesök för Cleo", details: nil,
+            startsAt: linkedItem.startsAt, kind: .healthVisit, memberIDs: [child.id],
+            isForEveryone: false, responsibleMemberID: nil, recurring: false,
+            reminderOffsets: [], location: nil
+        )
+
+        XCTAssertEqual(store.healthRecords.first?.memberID, child.id)
+        XCTAssertEqual(store.healthReminders.first?.memberID, child.id)
+        XCTAssertEqual(store.healthReminders.first?.visibility, .personal)
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.healthReminders.first?.memberID, child.id)
+        XCTAssertEqual(reloaded.healthReminders.first?.visibility, .personal)
+    }
+
     func testCalendarEditAndDeleteStayConsistentWithHealthRecord() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

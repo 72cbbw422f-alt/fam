@@ -578,12 +578,30 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.notes = Self.cleaned(updated.notes, limit: 2000)
         updated.updatedAt = .now
         let previousPrescriptions = healthPrescriptions
+        let previousPickups = medicationPickups
         let previousReminders = healthReminders
         if let index = healthPrescriptions.firstIndex(where: { $0.id == prescription.id }) {
             healthPrescriptions[index] = updated
         } else {
             healthPrescriptions.append(updated)
         }
+
+        // Pickups linked to a prescription inherit its member and visibility.
+        // Keep their independent pickup status and due date unchanged.
+        for index in medicationPickups.indices where medicationPickups[index].prescriptionID == updated.id {
+            medicationPickups[index].memberID = updated.memberID
+            medicationPickups[index].visibility = updated.visibility
+            medicationPickups[index].updatedAt = .now
+            let pickupID = medicationPickups[index].id
+            for reminderIndex in healthReminders.indices where
+                healthReminders[reminderIndex].targetType == .medicationPickup &&
+                healthReminders[reminderIndex].targetID == pickupID {
+                healthReminders[reminderIndex].memberID = updated.memberID
+                healthReminders[reminderIndex].visibility = updated.visibility
+                healthReminders[reminderIndex].updatedAt = .now
+            }
+        }
+
         let renewalIsActive = updated.renewalStatus == .due || updated.renewalStatus == .requested
         upsertLinkedHealthReminder(
             targetType: .prescriptionRenewal, targetID: updated.id, memberID: updated.memberID,
@@ -592,6 +610,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         )
         if !saveToDisk() {
             healthPrescriptions = previousPrescriptions
+            medicationPickups = previousPickups
             healthReminders = previousReminders
         }
     }
@@ -620,7 +639,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard !name.isEmpty, name.count <= 160 else { return }
         if let prescriptionID = pickup.prescriptionID {
             guard healthPrescriptions.contains(where: {
-                $0.id == prescriptionID && $0.memberID == pickup.memberID
+                $0.id == prescriptionID &&
+                $0.familyID == pickup.familyID &&
+                $0.memberID == pickup.memberID
             }) else { return }
         }
         var updated = pickup

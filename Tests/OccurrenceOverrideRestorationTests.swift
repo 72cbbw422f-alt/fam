@@ -93,4 +93,42 @@ final class OccurrenceOverrideRestorationTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }
+    func testSkippingMovedOverrideUsesOriginalOccurrenceDate() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        let originalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: originalDate,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let movedDate = originalDate.addingTimeInterval(2 * 86_400)
+        var movedOccurrence = series
+        movedOccurrence.title = "Veckomöte – flyttat"
+        movedOccurrence.startsAt = movedDate
+        movedOccurrence.recurrenceFrequency = .none
+        movedOccurrence.isRecurringYearly = false
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalDate, item: movedOccurrence
+        )
+
+        store.skipOccurrence(of: movedOccurrence)
+
+        XCTAssertTrue(store.occurrenceOverrides.isEmpty)
+        XCTAssertEqual(store.skippedOccurrences.count, 1)
+        XCTAssertEqual(store.skippedOccurrences.first?.occurrenceDate, originalDate)
+
+        let projected = DashboardViewModel.project(
+            store.items, from: originalDate, skipping: store.skippedOccurrences,
+            overrides: store.occurrenceOverrides
+        )
+        XCTAssertFalse(projected.contains { $0.startsAt == movedDate })
+        XCTAssertEqual(projected.first?.startsAt,
+                       Calendar.current.date(byAdding: .day, value: 14, to: originalDate))
+    }
+
 }

@@ -71,11 +71,11 @@ final class DashboardViewModel: ObservableObject {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
 
-        return source.compactMap { item in
+        return source.flatMap { item -> [FamilyItem] in
             let frequency = item.recurrenceFrequency == .none && item.isRecurringYearly
                 ? FamilyRecurrenceFrequency.yearly : item.recurrenceFrequency
             guard frequency != .none else {
-                return item.startsAt >= date ? item : nil
+                return item.startsAt >= date ? [item] : []
             }
 
             let anchor = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second],
@@ -95,7 +95,7 @@ final class DashboardViewModel: ObservableObject {
             var next: Date?
             switch frequency {
             case .none:
-                return item.startsAt >= date ? item : nil
+                return item.startsAt >= date ? [item] : []
             case .weekly:
                 let interval = calendar.dateComponents([.day], from: item.startsAt, to: date).day ?? 0
                 let weeks = max(0, (interval + 6) / 7)
@@ -187,7 +187,7 @@ final class DashboardViewModel: ObservableObject {
                       override.item.startsAt >= date else { return nil }
                 return override.item
             })
-            return projectedCandidates.min { $0.startsAt < $1.startsAt }
+            return projectedCandidates
         }.sorted { $0.startsAt < $1.startsAt }
     }
 }

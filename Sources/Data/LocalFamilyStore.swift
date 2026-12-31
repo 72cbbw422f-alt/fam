@@ -227,6 +227,14 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                     healthRecords[healthIndex].latitude = latitude
                     healthRecords[healthIndex].longitude = longitude
                     healthRecords[healthIndex].updatedAt = .now
+                    // Calendar edits can reassign a linked health visit too.
+                    // Keep its record-linked reminders aligned with the new owner.
+                    for reminderIndex in healthReminders.indices where
+                        healthReminders[reminderIndex].targetType == .record &&
+                        healthReminders[reminderIndex].targetID == healthRecords[healthIndex].id {
+                        healthReminders[reminderIndex].memberID = memberID
+                        healthReminders[reminderIndex].updatedAt = .now
+                    }
                 } else {
                     healthRecords[healthIndex].calendarItemID = nil
                     healthRecords[healthIndex].status = .cancelled

@@ -302,10 +302,23 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
         guard items.contains(where: { $0.id == seriesID }) else { return }
+
+        // Projected FamilyItem values retain the series ID. The effective start
+        // time is therefore part of their UI/action identity; reject a second
+        // override that would make two occurrences indistinguishable.
+        let calendar = Calendar.current
+        let conflictsWithAnotherOccurrence = occurrenceOverrides.contains {
+            $0.seriesID == seriesID &&
+            !calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate) &&
+            $0.item.startsAt == item.startsAt
+        }
+        guard !conflictsWithAnotherOccurrence else {
+            persistenceError = "Två tillfällen i samma serie kan inte flyttas till exakt samma starttid."
+            return
+        }
+
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
-        let calendar = Calendar.current
-
         // Editing a skipped occurrence explicitly restores it. A skip and an
         // override for the same original date must never coexist.
         skippedOccurrences.removeAll {

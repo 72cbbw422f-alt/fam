@@ -1320,3 +1320,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Berörd fil: `Sources/FamilyCalendarView.swift`.
 - Commit: `df3f952a893fb107e0d9157e42e0a8de1c696fcb`.
 - CI-körning för denna ändring har ännu inte registrerats. Fysisk iPhone-verifiering återstår.
+
+## 2026-12-31 – Skydd mot tvetydiga flyttade kalenderförekomster
+
+- Lagringen av återkommande undantag avvisar nu en ny flytt om ett annat tillfälle i samma serie redan har exakt samma starttid.
+- Orsaken är att projicerade FamilyItem-värden behåller seriens UUID och UI-/åtgärdsidentifieringen även använder starttiden. Två förekomster med samma serie-ID och samma starttid blir därför tvetydiga vid redigering och radering.
+- Avvisningen lämnar befintligt undantag orört och sätter ett begripligt felmeddelande som visas via kalenderns vanliga sparflöde.
+- Regressionstest tillagt för att säkerställa att det andra undantaget avvisas utan att skriva över det första.
+- Testet är tillagt men inte exekverat i denna miljö. CI-körning behöver bekräftas separat.

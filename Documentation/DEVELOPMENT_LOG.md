@@ -1262,3 +1262,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Kodcommit: `21980f8b31f9178d7c540183c337388769a8dd60`.
 - Testcommit: `f8a588085ffc64c986ce0d9234c0442e94152e71`.
 - CI och fysisk iPhone-verifiering inväntas.
+
+
+## Städning av hälsopåminnelser vid avbokning från kalendern (2026-12-31)
+- Granskningen hittade att en vårdpost kunde markeras som avbokad genom kalenderredigering eller kalenderborttagning samtidigt som dess record-kopplade hälsopåminnelse låg kvar.
+- Båda kalenderflödena tar nu bort endast påminnelser som är kopplade till den avbokade vårdposten. Fristående påminnelser och påminnelser för andra vårdposter påverkas inte.
+- Persistensfel återställer även påminnelselistan tillsammans med kalender- och vårddata.
+- Två regressionstester täcker kalenderredigering till annan händelsetyp och direkt borttagning, inklusive omladdning från snapshot.
+- CI-verifiering och fysisk iPhone-testning återstår.

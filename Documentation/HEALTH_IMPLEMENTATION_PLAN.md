@@ -238,3 +238,9 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - [x] Direkt avbokning av vårdpost i Hälsa tar bort dess record-kopplade påminnelse.
 - [x] Regressionstest kontrollerar att påminnelsen inte återkommer efter snapshot-omladdning.
 - [ ] CI-verifiering av avbokningsfixen inväntas; fysisk iPhone-verifiering återstår.
+
+
+- [x] Länkade hälsomål har högst en påminnelse per mål-ID.
+- [x] Statusändringar tar bort samtliga eventuella dubbletter för ett länkad mål.
+- [x] Regressionstest täcker dubblettskapande, upprensning och persistens efter omladdning.
+- [ ] CI-verifiering och fysisk iPhone-verifiering återstår.

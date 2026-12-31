@@ -151,6 +151,12 @@ private struct PlaceSearchField: View {
     }
 }
 
+private extension FamilyItem {
+    var calendarOccurrenceIdentity: String {
+        "\(id.uuidString)-\(Int(startsAt.timeIntervalSince1970))"
+    }
+}
+
 struct FamilyCalendarView: View {
     @StateObject private var model = FamilyCalendarViewModel()
     @State private var selectedKind: FamilyItemKind?
@@ -556,9 +562,9 @@ struct FamilyCalendarView: View {
         return AnyView(
             ForEach(groupedVisibleItems, id: \.date) { group in
                 Section {
-                    // Multiple projected occurrences share the series UUID. Use the
-                    // row position within this date group for stable, distinct list identity.
-                    ForEach(Array(group.items.enumerated()), id: \.offset) { _, item in
+                    // A recurring series reuses its UUID for every projected occurrence.
+                    // Use the effective start date as part of each row's stable identity.
+                    ForEach(group.items, id: \.calendarOccurrenceIdentity) { item in
                         calendarItemRow(item)
                     }
                 } header: {

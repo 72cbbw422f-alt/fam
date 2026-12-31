@@ -223,3 +223,8 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - [x] Avbokade vårdbesök/uppföljningar tar bort sin länkade kalenderpost men bevarar vårdhistoriken.
 - [x] Regressionstest täcker avbokning och persistens efter omladdning.
 - [ ] CI-verifiering av ändringen inväntas; fysisk iPhone-verifiering återstår.
+
+
+- [x] Kalenderredigering som byter familjemedlem uppdaterar ägarskapet för kopplade vårdpåminnelser.
+- [x] Regressionstest verifierar påminnelseägarskap och bevarad synlighet efter omladdning.
+- [ ] CI-verifiering av commits `21980f8b31f9178d7c540183c337388769a8dd60` och `f8a588085ffc64c986ce0d9234c0442e94152e71` inväntas.

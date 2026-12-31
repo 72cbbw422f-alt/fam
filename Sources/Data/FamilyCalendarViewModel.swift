@@ -80,9 +80,13 @@ final class FamilyCalendarViewModel: ObservableObject {
             return false
         }
         let validIDs = memberIDs.filter { id in store.members.contains(where: { $0.id == id }) }
+        // A single-occurrence edit changes the start time, not the event's
+        // duration. Carry the series duration to the moved occurrence.
+        let occurrenceDuration = series.endsAt.map { $0.timeIntervalSince(series.startsAt) }
+        let overrideEnd = occurrenceDuration.map { startsAt.addingTimeInterval($0) }
         let override = FamilyItem(
             id: series.id, familyID: series.familyID, title: clean,
-            details: details, startsAt: startsAt, endsAt: nil, kind: kind,
+            details: details, startsAt: startsAt, endsAt: overrideEnd, kind: kind,
             memberID: nil, isRecurringYearly: false, reminderOffsets: reminderOffsets,
             memberIDs: isForEveryone ? [] : validIDs, isForEveryone: isForEveryone,
             responsibleMemberID: responsibleMemberID, location: location,

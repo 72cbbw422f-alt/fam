@@ -1305,3 +1305,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Projektionen lägger nu till sparade undantag endast via den gemensamma insamlingen. Den ordinarie förekomsten hoppas över när ett undantag finns, så en flyttad aktivitet visas bara en gång.
 - Lade till regressionstest som verifierar att en flyttad kommande förekomst förekommer exakt en gång och att nästa ordinarie förekomst fortfarande visas.
 - CI och fysisk iPhone-verifiering återstår.
+
+
+## Varaktighet för återkommande kalenderhändelser (2026-12-31)
+- Granskningen hittade att projektionen flyttade starttiden för en återkommande händelse men behöll seriens ursprungliga sluttid.
+- Det gjorde att återkommande aktiviteter med sluttid kunde få felaktig eller negativ visad varaktighet när förekomsten inträffade långt efter seriens startdatum.
+- Projektionen flyttar nu även sluttiden med samma tidsförskjutning som starttiden och bevarar därmed händelsens varaktighet.
+- Lade till regressionstest för en två timmar lång veckohändelse som kontrollerar både nästa förekomstdatum och bibehållen varaktighet.
+- CI och fysisk iPhone-verifiering återstår.

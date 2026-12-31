@@ -158,11 +158,11 @@ final class DashboardViewModel: ObservableObject {
                     $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrence)
                 }
 
-                if let matchingOverride {
-                    if matchingOverride.item.startsAt >= date {
-                        projectedCandidates.append(matchingOverride.item)
-                    }
-                } else if !isSkipped {
+                // Overrides are appended once below, independently of whether
+                // their original occurrence falls inside the projection window.
+                // Do not append a matching override here as well: that would emit
+                // the same moved occurrence twice.
+                if matchingOverride == nil && !isSkipped {
                     var projected = item
                     projected.startsAt = occurrence
                     projectedCandidates.append(projected)

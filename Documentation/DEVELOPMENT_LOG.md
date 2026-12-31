@@ -1216,3 +1216,16 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testet är incheckat men ännu inte verifierat av en ny CI-körning.
 - Ingen fysisk iPhone-testning har genomförts för denna ändring.
 - `main` är oförändrad; ändringen ligger på `feature/health-member-data-cleanup`.
+
+
+## 2026-12-31 – ägarskap för ärendekopplade hälsopåminnelser
+
+**Ändrat**
+- När en hälsopost byter familjemedlem eller synlighetsnivå följer dess ärendekopplade påminnelser med, så att påminnelsen inte ligger kvar under fel familjemedlem eller med gammal synlighet.
+- Påminnelserna ingår nu i rollback om snapshot-skrivningen misslyckas.
+- Lade till regressionstest för ändrad medlem, synlighetsnivå och persistens efter omladdning.
+- Kodcommit: `a6eb26834ae0161973b12e882128d734e5fff97b`.
+- Testcommit: `68f3f4c754c270fa518a3960f747ca544ced7174`.
+
+**Verifiering**
+- Testet är incheckat men ännu inte verifierat av CI. Ingen fysisk iPhone-testning är genomförd.

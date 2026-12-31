@@ -64,6 +64,63 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.healthReminders.contains { $0.targetID == prescription.id && $0.targetType == .prescriptionRenewal })
     }
 
+
+    func testHealthWritesRollBackAllRelatedStateWhenPersistenceFails() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        // Replace the snapshot directory with a regular file so subsequent
+        // snapshot writes fail after each in-memory mutation has occurred.
+        try FileManager.default.removeItem(at: directory)
+        try Data("preserve".utf8).write(to: directory)
+
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: date
+        )
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel",
+            renewalDueAt: date, renewalStatus: .due
+        )
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: member.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel", dueAt: date
+        )
+        let information = HealthProfileInformation(
+            familyID: familyID, memberID: member.id, type: .allergy,
+            title: "Allergi", details: "Test"
+        )
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .custom,
+            title: "Egen påminnelse", firesAt: date
+        )
+
+        store.saveHealthRecord(record)
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+
+        store.saveHealthPrescription(prescription)
+        XCTAssertTrue(store.healthPrescriptions.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+
+        store.saveMedicationPickup(pickup)
+        XCTAssertTrue(store.medicationPickups.isEmpty)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+
+        store.saveHealthProfileInformation(information)
+        XCTAssertTrue(store.healthProfileInformation.isEmpty)
+
+        store.saveHealthReminder(reminder)
+        XCTAssertTrue(store.healthReminders.isEmpty)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "preserve")
+    }
+
     func testHealthRecordRejectsIncompleteOrOutOfRangeCoordinates() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -1,7 +1,7 @@
 # FAMILJEN — Masterdokumentation
 
 > Samlad projektöversikt för produktbeslut, aktuell kodstatus, verifiering och nästa steg.
-> Senast sammanställd: 2026-11-19.
+> Senast kontrollerad mot aktiv utvecklingsgren: 2026-12-31.
 > Dokumentet kompletterar `DEVELOPMENT_LOG.md` (detaljerad ändringslogg), `ROADMAP.md` (prioriterad plan), `ARCHITECTURE.md` (teknisk struktur) och testplanen.
 
 ## 1. Projektets mål
@@ -34,7 +34,7 @@ Familjen ska utvecklas som en internationell app och inte låsas till svenska ma
 Tidigt diskuterades Sign in with Apple, inbjudan av Villemo med kod, Supabase som första backend och en senare övergång till iCloud/CloudKit.
 
 ### Nuvarande beta-riktning
-Den aktiva utvecklingsgrenen `local-first-beta` är medvetet omarbetad till en local-first-app:
+Den aktiva utvecklingsgrenen `test/widget-privacy-and-today-events` är medvetet omarbetad till en local-first-app:
 - Ingen inloggning eller backend i denna beta.
 - Ingen gemensam synkronisering mellan två telefoner.
 - Familjeuppgifter sparas lokalt på respektive iPhone.
@@ -64,8 +64,8 @@ Detta är en viktig skillnad mot den äldre `main`-grenen. Utgå från local-fir
 
 ### Widgets
 - Användaren har godkänt designriktningen för widgets i flera utföranden, inspirerade av en referensbild men anpassade till Familjens färger och formspråk.
-- **Status: inte implementerade.** Den aktuella källkodsträdet innehåller ingen Widget Extension eller widget-relaterade filer.
-- Nästa widgetarbete ska omfatta lämpliga små/medelstora/stora format, med dagens och närmaste familjehändelser, och kräver separat teknisk implementation och testning.
+- **Status: implementation finns i källkodsträdet.** `WidgetExtension/CalendarFamilyWidget.swift`, `Shared/CalendarWidgetSnapshot.swift` och `Sources/Data/CalendarWidgetSnapshotWriter.swift` finns tillsammans med widget-entitlements och tester.
+- Kvarstår: verifiera widgetens faktiska tillgänglighet, datauppdatering, tidslinje-refresh, deep links och integritet på fysisk iPhone. Kodnärvaro är inte samma sak som enhetsverifiering.
 
 ## 4. Aktuell funktionalitet i local-first-beta
 
@@ -78,7 +78,7 @@ Statusen nedan avser vad som finns i källkoden. Den ska inte förväxlas med fu
 | Dashboard | Familjeöversikt, idag/imorgon, kommande tider/händelser, genvägar och profilrad | Implementerat; fortsatt visuell förfining önskas |
 | Kalender | Skapa, visa, redigera och radera bokningar, vårdbesök, tandläkartider, födelsedagar och händelser | Implementerat |
 | Kalenderdeltagare | En eller flera berörda personer, Hela familjen, separat ansvarig vuxen och personfilter | Implementerat i aktuell gren |
-| Återkommande händelser | Årlig återkomst, födelsedagsprojektion, 29 februari hanteras som 28 februari under icke-skottår | Implementerat; veckovis/månadsvis återkomst saknas |
+| Återkommande händelser | Årlig återkomst, födelsedagsprojektion, 29 februari hanteras som 28 februari under icke-skottår | Implementerat för veckovis, månadsvis och årlig återkomst; förekomstundantag och överskrivningar finns, men tidszons- och fysisk enhetsverifiering återstår |
 | Plats | Separat valfritt plats-/adressfält för kalenderhändelser | Implementerat |
 | Kalenderlayout | Månadsöversikt, svenska ISO-veckonummer, datumgrupper och aktivitetsmarkeringar | Implementerat; scroll/tryck behöver fortsatt enhetskontroll |
 | Hälsa | Egen vy med kommande vård- och tandläkarbesök, medicinposter och historik | Implementerat som kalenderöversikt; inte journal, läkemedelslista eller doseringsstöd |
@@ -95,7 +95,7 @@ Statusen nedan avser vad som finns i källkoden. Den ska inte förväxlas med fu
 | Apple Kalender/EventKit | Ingen integration; Familjens kalender använder endast Familjens egna poster | Medvetet bortvald för aktuell beta |
 | CloudKit / synk | Ingen molnlagring, familjedelning eller synk | Inte implementerat |
 | Remote push | Ingen APNs-leverans när appen är stängd eller i bakgrunden | Inte implementerat |
-| iOS-hemskärmswidgets | Godkänd designriktning | Inte implementerat |
+| iOS-hemskärmswidgets | Widget Extension, snapshotdelning och tester finns i källkoden | Enhetsverifiering av refresh, deep links och layout återstår |
 
 ## 5. Teknisk arkitektur
 
@@ -117,13 +117,12 @@ Statusen nedan avser vad som finns i källkoden. Den ska inte förväxlas med fu
 ### Viktig data- och integritetsbegränsning
 Varje telefon har en egen, separat datamängd. En ändring som görs på Niklas telefon visas inte automatiskt på Villemos telefon. Inköpslistor, presentlistor, julklappar och meddelanden är också lokala. Gränssnittet ska fortsätta vara tydligt med detta tills en verklig delningslösning är byggd och testad.
 
-## 6. Repository och versionsstatus per 2026-11-19
+## 6. Repository och versionsstatus per 2026-12-31
 
 - Repository: https://github.com/72cbbw422f-alt/fam
-- Aktiv utvecklingsgren: `local-first-beta`
-- Senaste commit: `35eb2f47a5956ef11def4339ea70d3decbc140d5`
-- Commitmeddelande: `Centralize notification permission and settings`
-- Senaste commit: 2026-11-19 07:01 UTC.
+- Aktiv utvecklingsgren: `test/widget-privacy-and-today-events`
+- Senast verifierad branch-head: `ac76573740423c488c637b9380f4fd47c87ecaac`.
+- Senaste dokumenterade kodändring i den granskade sekvensen skyddar vanliga kalenderaktiviteter från att skrivas över av en hälsopost med kolliderande kalender-ID.
 - `main`: `5df9062264d6ac349694012cb57b866b71b63da6`
 - Jämförelse: `local-first-beta` är 406 commits före `main` och 0 commits bakom.
 - Pull request #1, “Convert Familjen to local-first iOS beta”, är öppen som draft och mergeable.
@@ -158,8 +157,9 @@ Utvecklingsloggen från 18 november anger att följande kontroller fungerade på
 Detta är ett avgränsat manuellt test, inte en fullständig regressionstestning av appen.
 
 ### Distribution
-- Användaren saknar för närvarande Mac och Apple Developer-konto.
-- CI bygger därför en unsigned IPA som kan hanteras vidare med användarens FlareStore-signerings-/sidladdningsflöde.
+- Apple Developer-konto finns, men signering, Codemagic och TestFlight-konfiguration för Familjen måste verifieras separat.
+- Senaste granskade branch-head har ingen verifierad ny CI-körning i den här kontrollen. Äldre CI-resultat får inte användas som bevis för att den aktuella koden är grön.
+- En ny unsigned IPA är inte bekräftad som byggd eller tillgänglig i den här kontrollen.
 - Unsigned IPA får aldrig beskrivas som signerad eller distributionsklar.
 - TestFlight och normal Apple-distribution kräver senare rätt Apple-konto och signeringskonfiguration.
 
@@ -168,8 +168,8 @@ Detta är ett avgränsat manuellt test, inte en fullständig regressionstestning
 1. **Ingen familjesynk:** den största produktbegränsningen. Appen är ännu inte ett gemensamt datarum mellan två iPhones.
 2. **Ingen CloudKit-delning:** CKShare, behörigheter, konflikthantering och migrering saknas.
 3. **Ingen remote push:** lokala påminnelser fungerar på respektive enhet, men ingen APNs-notis skickas till den andra familjemedlemmen.
-4. **Ingen widget-extension:** widgetdesignen är godkänd men saknas i källkodsträdet.
-5. **Kalenderåterkomst:** årlig återkomst finns; veckovis/månadsvis och redigering av en enskild förekomst kontra hela serien behöver utökas.
+4. **Widget:** implementation finns i källkodsträdet; fysisk enhetsverifiering av refresh, deep links, layout och datadelning återstår.
+5. **Kalenderåterkomst:** veckovis, månadsvis och årlig återkomst samt undantag/överskrivningar finns i källkoden; fullständig CI- och fysisk verifiering av gränsfall återstår.
 6. **Kalenderinteraktion:** tryck på aktivitet ska visa en ren detaljvy; långtryck ska erbjuda Redigera/Radera. Detta finns i test-/önskelistan och måste verifieras mot aktuell kod och fysisk enhet.
 7. **OCR-import:** extraherat innehåll måste presenteras som förslag, kunna granskas/redigeras och kräva uttrycklig bekräftelse före kalenderpost skapas.
 8. **Hälsa:** nuvarande medicinposter är kalenderposter. Bygg inte doseringsschema eller läkemedelspåminnelser utan separat, tydlig kravspecifikation.
@@ -193,10 +193,8 @@ Detta är ett avgränsat manuellt test, inte en fullständig regressionstestning
 - Granska och förbättra vinter-/säsongsheron utifrån användarens önskemål.
 
 ### P2 – Widgets
-- Implementera en riktig Widget Extension.
-- Börja med dagens och nästa familjehändelser.
-- Skapa flera storlekar/utföranden i Familjens etablerade formspråk.
-- Bestäm hur widgeten får uppdaterade data från den lokala lagringen och testa timeline-refresh.
+- Slutför fysisk verifiering av befintlig Widget Extension: storlekar, snapshotdelning, timeline-refresh, deep links och integritet.
+- Åtgärda eventuella avvikelser som hittas i enhetskontrollen; bygg inte en andra widgetimplementation parallellt.
 
 ### P3 – Gemensam familjeupplevelse
 - Ta fram separat teknisk och produktmässig plan för CloudKit private/shared databases och CKShare.

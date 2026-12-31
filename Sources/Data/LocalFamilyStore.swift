@@ -330,12 +330,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             deleteItem(item)
             return
         }
+
+        let calendar = Calendar.current
+        // A moved override is displayed on its new date, but its recurrence
+        // identity is the original scheduled date. Skipping it must remove the
+        // override and suppress that original occurrence, not the moved date.
+        let matchingOverride = occurrenceOverrides.first {
+            $0.seriesID == item.id && $0.item.startsAt == item.startsAt
+        }
+        let occurrenceDate = matchingOverride?.occurrenceDate ?? item.startsAt
         guard !skippedOccurrences.contains(where: {
-            $0.seriesID == item.id && Calendar.current.isDate($0.occurrenceDate, inSameDayAs: item.startsAt)
+            $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)
         }) else { return }
-        let previous = skippedOccurrences
-        skippedOccurrences.append(FamilyOccurrenceException(seriesID: item.id, occurrenceDate: item.startsAt))
-        if !saveToDisk() { skippedOccurrences = previous }
+
+        let previousSkips = skippedOccurrences
+        let previousOverrides = occurrenceOverrides
+        occurrenceOverrides.removeAll {
+            $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)
+        }
+        skippedOccurrences.append(FamilyOccurrenceException(seriesID: item.id, occurrenceDate: occurrenceDate))
+        if !saveToDisk() {
+            skippedOccurrences = previousSkips
+            occurrenceOverrides = previousOverrides
+        }
     }
 
     func addShoppingItem(_ title: String) {

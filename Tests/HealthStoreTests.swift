@@ -900,6 +900,12 @@ final class HealthStoreTests: XCTestCase {
         store.saveHealthRecord(record)
         let linkedCalendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
         XCTAssertTrue(store.items.contains { $0.id == linkedCalendarID })
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .record,
+            targetID: record.id, title: "Vårdbesök", firesAt: record.startsAt
+        )
+        store.saveHealthReminder(reminder)
+        XCTAssertTrue(store.healthReminders.contains { $0.id == reminder.id })
 
         var cancelled = try XCTUnwrap(store.healthRecords.first)
         cancelled.status = .cancelled
@@ -909,11 +915,13 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(store.healthRecords.first?.status, .cancelled)
         XCTAssertNil(store.healthRecords.first?.calendarItemID)
         XCTAssertFalse(store.items.contains { $0.id == linkedCalendarID })
+        XCTAssertFalse(store.healthReminders.contains { $0.id == reminder.id })
 
         let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         XCTAssertEqual(reloaded.healthRecords.first?.status, .cancelled)
         XCTAssertNil(reloaded.healthRecords.first?.calendarItemID)
         XCTAssertFalse(reloaded.items.contains { $0.id == linkedCalendarID })
+        XCTAssertFalse(reloaded.healthReminders.contains { $0.id == reminder.id })
     }
 
 }

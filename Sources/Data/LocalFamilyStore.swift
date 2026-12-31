@@ -310,7 +310,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let conflictsWithAnotherOccurrence = occurrenceOverrides.contains {
             $0.seriesID == seriesID &&
             !calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate) &&
-            $0.item.startsAt == item.startsAt
+            Int($0.item.startsAt.timeIntervalSince1970) == Int(item.startsAt.timeIntervalSince1970)
         }
         guard !conflictsWithAnotherOccurrence else {
             persistenceError = "Två tillfällen i samma serie kan inte flyttas till exakt samma starttid."

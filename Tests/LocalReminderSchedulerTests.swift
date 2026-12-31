@@ -182,4 +182,39 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidate.id, reminder.id.uuidString)
     }
 
+
+    func testDisabledHealthReminderIsNotScheduled() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var disabled = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Avstängd påminnelse", firesAt: now.addingTimeInterval(3_600)
+        )
+        disabled.isEnabled = false
+
+        XCTAssertTrue(
+            LocalReminderScheduler.makeHealthCandidates(for: [disabled], now: now).isEmpty
+        )
+    }
+
+    func testHealthReminderCandidatesUseStableOrderForEqualFireDates() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fireDate = now.addingTimeInterval(3_600)
+        let first = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Första", firesAt: fireDate,
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        )
+        let second = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Andra", firesAt: fireDate,
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        )
+
+        let candidates = LocalReminderScheduler.makeHealthCandidates(
+            for: [second, first], now: now
+        )
+
+        XCTAssertEqual(candidates.map(\\.id), [first.id.uuidString, second.id.uuidString])
+    }
+
 }

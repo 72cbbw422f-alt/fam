@@ -413,7 +413,16 @@ struct FamilyCalendarView: View {
 
     private func requiresEditScope(for item: FamilyItem) -> Bool {
         let hasRecurrenceFrequency = item.recurrenceFrequency != .none
-        return hasRecurrenceFrequency || item.isRecurringYearly
+        let isEditedOccurrence = model.occurrenceOverrides.contains {
+            $0.seriesID == item.id && $0.item.startsAt == item.startsAt
+        }
+        return hasRecurrenceFrequency || item.isRecurringYearly || isEditedOccurrence
+    }
+
+    private func originalOccurrenceDate(for item: FamilyItem) -> Date {
+        model.occurrenceOverrides.first {
+            $0.seriesID == item.id && $0.item.startsAt == item.startsAt
+        }?.occurrenceDate ?? item.startsAt
     }
 
     private var pageTitle: String {
@@ -655,7 +664,7 @@ struct FamilyCalendarView: View {
             FamilyItemEditor(item: editingItem, members: model.members, singleOccurrence: editingSingleOccurrence, initialKind: selectedKind) { title, details, location, latitude, longitude, date, kind, memberIDs, isForEveryone, responsibleMemberID, recurrenceFrequency, reminderOffsets in
                 if editingSingleOccurrence, let item = editingItem {
                     return await model.saveOccurrenceOverride(
-                        seriesID: item.id, occurrenceDate: item.startsAt, title: title,
+                        seriesID: item.id, occurrenceDate: originalOccurrenceDate(for: item), title: title,
                         details: details, location: location, latitude: latitude, longitude: longitude, startsAt: date, kind: kind,
                         memberIDs: memberIDs, isForEveryone: isForEveryone,
                         responsibleMemberID: responsibleMemberID, reminderOffsets: reminderOffsets

@@ -1253,3 +1253,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Historikposten bevaras med avbokad status; övriga statusar behåller befintligt kalenderbeteende.
 - Regressionstest `testCancelledHealthAppointmentRemovesLinkedCalendarItem` verifierar borttagning och omladdning från snapshot.
 - CI och fysisk iPhone-verifiering inväntas.
+
+
+## Kalenderredigering och ägarskap för vårdpåminnelser (2026-12-31)
+- Granskning hittade en alternativ redigeringsväg: när ett vårdbesök flyttades till en annan familjemedlem via familjekalendern uppdaterades vårdpostens ägare, men dess ärendekopplade påminnelse behöll tidigare medlem.
+- Kalenderredigeringen uppdaterar nu även ägarskapet på den kopplade vårdpåminnelsen. Synlighetsnivån bevaras.
+- Lade till regressionstest som verifierar ägarskap och synlighet efter omladdning av snapshot.
+- Kodcommit: `21980f8b31f9178d7c540183c337388769a8dd60`.
+- Testcommit: `f8a588085ffc64c986ce0d9234c0442e94152e71`.
+- CI och fysisk iPhone-verifiering inväntas.

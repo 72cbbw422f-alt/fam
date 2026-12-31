@@ -1313,3 +1313,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Projektionen flyttar nu även sluttiden med samma tidsförskjutning som starttiden och bevarar därmed händelsens varaktighet.
 - Lade till regressionstest för en två timmar lång veckohändelse som kontrollerar både nästa förekomstdatum och bibehållen varaktighet.
 - CI och fysisk iPhone-verifiering återstår.
+
+## Stabil radidentitet för återkommande kalenderförekomster (2026-12-31)
+- Kalenderprojektionen kan visa flera förekomster med samma serie-UUID. Radidentitet baserad på arrayposition var därför onödigt känslig för omordning och inskjutna rader.
+- Kalenderlistan använder nu en sammansatt identitet av serie-UUID och förekomstens effektiva starttid.
+- Berörd fil: `Sources/FamilyCalendarView.swift`.
+- Commit: `df3f952a893fb107e0d9157e42e0a8de1c696fcb`.
+- CI-körning för denna ändring har ännu inte registrerats. Fysisk iPhone-verifiering återstår.

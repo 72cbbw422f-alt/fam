@@ -1091,14 +1091,14 @@ final class HealthStoreTests: XCTestCase {
         }?.firesAt, pickupDate)
 
         store.deleteHealthPrescription(prescription.id)
-        XCTAssertEqual(store.healthPrescriptions.map(\\.id), [prescription.id])
+        XCTAssertEqual(store.healthPrescriptions.map(\.id), [prescription.id])
         XCTAssertEqual(store.medicationPickups.first?.prescriptionID, prescription.id)
         XCTAssertTrue(store.healthReminders.contains {
             $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
         })
 
         store.deleteMedicationPickup(pickup.id)
-        XCTAssertEqual(store.medicationPickups.map(\\.id), [pickup.id])
+        XCTAssertEqual(store.medicationPickups.map(\.id), [pickup.id])
         XCTAssertTrue(store.healthReminders.contains {
             $0.targetType == .medicationPickup && $0.targetID == pickup.id
         })

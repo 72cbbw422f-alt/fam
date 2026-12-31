@@ -1291,3 +1291,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testet verifierar att statusen avbrutet tar bort den länkade uthämtningspåminnelsen och att den inte återkommer efter omladdning.
 - Ingen ny produktionskod behövdes; upsert- och dedupliceringslogiken täcker båda länkade måltyperna.
 - CI och fysisk iPhone-verifiering återstår.
+
+
+## Regressionstestning av hälsodata vid persistensfel (2026-12-31)
+- Utökade HealthStoreTests med ett test som tvingar snapshot-skrivningar att misslyckas för samtliga fem hälsodataflöden: vårdärenden, recept, uthämtningar, hälsoinformation och fristående påminnelser.
+- Testet verifierar att in-memory-data återställs efter misslyckad skrivning, inklusive kalenderpost och automatiskt skapade påminnelser, samt att den befintliga filen inte skrivs över.
+- Ingen produktionskod ändrades; testet säkrar rollback-beteendet som redan finns i lagret.
+- CI och fysisk iPhone-verifiering återstår.

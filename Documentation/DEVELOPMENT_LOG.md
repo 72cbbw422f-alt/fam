@@ -1,3 +1,28 @@
+## 2026-12-31 – synkroniserad masterstatus och widget-/återkomstinventering
+
+**Granskning**
+- Jämförde masterdokumentationen med den faktiska källkodsträdsstrukturen på `test/widget-privacy-and-today-events`.
+- Bekräftade att Widget Extension finns i `WidgetExtension/CalendarFamilyWidget.swift`, med delad snapshotmodell, snapshot writer och widgettester. Den tidigare mastertexten sade felaktigt att widgeten saknades.
+- Bekräftade att veckovis och månadsvis återkomst finns i datamodellen och kalenderflödet. Den tidigare mastertexten sade felaktigt att dessa frekvenser saknades.
+- Hälsomodellerna skiljer mellan bokning/uppföljning och andra hälsoposttyper. Snapshot-integriteten verifierar kalenderlänkar mot hälsobesök och deltagare; fortsatt granskning av typ-/länkkonsistens behövs innan striktare regler införs.
+
+**Ändrat**
+- Uppdaterade `Documentation/FAMILJEN_MASTER.md` så att widgetimplementation, återkomstfunktioner, aktiv branch och distributions-/verifieringsstatus inte längre beskrivs med föråldrade uppgifter.
+- Dokumenterade att äldre CI-resultat inte bevisar att nuvarande branch-head är grön.
+- Masterdokumentets nya blob-SHA: `cc8cbf5242c4bb4e68ec72e6db7b0f33a23da7d2`.
+- Dokumentationscommit: `3c91784d849a53fd5c4572cef3162297c1440546`.
+
+**Verifiering**
+- Hämtade masterdokumentet igen efter commit och verifierade att innehållet och blob-SHA stämmer.
+- Kontrollerade push-workflow runs och commitstatus för dokumentationscommiten: inga workflow runs och inga status checks rapporterades.
+- Ingen Xcode-build eller XCTest-körning har utförts i denna miljö. Ingen fysisk iPhone-verifiering har utförts.
+- `main` är orörd.
+
+**Nästa steg**
+- Fortsätt kontrollera snapshot-integritetens regler mot samtliga HealthRecord-typer och deras kalenderkopplingar.
+- Kör CI på aktuell branch och invänta grön build/test innan kodstatus kan uppgraderas till verifierad.
+- Uppdatera därefter roadmap/testplan där de fortfarande motsäger källkoden.
+
 # Familjen – utvecklingslogg
 
 > Levande arbetslogg för beslut, implementation, buggar, testresultat och kvarstående risker. Uppdateras i samma utvecklingsgren som koden. Datum anges enligt svensk tid.

@@ -1270,3 +1270,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Persistensfel återställer även påminnelselistan tillsammans med kalender- och vårddata.
 - Två regressionstester täcker kalenderredigering till annan händelsetyp och direkt borttagning, inklusive omladdning från snapshot.
 - CI-verifiering och fysisk iPhone-testning återstår.
+
+
+## Städning av påminnelser vid avbokning direkt i Hälsa (2026-12-31)
+- Ytterligare en avbokningsväg identifierades: när en HealthRecord markerades som avbokad direkt via Hälsa togs kalenderposten bort, men record-kopplad hälsopåminnelse kunde bli kvar.
+- saveHealthRecord tar nu bort den kopplade record-påminnelsen vid status cancelled. Övriga påminnelser påverkas inte.
+- Befintligt regressionstest för avbokning utökades med kontroll av påminnelsen både före och efter snapshot-omladdning.
+- CI och fysisk iPhone-verifiering återstår.

@@ -228,3 +228,8 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - [x] Kalenderredigering som byter familjemedlem uppdaterar ägarskapet för kopplade vårdpåminnelser.
 - [x] Regressionstest verifierar påminnelseägarskap och bevarad synlighet efter omladdning.
 - [ ] CI-verifiering av commits `21980f8b31f9178d7c540183c337388769a8dd60` och `f8a588085ffc64c986ce0d9234c0442e94152e71` inväntas.
+
+
+- [x] Avbokning via kalenderredigering eller kalenderborttagning tar bort vårdpostens record-kopplade påminnelser.
+- [x] Regressionstester verifierar båda kalenderflödena och snapshot-persistens.
+- [ ] CI-verifiering av commitsna för kalenderavbokningens påminnelsestädning inväntas; fysisk iPhone-verifiering återstår.

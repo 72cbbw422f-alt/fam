@@ -202,4 +202,30 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(projectedEnd.timeIntervalSince(projected.startsAt), 2 * 60 * 60, accuracy: 1)
     }
 
+
+    func testProjectionContinuesAfterMoreThanFourHundredSkippedOccurrences() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 8)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: start, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let firstUpcoming = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let exceptions = (0...400).compactMap { week -> FamilyOccurrenceException? in
+            guard let occurrence = calendar.date(byAdding: .day, value: week * 7, to: firstUpcoming) else {
+                return nil
+            }
+            return FamilyOccurrenceException(seriesID: series.id, occurrenceDate: occurrence)
+        }
+        let expected = try XCTUnwrap(calendar.date(byAdding: .day, value: 401 * 7, to: firstUpcoming))
+
+        let projected = DashboardViewModel.project([series], from: now, skipping: exceptions)
+
+        XCTAssertEqual(projected.first?.startsAt, expected)
+    }
+
 }

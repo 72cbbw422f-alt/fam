@@ -264,6 +264,51 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertTrue(store.healthReminders.isEmpty)
     }
 
+    func testPrescriptionReassignmentKeepsLinkedPickupAndReminderOwnershipAligned() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let owner = try XCTUnwrap(store.members.first(where: { $0.role == .owner }))
+        let child = try XCTUnwrap(store.members.first(where: { $0.displayName == "Cleo" }))
+        let familyID = try XCTUnwrap(store.family?.id)
+        let dueDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: owner.id, medicationName: "Läkemedel",
+            renewalDueAt: dueDate, renewalStatus: .due, visibility: .personal
+        )
+        store.saveHealthPrescription(prescription)
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: owner.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel", dueAt: dueDate, visibility: .personal
+        )
+        store.saveMedicationPickup(pickup)
+
+        var reassigned = try XCTUnwrap(store.healthPrescriptions.first)
+        reassigned.memberID = child.id
+        reassigned.visibility = .sharedSummary
+        store.saveHealthPrescription(reassigned)
+
+        let savedPickup = try XCTUnwrap(store.medicationPickups.first)
+        XCTAssertEqual(savedPickup.memberID, child.id)
+        XCTAssertEqual(savedPickup.visibility, .sharedSummary)
+        XCTAssertEqual(savedPickup.status, .planned)
+        XCTAssertEqual(savedPickup.dueAt, dueDate)
+
+        let pickupReminder = try XCTUnwrap(store.healthReminders.first {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        })
+        XCTAssertEqual(pickupReminder.memberID, child.id)
+        XCTAssertEqual(pickupReminder.visibility, .sharedSummary)
+
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertEqual(reloaded.medicationPickups.first?.memberID, child.id)
+        XCTAssertEqual(reloaded.medicationPickups.first?.visibility, .sharedSummary)
+        XCTAssertEqual(reloaded.healthReminders.first {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        }?.memberID, child.id)
+    }
+
     func testUpdatingPrescriptionDoesNotDuplicateItsReminder() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

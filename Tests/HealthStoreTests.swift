@@ -260,9 +260,37 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertFalse(store.healthReminders.contains {
             $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
         })
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: member.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel", dueAt: dueDate
+        )
+        store.saveMedicationPickup(pickup)
+        let pickupDuplicate = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .medicationPickup,
+            targetID: pickup.id, title: "Extra uthämtningspåminnelse",
+            firesAt: dueDate.addingTimeInterval(7_200)
+        )
+        store.saveHealthReminder(pickupDuplicate)
+        XCTAssertEqual(
+            store.healthReminders.filter {
+                $0.targetType == .medicationPickup && $0.targetID == pickup.id
+            }.count,
+            1
+        )
+
+        var cancelledPickup = pickup
+        cancelledPickup.status = .cancelled
+        store.saveMedicationPickup(cancelledPickup)
+        XCTAssertFalse(store.healthReminders.contains {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        })
+
         let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         XCTAssertFalse(reloaded.healthReminders.contains {
             $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        })
+        XCTAssertFalse(reloaded.healthReminders.contains {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
         })
     }
 

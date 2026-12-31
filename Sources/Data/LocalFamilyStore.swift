@@ -895,16 +895,17 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             notifications = snapshot.notifications
             messages = snapshot.messages ?? []
         } catch {
-            // Preserve an unreadable snapshot before any later write can replace it.
+            // Preserve an unreadable snapshot and block writes until the user can
+            // recover it. Starting with an empty store must never look like success.
             let recoveryURL = fileURL.deletingLastPathComponent()
                 .appendingPathComponent("\(fileURL.lastPathComponent).corrupt-\(UUID().uuidString)")
             do {
                 try FileManager.default.moveItem(at: fileURL, to: recoveryURL)
+                persistenceError = "Familjedata kunde inte läsas. Originalfilen har sparats för återställning; nya ändringar är spärrade för att skydda dina data."
             } catch {
-                // Never overwrite the only copy if recovery preservation failed.
-                persistenceBlockedByCorruption = true
-                persistenceError = "Befintliga familjedata kunde inte återställas. Skrivningar har spärrats för att skydda originalfilen."
+                persistenceError = "Familjedata kunde inte läsas eller säkerhetskopieras. Skrivningar har spärrats för att skydda originalfilen."
             }
+            persistenceBlockedByCorruption = true
         }
     }
 

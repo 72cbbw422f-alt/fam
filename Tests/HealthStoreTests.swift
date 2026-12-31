@@ -825,6 +825,67 @@ final class HealthStoreTests: XCTestCase {
     }
 
 
+    func testCancellingHealthVisitFromCalendarRemovesRecordReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: date
+        )
+        store.saveHealthRecord(record)
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .record,
+            targetID: record.id, title: "Vårdbesök", firesAt: date
+        )
+        store.saveHealthReminder(reminder)
+        let calendarID = try XCTUnwrap(store.healthRecords.first?.calendarItemID)
+        let item = try XCTUnwrap(store.items.first { $0.id == calendarID })
+
+        store.saveCalendarItem(
+            id: item.id, title: item.title, details: item.details, startsAt: item.startsAt,
+            kind: .birthday, memberIDs: [member.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+
+        XCTAssertEqual(store.healthRecords.first?.status, .cancelled)
+        XCTAssertNil(store.healthRecords.first?.calendarItemID)
+        XCTAssertFalse(store.healthReminders.contains { $0.id == reminder.id })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertFalse(reloaded.healthReminders.contains { $0.id == reminder.id })
+    }
+
+    func testDeletingCalendarVisitRemovesRecordReminder() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let record = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: date
+        )
+        store.saveHealthRecord(record)
+        let reminder = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .record,
+            targetID: record.id, title: "Vårdbesök", firesAt: date
+        )
+        store.saveHealthReminder(reminder)
+        let item = try XCTUnwrap(store.items.first)
+
+        store.deleteItem(item)
+
+        XCTAssertEqual(store.healthRecords.first?.status, .cancelled)
+        XCTAssertNil(store.healthRecords.first?.calendarItemID)
+        XCTAssertFalse(store.healthReminders.contains { $0.id == reminder.id })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertFalse(reloaded.healthReminders.contains { $0.id == reminder.id })
+    }
+
     func testCancelledHealthAppointmentRemovesLinkedCalendarItem() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

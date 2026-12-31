@@ -1328,3 +1328,14 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Avvisningen lämnar befintligt undantag orört och sätter ett begripligt felmeddelande som visas via kalenderns vanliga sparflöde.
 - Regressionstest tillagt för att säkerställa att det andra undantaget avvisas utan att skriva över det första.
 - Testet är tillagt men inte exekverat i denna miljö. CI-körning behöver bekräftas separat.
+
+## 2026-12-31 – utökad testning av hälsopåminnelsernas schemaläggning
+
+- Lade till regressionstest som verifierar att avstängda hälsopåminnelser inte blir schemalagda.
+- Lade till test för deterministisk sortering när flera hälsopåminnelser har samma tidpunkt.
+- Lade till testskydd för att gamla hanterade notiser bara städas efter lyckade tillägg, att andra appars identifierare lämnas orörda och att hälsopåminnelser behåller stabil identifiering.
+- Granskade gemensam prioritering: kalender- och hälsopåminnelser sorteras efter brandtid och delar gränsen på 60 väntande notiser.
+- Granskade inställningsflödet: avstängning rensar både väntande och levererade hanterade notiser; aktivering begär behörighet och schemalägger båda kategorierna.
+- Ingen produktionskod ändrades i denna del.
+- Testerna är incheckade men inte verifierade av en ny CI-körning. Fysisk iPhone-verifiering återstår.
+- Ingen merge utförd.

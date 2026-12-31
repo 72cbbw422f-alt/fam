@@ -1,3 +1,21 @@
+## 2026-12-31 – roadmap avstämd mot aktuell kod
+
+**Granskning**
+- Hittade flera historiska roadmap-rader som motsade aktuell produkt- och kodstatus: EventKit-import stod som genomförd trots att Familjens kalender är fristående; veckovis/månadsvis återkomst stod som ej implementerad trots att funktionerna finns; äldre CI-run-ID:n användes som om de beskrev dagens branch.
+- Bekräftade mot aktuell kod och testplan att WidgetKit-extension och återkomstmodeller finns, medan fysisk enhetsverifiering fortfarande är öppen.
+
+**Ändrat**
+- Lade till en daterad aktuell statusbild överst i `Documentation/ROADMAP.md`.
+- Korrigerade EventKit-raderna så att de inte längre framstår som beta-funktion.
+- Korrigerade återkomststatus och ersatte äldre CI-verifieringspåståenden med krav på en ny körning på aktuell branch-head.
+- Roadmap-blob-SHA efter uppdatering: `c7eb66e9c72a2358709800123d8397aeb5f0cd9a`.
+- Dokumentationscommit: `fcf38308275d3c84a513467ee6ff76f57f8ca2e5`.
+
+**Verifiering**
+- Hämtade roadmap-filen på nytt och verifierade ny blob-SHA och aktuell statussektion.
+- Ingen CI-körning eller Xcode-test kördes av denna dokumentationsändring.
+- `main` är orörd.
+
 ## 2026-12-31 – synkroniserad masterstatus och widget-/återkomstinventering
 
 **Granskning**

@@ -148,7 +148,6 @@ final class DashboardViewModel: ObservableObject {
             }
 
             guard var occurrence = next else { return nil }
-            var attempts = 0
             var projectedCandidates: [FamilyItem] = []
             while true {
                 let isSkipped = exceptions.contains {
@@ -174,10 +173,12 @@ final class DashboardViewModel: ObservableObject {
                     break
                 }
 
-                guard attempts < 400, let candidate = nextOccurrence(after: occurrence),
+                // Every skipped or overridden date must advance to the next
+                // recurrence. Do not impose an arbitrary history limit: a
+                // long sequence of skipped occurrences must not hide the series.
+                guard let candidate = nextOccurrence(after: occurrence),
                       candidate > occurrence else { break }
                 occurrence = candidate
-                attempts += 1
             }
 
             // An override can belong to an older original date but be moved into

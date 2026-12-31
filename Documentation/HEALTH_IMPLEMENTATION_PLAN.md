@@ -219,3 +219,7 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - [x] Länkade uthämtningspåminnelser följer samma ändring utan att ändra uthämtningens status eller datum.
 - [x] Regressionstest verifierar relationerna efter omladdning.
 - [ ] CI-verifiering av commits `58d9e1ead05ea604b7fbcffdfcfe347e4928c6ab` och `760781cc253de2fc8775ef5d0f1e3a0fec477f3c` inväntas.
+
+- [x] Avbokade vårdbesök/uppföljningar tar bort sin länkade kalenderpost men bevarar vårdhistoriken.
+- [x] Regressionstest täcker avbokning och persistens efter omladdning.
+- [ ] CI-verifiering av ändringen inväntas; fysisk iPhone-verifiering återstår.

@@ -1197,3 +1197,22 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Ny CI-körning för denna commit inväntas; testresultat är ännu inte verifierat. Den tidigare CI-körningens osignerade iPhone-build och IPA-paketering passerade, men testjobbet misslyckades vid kompilering.
 - Notisgranskning: recept- och medlemsborttagning uppdaterar gemensam notisschemaläggning efter repository-operationen. Vid misslyckad persistens återställs repository-data innan FamilyStore uppdaterar och schemalägger igen. Fysisk leverans av notiser är fortsatt ej verifierad.
 - Ingen merge och ingen signerad distribution.
+
+
+## 2026-12-31 – skydd av hälsoposters kalenderkoppling
+
+**Granskning**
+- Hälsopostens inkommande `calendarItemID` användes tidigare direkt vid uppdatering och kunde därför peka om posten till en orelaterad kalenderaktivitet.
+- En ny hälsopost kunde dessutom ange ID:t för en befintlig kalenderaktivitet och skriva över den.
+
+**Ändrat**
+- Befintliga hälsoposter behåller nu den kalenderkoppling som redan finns lagrad; ett inkommande ID får inte ersätta den.
+- Nya hälsoposter avvisas om de försöker göra anspråk på ett redan existerande kalender-ID.
+- Lade till regressionstest som verifierar både avvisning av en förfalskad koppling och att en manipulerad uppdatering inte kan kapa en orelaterad kalenderpost.
+- Kodcommit: `5e7119b00bb8c1d0cbdbcce2f16e32432ed6e127`.
+- Testcommit: `f496a0819d9eef2504d552e3412528af84377f90`.
+
+**Verifiering**
+- Testet är incheckat men ännu inte verifierat av en ny CI-körning.
+- Ingen fysisk iPhone-testning har genomförts för denna ändring.
+- `main` är oförändrad; ändringen ligger på `feature/health-member-data-cleanup`.

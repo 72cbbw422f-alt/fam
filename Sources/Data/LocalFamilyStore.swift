@@ -492,6 +492,16 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.notes = Self.cleaned(updated.notes, limit: 4000)
         updated.reminderOffsets = Array(Set(updated.reminderOffsets.filter { $0 >= 0 })).sorted(by: >)
         updated.updatedAt = .now
+        let existingRecordIndex = healthRecords.firstIndex(where: { $0.id == record.id })
+        if let existingRecordIndex {
+            // The persisted relationship is authoritative. Never let a caller-supplied
+            // calendarItemID redirect a health record onto an unrelated calendar item.
+            updated.calendarItemID = healthRecords[existingRecordIndex].calendarItemID
+        } else if updated.calendarItemID != nil {
+            // New health records may not claim an existing calendar item by ID.
+            return
+        }
+
         let previousRecords = healthRecords
         let previousItems = items
         if updated.type == .appointment || updated.type == .followUp {
@@ -517,8 +527,8 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             items.removeAll { $0.id == calendarID }
             updated.calendarItemID = nil
         }
-        if let index = healthRecords.firstIndex(where: { $0.id == record.id }) {
-            healthRecords[index] = updated
+        if let existingRecordIndex {
+            healthRecords[existingRecordIndex] = updated
         } else {
             healthRecords.append(updated)
         }

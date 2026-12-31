@@ -1,5 +1,27 @@
 # Familjen roadmap
 
+> **Aktuell statuskontroll: 2026-12-31.** Äldre avsnitt nedan är historisk planering och kan innehålla inaktuella statusrader. Den här statusbilden gäller före äldre checklistor och CI-hänvisningar.
+
+## Aktuell status på `test/widget-privacy-and-today-events`
+
+- Kalendern är fristående från Apple Kalender. EventKit-läsning/import är inte del av aktuell beta.
+- Veckovis, månadsvis och årlig återkomst finns i källkoden. Förekomstundantag och redigering av enskilda förekomster har egna modeller och tester.
+- WidgetKit-extension finns i källkodsträdet med App Group-snapshot, snapshot writer och tester. Fysisk verifiering av installation, uppdatering, deep links och layout återstår.
+- Hälsomodeller och lokala CRUD-flöden finns. Dataintegritet för länkar mellan hälsoposter och kalenderposter granskas fortsatt.
+- Den aktuella branch-head som senast granskades är `ac76573740423c488c637b9380f4fd47c87ecaac`. Dokumentationsuppdateringar har därefter gjorts i denna branch.
+- För de senaste dokumentationscommits som kontrollerats rapporterades inga push-workflow runs eller status checks. Äldre CI-resultat ska därför inte räknas som verifiering av aktuell branch-head.
+- Fysisk iPhone-verifiering och signerad TestFlight-build är inte bekräftade som genomförda.
+
+## Kvarvarande huvudspår
+
+1. **Kvalitet:** få en aktuell grön CI-körning på branchens senaste kod, fortsätt regressionsgranska persistens och dataintegritet.
+2. **Enhetstest:** genomför den lokala testmatrisen på signerad fysisk iPhone, inklusive widget, notiser, OCR, kalender och återstart.
+3. **OCR:** färdigställ och verifiera flödet från bild/PDF till granskningsbart förslag och uttryckligt godkännande.
+4. **Snabbregistrering:** minska antalet tryck för att skapa en kalenderhändelse.
+5. **Distribution:** verifiera signing, Codemagic och TestFlight-konfiguration för Familjen.
+6. **Gemensam familj:** CloudKit/CKShare, delning mellan två Apple-ID:n, konflikthantering och migrering är fortsatt ett separat framtida arbete. Börja inte migreringen utan uttryckligt produktbeslut.
+
+
 ## Local-first beta
 - [x] Native SwiftUI app and Scandinavian Premium visual direction
 - [x] Local family setup without sign-in or invitation codes
@@ -9,7 +31,7 @@
 - [x] Yearly birthdays, including 29 February birthdays observed on 28 February in non-leap years
 - [x] On-device OCR for screenshots; images are not uploaded
 - [x] Per-activity reminder choices (one week, one day, one hour, 15 minutes, at start)
-- [x] Apple Calendar read-only import for upcoming events
+- [ ] Apple Calendar integration: intentionally excluded from the current beta; do not implement EventKit import
 - [x] Local family group chat and private conversation UI (device-local prototype only)
 - [x] Add a provider-neutral `FamilyRepository` contract and local repository factory
 - [x] Inject the repository contract into dashboard, calendar, shopping and notification view models
@@ -35,7 +57,7 @@ Each iPhone stores its own independent family data. There is no shared calendar,
 - [ ] CloudKit-backed family group and private messaging, read state and cross-device sync
 - [ ] Safe migration from each phone's local data to CloudKit
 - [ ] Conflict handling and family membership permissions
-- [x] Apple Calendar read-only integration via EventKit (calendar selection still pending)
+- [ ] Apple Calendar/EventKit integration is intentionally excluded from the current beta
 - [ ] Push notifications if needed after CloudKit and Apple Developer setup
 
 ## Planerad funktion: familjemedlemmar i kalendern
@@ -59,14 +81,14 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 
 ### Befintligt som ska byggas vidare på
 - Familjeprofiler för vuxna och barn finns redan i `FamilyMembersView`; återanvänd den befintliga hanteringen i Inställningar i stället för att skapa ett parallellt profilsystem.
-- Kalendern har redan aktivitetskategorier, lokal påminnelsehantering och läsning av Apple Kalender via EventKit.
+- Kalendern har aktivitetskategorier och lokal påminnelsehantering. Den aktuella betan använder inte EventKit och läser inte Apple Kalender.
 - Lokal OCR finns redan i projektet. Nästa steg bör vara ett granskat importflöde, inte en separat OCR-funktion.
 - Repository-abstraktion finns, men local-first-betan har ännu inte gemensam data mellan telefoner.
 
 ### Prioritering
 
 #### P0 – kvalitet och grund
-- [ ] Slutför verifiering av de senast tillagda födelsedagsregressionstesterna i CI; senaste kända run `43941033673` avbröts och räknas inte som godkänd.
+- [ ] Kör aktuell CI för hela testsviten; äldre run-ID:n gäller inte som verifiering av dagens branch-head.
 - [x] Förhindra dataförlust när en familjeprofil tas bort: behåll kalenderhändelser och rensa endast personkopplingen (test verifierat i run 43950845036).
 - [ ] Fortsätt regressionstesta lokal persistens, kalenderredigering och notiser innan större funktionsbyggen. FAM-018 gör skrivfel synliga; dess nya test inväntar CI.
 
@@ -77,13 +99,13 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Skilj på deltagare/berörda personer och ansvarig vuxen för händelsen (implementation incheckad; CI-verifiering inväntas).
 - [x] Bakåtkompatibel datamodell från nuvarande `memberID` till stöd för flera personer; bevara befintliga snapshots och poster (implementation incheckad; CI-verifiering inväntas).
 - [x] Lägg till separat plats-/adressfält för kalenderhändelser, med bakåtkompatibel lokal lagring och visning i kalenderlistan (FAM-022; CI inväntas).
-- [x] Stöd årlig återkomst även för vanliga kalenderhändelser, inte bara födelsedagar (FAM-023; CI inväntas).\n- [ ] Utöka återkomst med veckovis/månadsvis och stöd för att ändra en förekomst eller hela serien; kräver en separat serie-/förekomstmodell.
+- [x] Stöd årlig återkomst även för vanliga kalenderhändelser, inte bara födelsedagar (FAM-023; CI inväntas).\n- [x] Veckovis/månadsvis återkomst och redigering av enskild förekomst eller serie finns i aktuell kod; fortsatt gränsfalls- och enhetsverifiering återstår.
 
 #### P2 – minska manuellt arbete och förbättra iOS-åtkomst
 - [ ] Bygg vidare på befintlig OCR till ett importflöde: bild/PDF → extraherat förslag på titel, datum, tid och plats → användaren granskar → väljer familjemedlem → sparar.
 - [x] Implementera grund för WidgetKit-kalenderwidget i separat extension med App Group-snapshot, tre storlekar och tester (CI #1050, #1051 och #1052 godkända på aktuell utvecklingsgren; fysisk enhetstestning av installation, App Group och deep link kräver signerad build).
 - [ ] Lägg till snabbregistrering av händelser med rimliga standardvärden och så få tryck som möjligt.
-- [ ] Undersök prenumeration/import av externa kalendrar (t.ex. iCal/ICS) med tydlig källa och utan att blanda ihop importerade poster med Familjens egna.
+- [ ] Extern kalenderprenumeration/import (iCal/ICS) är en möjlig framtida produktutökning, inte ett krav för nuvarande beta.
 
 #### P3 – samordning och utökning
 - [ ] Aktivitetsflöde som visar vem som lagt till eller ändrat en händelse, när gemensam synk finns.
@@ -110,8 +132,8 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [x] Exponera lagringsfel genom repository och FamilyStore.
 - [x] Visa en varning på dashboarden när en ändring inte kunde sparas.
 - [x] Lägg till regressionstest som säkerställer att ett skrivfel exponeras och att befintlig blockeringsfil inte skrivs över.
-- [ ] Verifiera FAM-018 i CI på aktuell commit.
-- **Viktig begränsning:** vid skrivfel behålls ändringen i minnet och användaren varnas; full rollback av den aktuella mutationen ingår inte ännu.
+- [ ] Verifiera lagringsfelshanteringen i en aktuell grön CI-körning.
+- **Verifieringskrav:** kontrollera rollback/återställning för varje mutation vid misslyckad persistens; markera inte beteendet godkänt utan aktuell testkörning.
 
 
 ## Kvalitetsrunda: transaktionella kalenderändringar (2026-11-17)
@@ -128,7 +150,7 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 ## Kalender: årlig återkomst (2026-11-17)
 - [x] Tillåt årlig återkomst för samtliga kalenderkategorier, med bevarat ursprungligt datumankare (FAM-023; CI inväntas).
 - [x] Testa projektion och redigering av en återkommande händelse som inte är en födelsedag.
-- [ ] Veckovis/månadsvis återkomst och val mellan att redigera en förekomst eller hela serien återstår.
+- [x] Veckovis/månadsvis återkomst och val mellan en förekomst eller hela serien finns i aktuell kod; se aktuella regressionstester.
 
 ## Kalender: platsuppgifter (2026-11-17)
 - [x] Lägg till separat valfritt plats-/adressfält, skilt från anteckningar (FAM-022; CI inväntas).

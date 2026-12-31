@@ -332,6 +332,51 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertNil(store.persistenceError)
     }
 
+    func testHealthRecordCannotClaimOrHijackUnrelatedCalendarItem() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        store.saveCalendarItem(
+            id: nil, title: "Familjeaktivitet", details: nil, startsAt: date,
+            kind: .event, memberIDs: [member.id], isForEveryone: false,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: []
+        )
+        let unrelatedItem = try XCTUnwrap(store.items.first)
+
+        let forgedRecord = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Försök att kapa kalenderpost", startsAt: date,
+            calendarItemID: unrelatedItem.id
+        )
+        store.saveHealthRecord(forgedRecord)
+
+        XCTAssertTrue(store.healthRecords.isEmpty)
+        XCTAssertEqual(store.items.first?.id, unrelatedItem.id)
+        XCTAssertEqual(store.items.first?.title, "Familjeaktivitet")
+
+        let legitimateRecord = HealthRecord(
+            familyID: familyID, memberID: member.id, type: .appointment,
+            title: "Vårdbesök", startsAt: date.addingTimeInterval(3_600)
+        )
+        store.saveHealthRecord(legitimateRecord)
+        let savedRecord = try XCTUnwrap(store.healthRecords.first)
+        let legitimateCalendarID = try XCTUnwrap(savedRecord.calendarItemID)
+
+        var tamperedUpdate = savedRecord
+        tamperedUpdate.calendarItemID = unrelatedItem.id
+        tamperedUpdate.title = "Uppdaterat vårdbesök"
+        store.saveHealthRecord(tamperedUpdate)
+
+        XCTAssertEqual(store.healthRecords.count, 1)
+        XCTAssertEqual(store.healthRecords.first?.calendarItemID, legitimateCalendarID)
+        XCTAssertEqual(store.items.first(where: { $0.id == unrelatedItem.id })?.title, "Familjeaktivitet")
+        XCTAssertEqual(store.items.first(where: { $0.id == legitimateCalendarID })?.title, "Uppdaterat vårdbesök")
+    }
+
     func testHealthAppointmentCreatesUpdatesAndDeletesLinkedCalendarItem() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

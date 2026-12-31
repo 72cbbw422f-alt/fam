@@ -505,7 +505,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousRecords = healthRecords
         let previousItems = items
         let previousReminders = healthReminders
-        if updated.type == .appointment || updated.type == .followUp {
+        if (updated.type == .appointment || updated.type == .followUp) && updated.status != .cancelled {
             let calendarID = updated.calendarItemID ?? UUID()
             updated.calendarItemID = calendarID
             let calendarItem = FamilyItem(

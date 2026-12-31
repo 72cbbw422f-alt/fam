@@ -93,6 +93,44 @@ final class OccurrenceOverrideRestorationTests: XCTestCase {
         XCTAssertNotNil(store.persistenceError)
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }
+    func testSavingSecondOverrideAtSameStartTimeIsRejected() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        let anchor = Date(timeIntervalSince1970: 1_800_000_000)
+        store.saveCalendarItem(
+            id: nil, title: "Veckomöte", details: nil, startsAt: anchor,
+            kind: .event, memberIDs: [], isForEveryone: true,
+            responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let series = try XCTUnwrap(store.items.first)
+        let firstOriginal = anchor.addingTimeInterval(7 * 86_400)
+        let secondOriginal = anchor.addingTimeInterval(14 * 86_400)
+        let sharedMovedDate = anchor.addingTimeInterval(20 * 86_400)
+
+        var firstOverride = series
+        firstOverride.title = "Första tillfället"
+        firstOverride.startsAt = sharedMovedDate
+        firstOverride.recurrenceFrequency = .none
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: firstOriginal, item: firstOverride
+        )
+
+        var secondOverride = series
+        secondOverride.title = "Andra tillfället"
+        secondOverride.startsAt = sharedMovedDate
+        secondOverride.recurrenceFrequency = .none
+        store.saveOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: secondOriginal, item: secondOverride
+        )
+
+        XCTAssertEqual(store.occurrenceOverrides.count, 1)
+        XCTAssertEqual(store.occurrenceOverrides.first?.occurrenceDate, firstOriginal)
+        XCTAssertNotNil(store.persistenceError)
+    }
+
     func testSkippingMovedOverrideUsesOriginalOccurrenceDate() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -1339,3 +1339,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Ingen produktionskod ändrades i denna del.
 - Testerna är incheckade men inte verifierade av en ny CI-körning. Fysisk iPhone-verifiering återstår.
 - Ingen merge utförd.
+
+## 2027-01-01 – rollback för ändringar och borttagning av recept och uthämtningar
+- Utökade regressionstesterna till att omfatta misslyckad persistens vid uppdatering och borttagning av recept samt läkemedelsuthämtning.
+- Testet verifierar att statusändringar och borttagning av länkade påminnelser återställs när snapshot-skrivningen misslyckas, och att uthämtningens receptkoppling inte tappas.
+- Produktionslogiken ändrades inte; befintlig rollback säkras med direkt testtäckning.
+- Testet är incheckat men ännu inte exekverat eller CI-verifierat. Fysisk iPhone-verifiering återstår.
+- Ingen merge utförd.

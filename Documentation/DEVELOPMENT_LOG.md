@@ -1277,3 +1277,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - saveHealthRecord tar nu bort den kopplade record-påminnelsen vid status cancelled. Övriga påminnelser påverkas inte.
 - Befintligt regressionstest för avbokning utökades med kontroll av påminnelsen både före och efter snapshot-omladdning.
 - CI och fysisk iPhone-verifiering återstår.
+
+
+## Unika påminnelser för länkade hälsomål (2026-12-31)
+- Granskningen hittade att manuellt sparade påminnelser kunde skapa flera påminnelser för samma recept eller läkemedelsuthämtning. Senare statusändringar riskerade då att bara rensa en av dubbletterna.
+- `saveHealthReminder` ersätter nu äldre påminnelser för samma länkade mål. Upsert-flödet uppdaterar eller tar bort samtliga matchande poster och behåller högst en aktiv påminnelse per mål.
+- Nytt regressionstest skapar en dubblett, verifierar unikheten och kontrollerar att statusen förnyat tar bort den länkade påminnelsen även efter snapshot-omladdning.
+- CI och fysisk iPhone-verifiering återstår.

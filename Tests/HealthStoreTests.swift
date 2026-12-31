@@ -1050,4 +1050,60 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertFalse(reloaded.healthReminders.contains { $0.id == reminder.id })
     }
 
+    func testPrescriptionAndPickupUpdatesAndDeletesRollBackWhenPersistenceFails() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let renewalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let pickupDate = renewalDate.addingTimeInterval(86_400)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel",
+            renewalDueAt: renewalDate, renewalStatus: .due
+        )
+        store.saveHealthPrescription(prescription)
+        let pickup = MedicationPickup(
+            familyID: familyID, memberID: member.id, prescriptionID: prescription.id,
+            medicationName: "Läkemedel", dueAt: pickupDate
+        )
+        store.saveMedicationPickup(pickup)
+        XCTAssertEqual(store.healthReminders.count, 2)
+
+        // Keep the seeded snapshot intact while forcing all subsequent writes to fail.
+        try FileManager.default.removeItem(at: directory)
+        try Data("preserve".utf8).write(to: directory)
+
+        var renewed = prescription
+        renewed.renewalStatus = .renewed
+        store.saveHealthPrescription(renewed)
+        XCTAssertEqual(store.healthPrescriptions.first?.renewalStatus, .due)
+        XCTAssertEqual(store.healthReminders.first {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        }?.firesAt, renewalDate)
+
+        var collected = pickup
+        collected.status = .collected
+        store.saveMedicationPickup(collected)
+        XCTAssertEqual(store.medicationPickups.first?.status, .planned)
+        XCTAssertEqual(store.healthReminders.first {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        }?.firesAt, pickupDate)
+
+        store.deleteHealthPrescription(prescription.id)
+        XCTAssertEqual(store.healthPrescriptions.map(\\.id), [prescription.id])
+        XCTAssertEqual(store.medicationPickups.first?.prescriptionID, prescription.id)
+        XCTAssertTrue(store.healthReminders.contains {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        })
+
+        store.deleteMedicationPickup(pickup.id)
+        XCTAssertEqual(store.medicationPickups.map(\\.id), [pickup.id])
+        XCTAssertTrue(store.healthReminders.contains {
+            $0.targetType == .medicationPickup && $0.targetID == pickup.id
+        })
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "preserve")
+        XCTAssertNotNil(store.persistenceError)
+    }
+
 }

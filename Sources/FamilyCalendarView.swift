@@ -556,7 +556,9 @@ struct FamilyCalendarView: View {
         return AnyView(
             ForEach(groupedVisibleItems, id: \.date) { group in
                 Section {
-                    ForEach(group.items) { item in
+                    // Multiple projected occurrences share the series UUID. Use the
+                    // row position within this date group for stable, distinct list identity.
+                    ForEach(Array(group.items.enumerated()), id: \.offset) { _, item in
                         calendarItemRow(item)
                     }
                 } header: {

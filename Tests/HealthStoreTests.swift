@@ -225,6 +225,47 @@ final class HealthStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.healthReminders.count, 1)
     }
 
+    func testSavingLinkedReminderReplacesDuplicateTargetAndStatusChangeRemovesAll() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        let member = try XCTUnwrap(store.members.first)
+        let familyID = try XCTUnwrap(store.family?.id)
+        let dueDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let prescription = HealthPrescription(
+            familyID: familyID, memberID: member.id, medicationName: "Läkemedel",
+            renewalDueAt: dueDate, renewalStatus: .due
+        )
+        store.saveHealthPrescription(prescription)
+
+        let duplicate = HealthReminder(
+            familyID: familyID, memberID: member.id, targetType: .prescriptionRenewal,
+            targetID: prescription.id, title: "Extra receptpåminnelse",
+            firesAt: dueDate.addingTimeInterval(3_600)
+        )
+        store.saveHealthReminder(duplicate)
+
+        XCTAssertEqual(
+            store.healthReminders.filter {
+                $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+            }.count,
+            1
+        )
+        XCTAssertTrue(store.healthReminders.contains { $0.id == duplicate.id })
+
+        var renewed = prescription
+        renewed.renewalStatus = .renewed
+        store.saveHealthPrescription(renewed)
+
+        XCTAssertFalse(store.healthReminders.contains {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        })
+        let reloaded = LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json"))
+        XCTAssertFalse(reloaded.healthReminders.contains {
+            $0.targetType == .prescriptionRenewal && $0.targetID == prescription.id
+        })
+    }
+
     func testPrescriptionAndPickupCreateIndependentLinkedReminders() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

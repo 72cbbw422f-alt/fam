@@ -1284,3 +1284,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - `saveHealthReminder` ersätter nu äldre påminnelser för samma länkade mål. Upsert-flödet uppdaterar eller tar bort samtliga matchande poster och behåller högst en aktiv påminnelse per mål.
 - Nytt regressionstest skapar en dubblett, verifierar unikheten och kontrollerar att statusen förnyat tar bort den länkade påminnelsen även efter snapshot-omladdning.
 - CI och fysisk iPhone-verifiering återstår.
+
+
+## Utökad testning av dubbletter för uthämtningspåminnelser (2026-12-31)
+- Regressionstestet för unika länkade hälsopåminnelser utökades till att även skapa en dubblett för läkemedelsuthämtning.
+- Testet verifierar att statusen avbrutet tar bort den länkade uthämtningspåminnelsen och att den inte återkommer efter omladdning.
+- Ingen ny produktionskod behövdes; upsert- och dedupliceringslogiken täcker båda länkade måltyperna.
+- CI och fysisk iPhone-verifiering återstår.

@@ -202,3 +202,11 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - Rader för vårdärenden visar nu det valda platsnamnet (`location`) i stället för det äldre mottagningsfältet (`clinic`). Det gör att platsen som väljs via Apple Kartor syns direkt i listan.
 - Berörd fil: `Sources/FamilyHealthView.swift`.
 - Ändringen behöver verifieras i CI. Ingen fysisk iPhone-verifiering är gjord.
+
+
+## Integritetskontroll – kalenderkoppling för hälsoposter (2026-12-31)
+- [x] Befintliga hälsoposters kalenderkoppling hämtas från lagrad post vid uppdatering, inte från ett inkommande värde.
+- [x] Nya hälsoposter får inte göra anspråk på ett redan existerande kalender-ID.
+- [x] Regressionstest täcker både försök att kapa en orelaterad kalenderpost vid skapande och vid uppdatering.
+- [ ] Kör CI på commit `f496a0819d9eef2504d552e3412528af84377f90`; kod och test är incheckade men inte CI-verifierade.
+- [ ] Fysisk iPhone-verifiering återstår.

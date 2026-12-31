@@ -647,7 +647,7 @@ struct FamilyCalendarView: View {
             Text("Välj om ändringen ska gälla det här datumet eller alla framtida tillfällen i serien.")
         }
         .confirmationDialog("Ta bort aktivitet?", isPresented: $showDeleteConfirmation, presenting: pendingDeletion) { item in
-            if item.recurrenceFrequency != .none || item.isRecurringYearly {
+            if requiresEditScope(for: item) {
                 Button("Bara detta tillfälle", role: .destructive) {
                     Task { await model.skipOccurrence(item) }
                 }
@@ -661,7 +661,7 @@ struct FamilyCalendarView: View {
             }
             Button("Avbryt", role: .cancel) { pendingDeletion = nil }
         } message: { item in
-            Text(item.recurrenceFrequency != .none || item.isRecurringYearly
+            Text(requiresEditScope(for: item)
                  ? "Du kan ta bort bara det här datumet eller hela den återkommande serien."
                  : "Aktiviteten tas bort från familjens kalender.")
         }

@@ -233,3 +233,8 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - [x] Avbokning via kalenderredigering eller kalenderborttagning tar bort vårdpostens record-kopplade påminnelser.
 - [x] Regressionstester verifierar båda kalenderflödena och snapshot-persistens.
 - [ ] CI-verifiering av commitsna för kalenderavbokningens påminnelsestädning inväntas; fysisk iPhone-verifiering återstår.
+
+
+- [x] Direkt avbokning av vårdpost i Hälsa tar bort dess record-kopplade påminnelse.
+- [x] Regressionstest kontrollerar att påminnelsen inte återkommer efter snapshot-omladdning.
+- [ ] CI-verifiering av avbokningsfixen inväntas; fysisk iPhone-verifiering återstår.

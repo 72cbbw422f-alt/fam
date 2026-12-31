@@ -504,6 +504,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
         let previousRecords = healthRecords
         let previousItems = items
+        let previousReminders = healthReminders
         if updated.type == .appointment || updated.type == .followUp {
             let calendarID = updated.calendarItemID ?? UUID()
             updated.calendarItemID = calendarID
@@ -532,9 +533,19 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         } else {
             healthRecords.append(updated)
         }
+        // Record-linked reminders follow the record's member and visibility.
+        // Otherwise a reassigned record could leave a reminder owned by another member.
+        for index in healthReminders.indices where
+            healthReminders[index].targetType == .record &&
+            healthReminders[index].targetID == updated.id {
+            healthReminders[index].memberID = updated.memberID
+            healthReminders[index].visibility = updated.visibility
+            healthReminders[index].updatedAt = .now
+        }
         if !saveToDisk() {
             healthRecords = previousRecords
             items = previousItems
+            healthReminders = previousReminders
         }
     }
 

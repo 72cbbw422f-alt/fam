@@ -1245,3 +1245,11 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Nytt test är incheckat men ännu inte CI-verifierat.
 - Fysisk iPhone-verifiering återstår.
+
+
+## Avbokade vårdbesök och kalenderkoppling (2026-12-31)
+- Ett avbokat vårdbesök eller en avbokad uppföljning ska inte ha en aktiv kalenderpost.
+- `saveHealthRecord` tar nu bort den länkade kalenderposten och nollställer `calendarItemID` när status ändras till `cancelled`.
+- Historikposten bevaras med avbokad status; övriga statusar behåller befintligt kalenderbeteende.
+- Regressionstest `testCancelledHealthAppointmentRemovesLinkedCalendarItem` verifierar borttagning och omladdning från snapshot.
+- CI och fysisk iPhone-verifiering inväntas.

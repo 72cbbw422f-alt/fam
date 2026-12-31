@@ -146,6 +146,42 @@ final class OccurrenceOverrideTests: XCTestCase {
     }
 
 
+    func testMultipleUpcomingOverridesInSameSeriesAreAllProjected() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 8)))
+        let firstOriginal = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let secondOriginal = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9)))
+        let firstMoved = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 11)))
+        let secondMoved = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 13)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        var firstItem = series
+        firstItem.title = "Första flyttade mötet"
+        firstItem.startsAt = firstMoved
+        firstItem.recurrenceFrequency = .none
+        var secondItem = series
+        secondItem.title = "Andra flyttade mötet"
+        secondItem.startsAt = secondMoved
+        secondItem.recurrenceFrequency = .none
+        let overrides = [
+            FamilyOccurrenceOverride(seriesID: series.id, occurrenceDate: firstOriginal, item: firstItem),
+            FamilyOccurrenceOverride(seriesID: series.id, occurrenceDate: secondOriginal, item: secondItem)
+        ]
+
+        let projected = DashboardViewModel.project([series], from: now, overrides: overrides)
+
+        XCTAssertEqual(projected.filter { $0.title == "Första flyttade mötet" }.count, 1)
+        XCTAssertEqual(projected.filter { $0.title == "Andra flyttade mötet" }.count, 1)
+        XCTAssertTrue(projected.contains { $0.startsAt == firstMoved })
+        XCTAssertTrue(projected.contains { $0.startsAt == secondMoved })
+    }
+
     func testRecurringProjectionPreservesEventDuration() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current

@@ -1298,3 +1298,10 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Testet verifierar att in-memory-data återställs efter misslyckad skrivning, inklusive kalenderpost och automatiskt skapade påminnelser, samt att den befintliga filen inte skrivs över.
 - Ingen produktionskod ändrades; testet säkrar rollback-beteendet som redan finns i lagret.
 - CI och fysisk iPhone-verifiering återstår.
+
+
+## Dubblett av flyttad återkommande kalenderförekomst (2026-12-31)
+- Granskningen av återkommande händelser hittade att en flyttad förekomst kunde läggas till två gånger i projektionen: en gång när ursprungsdatumet påträffades och en gång när alla sparade undantag lades till efteråt.
+- Projektionen lägger nu till sparade undantag endast via den gemensamma insamlingen. Den ordinarie förekomsten hoppas över när ett undantag finns, så en flyttad aktivitet visas bara en gång.
+- Lade till regressionstest som verifierar att en flyttad kommande förekomst förekommer exakt en gång och att nästa ordinarie förekomst fortfarande visas.
+- CI och fysisk iPhone-verifiering återstår.

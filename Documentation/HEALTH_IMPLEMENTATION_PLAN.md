@@ -210,3 +210,7 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - [x] Regressionstest täcker både försök att kapa en orelaterad kalenderpost vid skapande och vid uppdatering.
 - [ ] Kör CI på commit `f496a0819d9eef2504d552e3412528af84377f90`; kod och test är incheckade men inte CI-verifierade.
 - [ ] Fysisk iPhone-verifiering återstår.
+
+- [x] Ärendekopplade hälsopåminnelser följer hälsopostens familjemedlem och synlighetsnivå vid uppdatering.
+- [x] Rollback återställer även hälsopåminnelser om snapshot-skrivning misslyckas.
+- [ ] CI-verifiering av commits `a6eb26834ae0161973b12e882128d734e5fff97b` och `68f3f4c754c270fa518a3960f747ca544ced7174` inväntas.

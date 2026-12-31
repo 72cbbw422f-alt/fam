@@ -164,7 +164,12 @@ final class DashboardViewModel: ObservableObject {
                 // the same moved occurrence twice.
                 if matchingOverride == nil && !isSkipped {
                     var projected = item
+                    let occurrenceShift = occurrence.timeIntervalSince(item.startsAt)
                     projected.startsAt = occurrence
+                    // Preserve the event's duration for each generated occurrence.
+                    // Without shifting endsAt too, multi-hour or all-day events
+                    // inherit the original series end date and render incorrectly.
+                    projected.endsAt = item.endsAt?.addingTimeInterval(occurrenceShift)
                     projectedCandidates.append(projected)
                     break
                 }

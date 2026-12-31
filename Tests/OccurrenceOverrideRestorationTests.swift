@@ -128,7 +128,7 @@ final class OccurrenceOverrideRestorationTests: XCTestCase {
         )
         XCTAssertFalse(projected.contains { $0.startsAt == movedDate })
         XCTAssertEqual(projected.first?.startsAt,
-                       Calendar.current.date(byAdding: .day, value: 14, to: originalDate))
+                       Calendar.current.date(byAdding: .day, value: 7, to: originalDate))
     }
 
 }

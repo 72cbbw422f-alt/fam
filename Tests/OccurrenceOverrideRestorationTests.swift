@@ -120,7 +120,9 @@ final class OccurrenceOverrideRestorationTests: XCTestCase {
 
         var secondOverride = series
         secondOverride.title = "Andra tillfället"
-        secondOverride.startsAt = sharedMovedDate
+        // Different Date values within the same displayed identity second
+        // must be rejected because the calendar row key truncates to seconds.
+        secondOverride.startsAt = sharedMovedDate.addingTimeInterval(0.5)
         secondOverride.recurrenceFrequency = .none
         store.saveOccurrenceOverride(
             seriesID: series.id, occurrenceDate: secondOriginal, item: secondOverride

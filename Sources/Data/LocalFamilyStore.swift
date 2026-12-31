@@ -756,6 +756,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.title = title
         updated.updatedAt = .now
         let previous = healthReminders
+        if reminder.targetType != .custom, let targetID = reminder.targetID {
+            // A linked health target has one reminder identity. Replace older
+            // duplicates instead of allowing multiple notifications for one target.
+            healthReminders.removeAll {
+                $0.targetType == reminder.targetType &&
+                $0.targetID == targetID &&
+                $0.id != reminder.id
+            }
+        }
         if let index = healthReminders.firstIndex(where: { $0.id == reminder.id }) {
             healthReminders[index] = updated
         } else {
@@ -778,20 +787,28 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         firesAt: Date?,
         visibility: HealthVisibility
     ) {
-        if let index = healthReminders.firstIndex(where: {
-            $0.targetType == targetType && $0.targetID == targetID
-        }) {
-            guard let firesAt else {
+        let matchingIndices = healthReminders.indices.filter {
+            healthReminders[$0].targetType == targetType &&
+            healthReminders[$0].targetID == targetID
+        }
+        guard let firesAt else {
+            for index in matchingIndices.reversed() {
                 healthReminders.remove(at: index)
-                return
             }
-            healthReminders[index].memberID = memberID
-            healthReminders[index].title = title
-            healthReminders[index].firesAt = firesAt
-            healthReminders[index].isEnabled = true
-            healthReminders[index].visibility = visibility
-            healthReminders[index].updatedAt = .now
-        } else if let firesAt {
+            return
+        }
+
+        if let firstIndex = matchingIndices.first {
+            healthReminders[firstIndex].memberID = memberID
+            healthReminders[firstIndex].title = title
+            healthReminders[firstIndex].firesAt = firesAt
+            healthReminders[firstIndex].isEnabled = true
+            healthReminders[firstIndex].visibility = visibility
+            healthReminders[firstIndex].updatedAt = .now
+            for index in matchingIndices.dropFirst().reversed() {
+                healthReminders.remove(at: index)
+            }
+        } else {
             healthReminders.append(HealthReminder(
                 familyID: family?.id ?? UUID(), memberID: memberID,
                 targetType: targetType, targetID: targetID, title: title,

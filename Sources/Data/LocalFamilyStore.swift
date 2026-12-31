@@ -197,6 +197,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousHealthReminders = healthReminders
         if let id, let index = items.firstIndex(where: { $0.id == id }) {
             let previousSeriesStart = items[index].startsAt
             let previousFrequency = items[index].recurrenceFrequency
@@ -236,9 +237,13 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                         healthReminders[reminderIndex].updatedAt = .now
                     }
                 } else {
+                    let recordID = healthRecords[healthIndex].id
                     healthRecords[healthIndex].calendarItemID = nil
                     healthRecords[healthIndex].status = .cancelled
                     healthRecords[healthIndex].updatedAt = .now
+                    healthReminders.removeAll {
+                        $0.targetType == .record && $0.targetID == recordID
+                    }
                 }
             }
         } else {
@@ -261,6 +266,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            healthReminders = previousHealthReminders
         }
     }
 
@@ -269,20 +275,28 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousHealthReminders = healthReminders
         items.removeAll { $0.id == item.id }
         skippedOccurrences.removeAll { $0.seriesID == item.id }
         occurrenceOverrides.removeAll { $0.seriesID == item.id }
         // A calendar deletion cancels the linked health appointment but keeps its history.
+        let cancelledRecordIDs = healthRecords
+            .filter { $0.calendarItemID == item.id }
+            .map(\.id)
         for index in healthRecords.indices where healthRecords[index].calendarItemID == item.id {
             healthRecords[index].calendarItemID = nil
             healthRecords[index].status = .cancelled
             healthRecords[index].updatedAt = .now
+        }
+        healthReminders.removeAll {
+            $0.targetType == .record && $0.targetID.map(cancelledRecordIDs.contains) == true
         }
         if !saveToDisk() {
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            healthReminders = previousHealthReminders
         }
     }
 

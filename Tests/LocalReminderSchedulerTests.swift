@@ -111,4 +111,29 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidate.fireDate, movedDate.addingTimeInterval(-3600))
     }
 
+
+    func testHealthReminderCandidatesExcludePastAndSortByFireDate() throws {
+        let familyID = UUID()
+        let memberID = UUID()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let later = HealthReminder(
+            familyID: familyID, memberID: memberID, targetType: .custom,
+            title: "Senare påminnelse", firesAt: now.addingTimeInterval(7_200)
+        )
+        let earlier = HealthReminder(
+            familyID: familyID, memberID: memberID, targetType: .custom,
+            title: "Tidigare påminnelse", firesAt: now.addingTimeInterval(3_600)
+        )
+        let expired = HealthReminder(
+            familyID: familyID, memberID: memberID, targetType: .custom,
+            title: "Utgången påminnelse", firesAt: now.addingTimeInterval(-3_600)
+        )
+
+        let candidates = LocalReminderScheduler.makeHealthCandidates(
+            for: [later, expired, earlier], now: now
+        )
+
+        XCTAssertEqual(candidates.map { $0.reminder.id }, [earlier.id, later.id])
+    }
+
 }

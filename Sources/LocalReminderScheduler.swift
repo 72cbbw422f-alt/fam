@@ -166,6 +166,18 @@ enum LocalReminderScheduler {
                 content.body = "Du har ett hälsoärende att följa upp."
             }
             content.sound = .default
+            switch candidate {
+            case .health(let value):
+                content.userInfo = [
+                    "familjen.destination": "health",
+                    "familjen.reminderID": value.reminder.id.uuidString
+                ]
+            case .calendar(let value):
+                content.userInfo = [
+                    "familjen.destination": "calendar",
+                    "familjen.itemID": value.item.id.uuidString
+                ]
+            }
 
             var calendar = Calendar.current
             calendar.timeZone = .current
@@ -231,5 +243,27 @@ enum LocalReminderScheduler {
             .filter { $0.hasPrefix(identifierPrefix) || $0.hasPrefix(healthIdentifierPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+}
+
+
+@MainActor
+final class FamiljenNotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = FamiljenNotificationRouter()
+    static let openHealthReminder = Notification.Name("familjen.openHealthReminder")
+    static let openCalendarItem = Notification.Name("familjen.openCalendarItem")
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let info = response.notification.request.content.userInfo
+        if let reminderID = info["familjen.reminderID"] as? String {
+            NotificationCenter.default.post(name: Self.openHealthReminder, object: nil, userInfo: ["id": reminderID])
+        } else if let itemID = info["familjen.itemID"] as? String {
+            NotificationCenter.default.post(name: Self.openCalendarItem, object: nil, userInfo: ["id": itemID])
+        }
+        completionHandler()
     }
 }

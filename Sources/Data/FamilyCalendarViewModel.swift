@@ -31,6 +31,26 @@ final class FamilyCalendarViewModel: ObservableObject {
         isLoading = false
     }
 
+    static func notificationTarget(itemID: UUID,
+                                   occurrenceStart: Date?,
+                                   projectedItems: [FamilyItem],
+                                   sourceItems: [FamilyItem],
+                                   calendar: Calendar = .current) -> FamilyItem? {
+        if let occurrenceStart {
+            if let exactOccurrence = projectedItems.first(where: {
+                $0.id == itemID && calendar.isDate($0.startsAt, inSameDayAs: occurrenceStart)
+            }) {
+                return exactOccurrence
+            }
+            // A delayed notification may refer to an occurrence that is no
+            // longer the next projected instance. Fall back to the series item
+            // rather than accidentally opening a later occurrence.
+            return sourceItems.first(where: { $0.id == itemID })
+        }
+        return projectedItems.first(where: { $0.id == itemID })
+            ?? sourceItems.first(where: { $0.id == itemID })
+    }
+
     func startRealtimeIfNeeded() async {}
     func stopRealtime() async {}
 

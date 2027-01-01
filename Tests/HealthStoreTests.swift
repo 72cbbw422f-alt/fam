@@ -10,6 +10,31 @@ final class HealthStoreTests: XCTestCase {
         return (LocalFamilyStore(fileURL: directory.appendingPathComponent("snapshot.json")), directory)
     }
 
+    func testHealthRecordDecodesLegacySnapshotWithoutReminderOffsets() throws {
+        let id = UUID()
+        let familyID = UUID()
+        let memberID = UUID()
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let legacyRecord: [String: Any] = [
+            "id": id.uuidString,
+            "familyID": familyID.uuidString,
+            "memberID": memberID.uuidString,
+            "type": "appointment",
+            "title": "Äldre vårdbesök",
+            "startsAt": date.timeIntervalSince1970,
+            "status": "planned",
+            "visibility": "personal",
+            "createdAt": date.timeIntervalSince1970,
+            "updatedAt": date.timeIntervalSince1970
+        ]
+        let data = try JSONSerialization.data(withJSONObject: legacyRecord)
+        let decoded = try JSONDecoder().decode(HealthRecord.self, from: data)
+
+        XCTAssertEqual(decoded.id, id)
+        XCTAssertEqual(decoded.title, "Äldre vårdbesök")
+        XCTAssertEqual(decoded.reminderOffsets, [604_800, 86_400])
+    }
+
     func testHealthDataPersistsAcrossStoreReload() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

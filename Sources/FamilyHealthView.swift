@@ -92,13 +92,24 @@ struct FamilyHealthView: View {
             }
         }
         .tint(FamiljenTheme.navy)
+        .onAppear { openPendingReminderIfAvailable() }
         .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openHealthReminder)) { notification in
             guard let rawID = notification.userInfo?["id"] as? String,
-                  let id = UUID(uuidString: rawID),
-                  let reminder = store.healthReminders.first(where: { $0.id == id }) else { return }
-            selectedArea = .overview
-            activeEditor = .reminder(reminder)
+                  let id = UUID(uuidString: rawID) else { return }
+            openReminder(id)
         }
+    }
+
+    private func openPendingReminderIfAvailable() {
+        if let id = FamiljenNotificationRouter.shared.takePendingHealthReminderID() {
+            openReminder(id)
+        }
+    }
+
+    private func openReminder(_ id: UUID) {
+        guard let reminder = store.healthReminders.first(where: { $0.id == id }) else { return }
+        selectedArea = .overview
+        activeEditor = .reminder(reminder)
     }
 
     private var introduction: some View {

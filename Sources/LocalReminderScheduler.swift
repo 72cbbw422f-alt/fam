@@ -141,9 +141,9 @@ enum LocalReminderScheduler {
             .map(ManagedReminderCandidate.calendar)
         // A calendar-only refresh must not interpret omitted health data as an
         // instruction to delete every previously scheduled health reminder.
-        let healthCandidates = (healthReminders ?? [])
-            .flatMap { makeHealthCandidates(for: $0, now: .now) }
-            .map(ManagedReminderCandidate.health)
+        let healthCandidates = (healthReminders.map {
+            makeHealthCandidates(for: $0, now: .now)
+        } ?? []).map(ManagedReminderCandidate.health)
         let candidates = (calendarCandidates + healthCandidates).sorted {
             if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
             return $0.identifier < $1.identifier

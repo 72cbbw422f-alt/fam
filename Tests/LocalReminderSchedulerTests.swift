@@ -146,10 +146,21 @@ final class LocalReminderSchedulerTests: XCTestCase {
         ]
         let desired: Set<String> = ["familjen-item-current"]
 
+        // Calendar-only refreshes must leave health reminder requests untouched.
         XCTAssertEqual(
             LocalReminderScheduler.obsoleteManagedIdentifiers(
                 existingIdentifiers: existing,
                 desiredIdentifiers: desired
+            ),
+            ["familjen-item-old"]
+        )
+
+        // A refresh that explicitly supplies health data manages both namespaces.
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: existing,
+                desiredIdentifiers: desired,
+                includeHealth: true
             ),
             ["familjen-health-old", "familjen-item-old"]
         )

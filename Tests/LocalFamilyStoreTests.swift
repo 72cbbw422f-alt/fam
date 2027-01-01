@@ -80,6 +80,31 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(decoded.resolvedSymbolName, "heart.fill")
     }
 
+    func testFamilyItemFallsBackToLegacyMemberIDWhenMemberIDsIsNull() throws {
+        let familyID = UUID()
+        let memberID = UUID()
+        let itemID = UUID()
+        let startsAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let legacyJSON = """
+        {
+          "id": "\(itemID.uuidString)",
+          "family_id": "\(familyID.uuidString)",
+          "title": "Tandläkare",
+          "starts_at": \(startsAt.timeIntervalSince1970),
+          "kind": "dentist",
+          "member_id": "\(memberID.uuidString)",
+          "member_ids": null,
+          "is_recurring_yearly": false
+        }
+        """
+
+        let item = try JSONDecoder().decode(FamilyItem.self, from: Data(legacyJSON.utf8))
+
+        XCTAssertEqual(item.memberIDs, [memberID])
+        XCTAssertEqual(item.memberID, memberID)
+        XCTAssertEqual(item.recurrenceFrequency, .none)
+    }
+
     func testFamilyProfilesAndShoppingItemsSurviveReload() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

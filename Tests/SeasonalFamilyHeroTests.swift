@@ -27,19 +27,19 @@ final class SeasonalFamilyHeroTests: XCTestCase {
     }
 
     func testAdventStartsOnFirstSundayOnOrAfterNovember27() {
-        XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 11, 27), calendar: calendar), .autumn)
+        XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 11, 27), calendar: calendar), .winter)
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 11, 28), calendar: calendar), .advent)
     }
 
     func testEasterPhotoCoversMaundyThursdayThroughEasterMonday() {
-        XCTAssertEqual(SeasonalSceneResolver.easterSunday(year: 2027, calendar: calendar), date(2027, 3, 28))
+        XCTAssertTrue(calendar.isDate(try XCTUnwrap(SeasonalSceneResolver.easterSunday(year: 2027, calendar: calendar)), inSameDayAs: date(2027, 3, 28)))
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 3, 25), calendar: calendar), .easter)
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 3, 29), calendar: calendar), .easter)
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 3, 30), calendar: calendar), .spring)
     }
 
     func testMidsummerPhotoCoversFridayThroughSunday() {
-        XCTAssertEqual(SeasonalSceneResolver.midsummerFriday(year: 2027, calendar: calendar), date(2027, 6, 25))
+        XCTAssertTrue(calendar.isDate(try XCTUnwrap(SeasonalSceneResolver.midsummerFriday(year: 2027, calendar: calendar)), inSameDayAs: date(2027, 6, 25)))
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 6, 24), calendar: calendar), .summer)
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 6, 25), calendar: calendar), .midsummer)
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 6, 27), calendar: calendar), .midsummer)

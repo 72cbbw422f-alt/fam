@@ -77,7 +77,24 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         healthProfileInformation = []
         healthReminders = []
         messages = []
-        saveToDisk()
+        if !saveToDisk() {
+            self.family = nil
+            members = []
+            items = []
+            skippedOccurrences = []
+            occurrenceOverrides = []
+            shoppingItems = []
+            favoriteShoppingItemTitles = []
+            giftIdeas = []
+            christmasGifts = []
+            notifications = []
+            healthRecords = []
+            healthPrescriptions = []
+            medicationPickups = []
+            healthProfileInformation = []
+            healthReminders = []
+            messages = []
+        }
     }
 
     func renameFamily(name: String) {
@@ -85,25 +102,27 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80 else { return }
         self.family = Family(id: family.id, name: clean)
-        saveToDisk()
+        if !saveToDisk() { self.family = family }
     }
 
     func addChild(name: String) {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 80 else { return }
-        members.append(FamilyMember(id: UUID(), familyID: family.id,
-                                    displayName: clean,
-                                    role: .child, linkedUserID: nil))
-        saveToDisk()
+        let member = FamilyMember(id: UUID(), familyID: family.id,
+                                  displayName: clean,
+                                  role: .child, linkedUserID: nil)
+        members.append(member)
+        if !saveToDisk() { members.removeAll { $0.id == member.id } }
     }
 
     func addMember(name: String, role: MemberRole = .member) {
         guard let family else { return }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80, role != .owner else { return }
-        members.append(FamilyMember(id: UUID(), familyID: family.id,
-                                    displayName: clean, role: role, linkedUserID: nil))
-        saveToDisk()
+        let member = FamilyMember(id: UUID(), familyID: family.id,
+                                  displayName: clean, role: role, linkedUserID: nil)
+        members.append(member)
+        if !saveToDisk() { members.removeAll { $0.id == member.id } }
     }
 
     func renameMember(id: UUID, name: String) {
@@ -375,16 +394,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     func addShoppingItem(_ title: String, category: ShoppingCategory) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 160 else { return }
+        let previous = shoppingItems
         shoppingItems.append(ShoppingItem(id: UUID(), listID: family.id,
                                           title: clean, isChecked: false,
                                           createdAt: .now, category: category))
-        saveToDisk()
+        if !saveToDisk() { shoppingItems = previous }
     }
 
     func setShoppingItem(_ id: UUID, checked: Bool) {
         guard let index = shoppingItems.firstIndex(where: { $0.id == id }) else { return }
+        let previous = shoppingItems[index].isChecked
         shoppingItems[index].isChecked = checked
-        saveToDisk()
+        if !saveToDisk() { shoppingItems[index].isChecked = previous }
     }
 
     func deleteShoppingItem(_ id: UUID) {
@@ -433,9 +454,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               items.contains(where: { $0.id == birthdayItemID && $0.kind == .birthday }),
               !clean.isEmpty, clean.count <= 160 else { return }
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        giftIdeas.append(GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
-                                  title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote))
-        saveToDisk()
+        let idea = GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
+                            title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote)
+        giftIdeas.append(idea)
+        if !saveToDisk() { giftIdeas.removeAll { $0.id == idea.id } }
     }
 
     func updateGiftIdea(_ idea: GiftIdea) {
@@ -467,9 +489,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               !cleanTitle.isEmpty, cleanTitle.count <= 160 else { return }
         let validResponsibleID = members.first(where: { $0.id == responsibleMemberID })?.id
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        christmasGifts.append(ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
-            note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID))
-        saveToDisk()
+        let gift = ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
+            note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID)
+        christmasGifts.append(gift)
+        if !saveToDisk() { christmasGifts.removeAll { $0.id == gift.id } }
     }
 
     func updateChristmasGift(_ gift: ChristmasGift) {
@@ -498,26 +521,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let senderID = members.first(where: { $0.role == .owner })?.id else { return }
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 4000 else { return }
-        messages.append(FamilyMessage(id: UUID(), conversationID: conversationID,
-                                      kind: kind, senderID: senderID, text: clean,
-                                      sentAt: .now, readAt: nil))
-        saveToDisk()
+        let message = FamilyMessage(id: UUID(), conversationID: conversationID,
+                                    kind: kind, senderID: senderID, text: clean,
+                                    sentAt: .now, readAt: nil)
+        messages.append(message)
+        if !saveToDisk() { messages.removeAll { $0.id == message.id } }
     }
 
     func markConversationRead(_ conversationID: String) {
+        let previous = messages
         var changed = false
         for index in messages.indices where messages[index].conversationID == conversationID
             && messages[index].readAt == nil {
             messages[index].readAt = .now
             changed = true
         }
-        if changed { saveToDisk() }
+        if changed && !saveToDisk() { messages = previous }
     }
 
     func markNotificationRead(_ id: UUID) {
         guard let index = notifications.firstIndex(where: { $0.id == id }) else { return }
+        let previous = notifications[index].readAt
         notifications[index].readAt = .now
-        saveToDisk()
+        if !saveToDisk() { notifications[index].readAt = previous }
     }
 
 

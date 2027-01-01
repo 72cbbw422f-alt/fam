@@ -413,6 +413,7 @@ struct FamilyCalendarView: View {
     }
 
     private func openCalendarItemFromNotification(_ id: UUID) {
+        _ = FamiljenNotificationRouter.shared.takePendingCalendarItemID()
         guard let item = model.items.first(where: { $0.id == id }) else { return }
         selectedCalendarDate = Calendar.current.startOfDay(for: item.startsAt)
         displayedMonth = item.startsAt

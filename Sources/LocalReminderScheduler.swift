@@ -42,7 +42,7 @@ enum LocalReminderScheduler {
     private static let center = UNUserNotificationCenter.current()
     private static let identifierPrefix = "familjen-item-"
     private static let healthIdentifierPrefix = "familjen-health-"
-    private static let maximumPendingReminders = 60
+    static let maximumPendingReminders = 60
     private static let defaultOffsets = [24 * 60 * 60, 60 * 60]
     private static var operationTask: Task<Void, Never>?
 
@@ -168,9 +168,15 @@ enum LocalReminderScheduler {
             if case .health(let value) = candidate { return value }
             return nil
         }
+        let calendarOnlyCapacity = healthReminders == nil
+            ? max(0, maximumPendingReminders - pending.filter {
+                $0.identifier.hasPrefix(healthIdentifierPrefix)
+            }.count)
+            : maximumPendingReminders
         let desiredIDs = selectedReminderIdentifiers(
             calendar: calendarValues,
-            health: healthValues
+            health: healthValues,
+            limit: calendarOnlyCapacity
         )
         let candidates = (calendarCandidates + healthCandidates)
             .filter { desiredIDs.contains($0.identifier) }

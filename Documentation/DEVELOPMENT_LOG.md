@@ -1415,3 +1415,12 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Roadmap uppdaterad i `Documentation/ROADMAP.md` med händelser, mottagarregler, inställning, tekniska beroenden och testkrav.
 - Detta är dokumentation av framtida omfattning, inte en implementerad funktion.
 - Roadmap-commit: `c56637b3c55b238502567a6d4d0448b3b13aaed4`.
+
+
+### 2027-01-01 – korrigera returtyp i återkommande kalenderprojektion
+
+- Vid fortsatt granskning av den ändrade `flatMap`-projektionen hittades en kvarvarande tom-gren som returnerade `nil`, trots att closure nu returnerar `[FamilyItem]`.
+- Ändrade grenen till `return []` så att den tomma projektionen har korrekt returtyp och kan kompileras.
+- Ändringen är incheckad på `feature/health-member-data-cleanup` i commit `3c36222b8b62c2638b4aef338b3b2092930a2508`.
+- Ingen XCTest-körning eller lyckad CI-körning är verifierad för commiten. Ingen fysisk enhetstestning eller TestFlight-build är gjord.
+- Ingen merge till `main`.

@@ -296,3 +296,28 @@ Genomgången jämförde Familjens inriktning med Cozi, TimeTree och FamilyWall. 
 - [ ] Re-run simulator tests and unsigned iPhone build after Advent date correction
 - [ ] Physical-device scroll verification remains outstanding; successful compilation does not prove gesture behavior
 - [ ] Review seasonal illustrations and birthday workflow on device before distributing the next IPA
+
+
+## Framtida familjesynk – aktivitetsnotiser för inköpslistan
+
+**Produktbeslut – dokumenterat 2027-01-01. Funktionen är planerad men inte implementerad.**
+
+När familjedata delas mellan flera familjemedlemmars enheter ska inköpslistan kunna skicka aktivitetsnotiser till övriga familjemedlemmar.
+
+- [ ] När någon lägger till en vara: meddela övriga medlemmar, exempelvis ”Villemo lade till Mjölk i inköpslistan.”
+- [ ] När någon markerar en vara som handlad: meddela övriga medlemmar, exempelvis ”Niklas handlade Bröd.”
+- [ ] När någon tar bort en vara: meddela övriga medlemmar, exempelvis ”Cleo tog bort Äpplen.”
+- [ ] Skicka inte aktivitetsnotis till personen som själv utförde ändringen.
+- [ ] Lägg till en separat inställning för att aktivera eller stänga av notiser om inköpslistan.
+- [ ] Respektera mottagarens notisbehörighet och inställning; en avstängd kategori ska inte ge pushnotiser.
+- [ ] Säkerställ att samma synkade ändring inte ger dubbla notiser på mottagarens enheter.
+- [ ] Testa tillägg, avbockning, borttagning, avstängda inställningar, behörighetsbortfall och flera enheter.
+
+**Arkitektur och beroenden**
+- Funktionen ska byggas som en del av framtida familjesynk, inte som en fristående lösning ovanpå nuvarande lokala lagring.
+- Synk-/backendlagret måste kunna identifiera vem som utförde ändringen och vilka familjemedlemmar som ska få den.
+- Fjärrnotiser kräver en lämplig pushlösning och enhetsregistrering. Lokala notiser på en enhet räcker inte för att meddela andra familjemedlemmar.
+- Inköpslistans befintliga lokala funktion ska fortsätta fungera även om pushnotiser nekas eller är avstängda.
+
+**Avgränsning**
+- Detta är en framtida funktion. Den nuvarande local-first-betan har separat lokal data per enhet och skickar inte notiser mellan familjemedlemmar.

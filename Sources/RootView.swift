@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct RootView: View {
     @StateObject private var store = FamilyStore.shared
@@ -86,7 +87,14 @@ private struct FamilyTabShell: View {
         }
         .background(FamiljenTheme.paper.ignoresSafeArea())
         .tint(FamiljenTheme.navy)
+        .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openHealthReminder)) { _ in
+            withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .health }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openCalendarItem)) { _ in
+            withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .calendar }
+        }
         .task {
+            UNUserNotificationCenter.current().delegate = FamiljenNotificationRouter.shared
             await requestNotificationPermissionOnFirstLaunch()
         }
     }

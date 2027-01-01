@@ -104,7 +104,7 @@ enum LocalReminderScheduler {
             if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
             return $0.identifier < $1.identifier
         }
-        return Set(ordered.prefix(limit).map(\.identifier))
+        return Set(ordered.prefix(limit).map { $0.identifier })
     }
 
     static func obsoleteManagedIdentifiers(existingIdentifiers: [String],

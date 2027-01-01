@@ -107,6 +107,7 @@ struct FamilyHealthView: View {
     }
 
     private func openReminder(_ id: UUID) {
+        _ = FamiljenNotificationRouter.shared.takePendingHealthReminderID()
         guard let reminder = store.healthReminders.first(where: { $0.id == id }) else { return }
         selectedArea = .overview
         activeEditor = .reminder(reminder)

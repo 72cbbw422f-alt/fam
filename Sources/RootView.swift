@@ -95,6 +95,12 @@ private struct FamilyTabShell: View {
         }
         .task {
             UNUserNotificationCenter.current().delegate = FamiljenNotificationRouter.shared
+            // A notification can arrive before FamilyTabShell subscribes to
+            // NotificationCenter (for example while onboarding is visible).
+            // Recover the retained route so the calendar mounts and consumes it.
+            if FamiljenNotificationRouter.shared.hasPendingCalendarItemRoute {
+                withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .calendar }
+            }
             await requestNotificationPermissionOnFirstLaunch()
         }
     }

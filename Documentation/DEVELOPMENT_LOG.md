@@ -1353,3 +1353,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Oläsbar snapshot bevaras nu i återställningsfil och alla nya skrivningar spärras tills återställning kan hanteras. Ett tydligt felmeddelande visas även när flytten lyckas.
 - Lade till regressionstest som verifierar att originalbytes bevaras, att lagret rapporterar felet och att ett nytt familjeskapande inte skapar en tom ersättningssnapshot.
 - Ändringen är incheckad på arbetsgrenen; testresultat inväntar CI. Ingen merge.
+
+## 2027-01-01 – bakåtkompatibel avkodning av kalenderdeltagare
+
+**Fynd**
+- `FamilyItem` stödjer både det äldre fältet `member_id` och det nyare `member_ids`.
+- Avkodningen kontrollerade tidigare om nyckeln `member_ids` fanns, inte om den innehöll en array. Om nyckeln fanns med värdet `null` kastades ett decode-fel och hela familjens snapshot kunde bli oläsbar trots att det äldre `member_id` innehöll giltig information.
+
+**Åtgärd**
+- Avkodningen använder nu `decodeIfPresent` för `member_ids` och faller tillbaka till `member_id` både när den nya nyckeln saknas och när den är null.
+- Lade till regressionstestet `testFamilyItemFallsBackToLegacyMemberIDWhenMemberIDsIsNull`.
+- Produktionscommit: `4099814bfc7574bc9eba3acc298d277f1c40cd3d`.
+- Testcommit: `443f556652495c24061b817a587226cebdbe79f9`.
+
+**Verifiering**
+- Ändringarna är incheckade på arbetsgrenen. Testet är ännu inte kört i CI; ingen grön byggstatus påstås.
+- Ingen merge till `main`.

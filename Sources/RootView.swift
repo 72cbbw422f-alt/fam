@@ -51,7 +51,10 @@ private struct FamilyTabShell: View {
     }
 
     @State private var selectedTab: Tab = .overview
-    @State private var overviewNavigationID = UUID()
+    @State private var navigationIDs: [Tab: UUID] = [
+        .overview: UUID(), .calendar: UUID(), .health: UUID(),
+        .birthdays: UUID(), .shopping: UUID(), .more: UUID()
+    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,17 +62,22 @@ private struct FamilyTabShell: View {
                 switch selectedTab {
                 case .overview:
                     DashboardView()
-                        .id(overviewNavigationID)
+                        .id(navigationIDs[.overview])
                 case .calendar:
                     FamilyCalendarView()
+                        .id(navigationIDs[.calendar])
                 case .health:
                     FamilyHealthView()
+                        .id(navigationIDs[.health])
                 case .birthdays:
                     FamilyBirthdaysView()
+                        .id(navigationIDs[.birthdays])
                 case .shopping:
                     ShoppingListView()
+                        .id(navigationIDs[.shopping])
                 case .more:
                     FamilyMoreView()
+                        .id(navigationIDs[.more])
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -106,12 +114,9 @@ private struct FamilyTabShell: View {
             ForEach(Tab.allCases, id: \.rawValue) { tab in
                 Button {
                     withAnimation(.easeInOut(duration: 0.16)) {
-                        if tab == .overview {
-                            // Recreate the dashboard navigation stack so this tab
-                            // always returns to the overview root, even when it is
-                            // already selected and a detail screen is pushed.
-                            overviewNavigationID = UUID()
-                        }
+                        // Recreate the selected tab's navigation tree. This also
+                        // pops to its root when the user taps the active tab again.
+                        navigationIDs[tab] = UUID()
                         selectedTab = tab
                     }
                 } label: {

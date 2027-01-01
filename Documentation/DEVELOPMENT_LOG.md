@@ -1404,3 +1404,14 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Regressionstester: `682edb0b656ea1839e1808191be8d2624931278d`.
 - Testerna är incheckade men inte körda lokalt eller i CI. Fysisk iPhone-verifiering återstår.
 - Ingen merge till `main`.
+
+
+### 2027-01-01 – produktbeslut: aktivitetsnotiser för inköpslistan
+
+- Dokumenterade önskemålet att familjemedlemmar ska få notiser när någon annan lägger till, bockar av eller tar bort en vara i den gemensamma inköpslistan.
+- Den som själv utför ändringen ska inte få sin egen aktivitetsnotis.
+- Notiser för inköpslistan ska ha en separat inställning så mottagaren kan stänga av kategorin.
+- Funktionen ska byggas tillsammans med framtida familjesynk och fjärrnotiser; nuvarande local-first-beta har separat lokal data per enhet och kan inte meddela andra familjemedlemmar.
+- Roadmap uppdaterad i `Documentation/ROADMAP.md` med händelser, mottagarregler, inställning, tekniska beroenden och testkrav.
+- Detta är dokumentation av framtida omfattning, inte en implementerad funktion.
+- Roadmap-commit: `c56637b3c55b238502567a6d4d0448b3b13aaed4`.

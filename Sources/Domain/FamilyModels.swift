@@ -212,9 +212,11 @@ struct FamilyItem: Identifiable, Codable, Equatable {
         startsAt = try container.decode(Date.self, forKey: .startsAt)
         endsAt = try container.decodeIfPresent(Date.self, forKey: .endsAt)
         kind = try container.decode(FamilyItemKind.self, forKey: .kind)
-        if container.contains(.memberIDs) {
-            memberIDs = try container.decode([UUID].self, forKey: .memberIDs)
+        if let decodedMemberIDs = try container.decodeIfPresent([UUID].self, forKey: .memberIDs) {
+            memberIDs = decodedMemberIDs
         } else {
+            // Older snapshots may contain a null member_ids field alongside
+            // the legacy single-member key. Treat null like a missing field.
             memberIDs = try container.decodeIfPresent(UUID.self, forKey: .memberID).map { [$0] } ?? []
         }
         isForEveryone = try container.decodeIfPresent(Bool.self, forKey: .isForEveryone) ?? false

@@ -228,4 +228,45 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(projected.first?.startsAt, expected)
     }
 
+
+    func testCreatingRecurringCalendarItemsPersistsFrequencyAndProjectsNextOccurrence() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 10)))
+        let cases: [(FamilyRecurrenceFrequency, DateComponents, DateComponents)] = [
+            (.weekly,
+             DateComponents(year: 2026, month: 12, day: 25, hour: 9),
+             DateComponents(year: 2027, month: 1, day: 8, hour: 9)),
+            (.monthly,
+             DateComponents(year: 2026, month: 12, day: 15, hour: 9),
+             DateComponents(year: 2027, month: 1, day: 15, hour: 9)),
+            (.yearly,
+             DateComponents(year: 2026, month: 4, day: 14, hour: 9),
+             DateComponents(year: 2027, month: 4, day: 14, hour: 9))
+        ]
+
+        for (frequency, anchorComponents, expectedComponents) in cases {
+            let anchor = try XCTUnwrap(calendar.date(from: anchorComponents))
+            let expected = try XCTUnwrap(calendar.date(from: expectedComponents))
+            store.saveCalendarItem(
+                id: nil, title: "Återkommande test", details: nil, startsAt: anchor,
+                kind: .event, memberIDs: [], isForEveryone: true,
+                responsibleMemberID: nil, recurring: false, reminderOffsets: [],
+                recurrenceFrequency: frequency
+            )
+
+            let series = try XCTUnwrap(store.items.last)
+            XCTAssertEqual(series.recurrenceFrequency, frequency)
+            let projected = try XCTUnwrap(
+                DashboardViewModel.project([series], from: now).first
+            )
+            XCTAssertEqual(projected.startsAt, expected)
+        }
+    }
+
+
 }

@@ -407,14 +407,18 @@ struct FamilyCalendarView: View {
     }
 
     private func openPendingCalendarItemIfAvailable() {
-        if let id = FamiljenNotificationRouter.shared.takePendingCalendarItemID() {
-            openCalendarItemFromNotification(id)
+        if let route = FamiljenNotificationRouter.shared.takePendingCalendarItemRoute() {
+            openCalendarItemFromNotification(route.id, startsAt: route.startsAt)
         }
     }
 
-    private func openCalendarItemFromNotification(_ id: UUID) {
-        _ = FamiljenNotificationRouter.shared.takePendingCalendarItemID()
-        guard let item = model.items.first(where: { $0.id == id }) else { return }
+    private func openCalendarItemFromNotification(_ id: UUID, startsAt: Date? = nil) {
+        guard let item = FamilyCalendarViewModel.notificationTarget(
+            itemID: id,
+            occurrenceStart: startsAt,
+            projectedItems: model.items,
+            sourceItems: model.sourceItems
+        ) else { return }
         selectedCalendarDate = Calendar.current.startOfDay(for: item.startsAt)
         displayedMonth = item.startsAt
         selectedDetailItem = item
@@ -649,7 +653,9 @@ struct FamilyCalendarView: View {
         .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openCalendarItem)) { notification in
             guard let rawID = notification.userInfo?["id"] as? String,
                   let id = UUID(uuidString: rawID) else { return }
-            openCalendarItemFromNotification(id)
+            let startsAt = (notification.userInfo?["startsAt"] as? TimeInterval)
+                .map(Date.init(timeIntervalSince1970:))
+            openCalendarItemFromNotification(id, startsAt: startsAt)
         }
         .confirmationDialog("Redigera återkommande aktivitet?", isPresented: $showEditScopeConfirmation, presenting: pendingEdit) { item in
             Button("Bara detta tillfälle") {

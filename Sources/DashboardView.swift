@@ -105,8 +105,8 @@ struct DashboardView: View {
     }
 
     private var familyAndNextEvent: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Er familj")
                         .font(.system(size: 21, weight: .semibold, design: .serif))
@@ -132,8 +132,9 @@ struct DashboardView: View {
                                     .font(.system(size: 14, weight: .medium))
                                     .foregroundStyle(FamiljenTheme.ink)
                                     .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                             }
-                            .frame(width: 48)
+                            .frame(minWidth: 58)
                         }
                     }
                 }

@@ -295,6 +295,56 @@ final class LocalFamilyStoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
     }
 
+    func testFailedInitialFamilyCreationRollsBackAllInMemoryState() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FamiljenFailedCreation-\\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let blockingFile = directory.appendingPathComponent("not-a-directory")
+        try Data("keep this file".utf8).write(to: blockingFile)
+        let store = LocalFamilyStore(fileURL: blockingFile.appendingPathComponent("snapshot.json"))
+
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+
+        XCTAssertNil(store.family)
+        XCTAssertTrue(store.members.isEmpty)
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertTrue(store.shoppingItems.isEmpty)
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: blockingFile, encoding: .utf8), "keep this file")
+    }
+
+    func testFailedProfileAndContentWritesRollBackInMemoryChanges() throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.createFamily(name: "Familjen", ownerName: "Niklas")
+        store.addChild(name: "Cleo")
+        let originalFamily = try XCTUnwrap(store.family)
+        let originalMembers = store.members
+        let originalShoppingItems = store.shoppingItems
+        let originalMessages = store.messages
+
+        try FileManager.default.removeItem(at: directory)
+        try Data("blocking file".utf8).write(to: directory)
+
+        store.renameFamily(name: "Ändrat namn")
+        XCTAssertEqual(store.family, originalFamily)
+
+        store.addChild(name: "Milo")
+        store.addMember(name: "Villemo")
+        XCTAssertEqual(store.members, originalMembers)
+
+        store.addShoppingItem("Mjölk")
+        XCTAssertEqual(store.shoppingItems, originalShoppingItems)
+
+        store.sendMessage("Hej familjen", conversationID: "family", kind: .family)
+        XCTAssertEqual(store.messages, originalMessages)
+
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertEqual(try String(contentsOf: directory, encoding: .utf8), "blocking file")
+    }
+
     func testFailedProfileDeletionRollsBackCalendarAssignments() throws {
         let (store, directory) = try makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -229,4 +229,53 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidates.map(\.id), expected.map { $0.id.uuidString })
     }
 
+    func testSharedNotificationLimitSelectsEarliestCalendarAndHealthRemindersTogether() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let familyID = UUID()
+        func calendarCandidate(at seconds: TimeInterval) -> ReminderCandidate {
+            let date = now.addingTimeInterval(seconds)
+            let item = FamilyItem(
+                id: UUID(), familyID: familyID, title: "Kalender",
+                details: nil, startsAt: date, endsAt: nil, kind: .event,
+                memberID: nil, isRecurringYearly: false, reminderOffsets: [0]
+            )
+            return ReminderCandidate(item: item, offset: 0, fireDate: date)
+        }
+        let calendarLater = calendarCandidate(at: 3_600)
+        let calendarLatest = calendarCandidate(at: 7_200)
+        let healthFirst = HealthReminder(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
+            familyID: familyID, memberID: UUID(), targetType: .custom,
+            title: "Hälsa först", firesAt: now.addingTimeInterval(900)
+        )
+        let healthSecond = HealthReminder(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!,
+            familyID: familyID, memberID: UUID(), targetType: .custom,
+            title: "Hälsa sedan", firesAt: now.addingTimeInterval(5_400)
+        )
+
+        let selected = LocalReminderScheduler.selectedReminderIdentifiers(
+            calendar: [calendarLatest, calendarLater],
+            health: [
+                HealthReminderCandidate(reminder: healthSecond),
+                HealthReminderCandidate(reminder: healthFirst)
+            ],
+            limit: 2
+        )
+
+        XCTAssertEqual(selected, [
+            "familjen-health-\(healthFirst.id.uuidString)",
+            "familjen-item-\(calendarLater.id)"
+        ])
+    }
+
+    func testSharedNotificationLimitReturnsNoIdentifiersForZeroOrNegativeLimit() {
+        XCTAssertTrue(LocalReminderScheduler.selectedReminderIdentifiers(
+            calendar: [], health: [], limit: 0
+        ).isEmpty)
+        XCTAssertTrue(LocalReminderScheduler.selectedReminderIdentifiers(
+            calendar: [], health: [], limit: -1
+        ).isEmpty)
+    }
+
 }

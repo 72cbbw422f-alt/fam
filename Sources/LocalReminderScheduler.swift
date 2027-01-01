@@ -91,10 +91,14 @@ enum LocalReminderScheduler {
             .map(HealthReminderCandidate.init(reminder:))
     }
 
-    static func obsoleteManagedIdentifiers(existingIdentifiers: [String], desiredIdentifiers: Set<String>) -> [String] {
+    static func obsoleteManagedIdentifiers(existingIdentifiers: [String],
+                                           desiredIdentifiers: Set<String>,
+                                           includeHealth: Bool = false) -> [String] {
         existingIdentifiers
             .filter {
-                ($0.hasPrefix(identifierPrefix) || $0.hasPrefix(healthIdentifierPrefix))
+                let isManagedCalendarReminder = $0.hasPrefix(identifierPrefix)
+                let isManagedHealthReminder = includeHealth && $0.hasPrefix(healthIdentifierPrefix)
+                return (isManagedCalendarReminder || isManagedHealthReminder)
                     && !desiredIdentifiers.contains($0)
             }
             .sorted()
@@ -115,7 +119,7 @@ enum LocalReminderScheduler {
     static func schedule(for items: [FamilyItem],
                          skipping exceptions: [FamilyOccurrenceException] = [],
                          overrides: [FamilyOccurrenceOverride] = [],
-                         healthReminders: [HealthReminder] = []) async {
+                         healthReminders: [HealthReminder]? = nil) async {
         let previous = operationTask
         let current = Task { @MainActor in
             await previous?.value
@@ -129,13 +133,16 @@ enum LocalReminderScheduler {
     private static func performSchedule(for items: [FamilyItem],
                                         skipping exceptions: [FamilyOccurrenceException],
                                         overrides: [FamilyOccurrenceOverride],
-                                        healthReminders: [HealthReminder]) async {
+                                        healthReminders: [HealthReminder]?) async {
         let pending = await center.pendingNotificationRequests()
         let delivered = await deliveredRequests()
         let existingIDs = pending.map(\.identifier) + delivered.map { $0.request.identifier }
         let calendarCandidates = makeCandidates(for: items, now: .now, skipping: exceptions, overrides: overrides)
             .map(ManagedReminderCandidate.calendar)
-        let healthCandidates = makeHealthCandidates(for: healthReminders, now: .now)
+        // A calendar-only refresh must not interpret omitted health data as an
+        // instruction to delete every previously scheduled health reminder.
+        let healthCandidates = (healthReminders ?? [])
+            .flatMap { makeHealthCandidates(for: $0, now: .now) }
             .map(ManagedReminderCandidate.health)
         let candidates = (calendarCandidates + healthCandidates).sorted {
             if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
@@ -205,7 +212,9 @@ enum LocalReminderScheduler {
             return
         }
         let obsoleteIDs = obsoleteManagedIdentifiers(
-            existingIdentifiers: existingIDs, desiredIdentifiers: desiredIDs
+            existingIdentifiers: existingIDs,
+            desiredIdentifiers: desiredIDs,
+            includeHealth: healthReminders != nil
         )
         center.removePendingNotificationRequests(withIdentifiers: obsoleteIDs)
         center.removeDeliveredNotifications(withIdentifiers: obsoleteIDs)

@@ -252,6 +252,21 @@ final class FamiljenNotificationRouter: NSObject, UNUserNotificationCenterDelega
     static let shared = FamiljenNotificationRouter()
     static let openHealthReminder = Notification.Name("familjen.openHealthReminder")
     static let openCalendarItem = Notification.Name("familjen.openCalendarItem")
+    private(set) static var pendingUserInfo: [AnyHashable: Any]?
+
+    func takePendingHealthReminderID() -> UUID? {
+        guard let raw = Self.pendingUserInfo?["familjen.reminderID"] as? String,
+              let id = UUID(uuidString: raw) else { return nil }
+        Self.pendingUserInfo = nil
+        return id
+    }
+
+    func takePendingCalendarItemID() -> UUID? {
+        guard let raw = Self.pendingUserInfo?["familjen.itemID"] as? String,
+              let id = UUID(uuidString: raw) else { return nil }
+        Self.pendingUserInfo = nil
+        return id
+    }
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
@@ -259,6 +274,7 @@ final class FamiljenNotificationRouter: NSObject, UNUserNotificationCenterDelega
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let info = response.notification.request.content.userInfo
+        Self.pendingUserInfo = info
         if let reminderID = info["familjen.reminderID"] as? String {
             NotificationCenter.default.post(name: Self.openHealthReminder, object: nil, userInfo: ["id": reminderID])
         } else if let itemID = info["familjen.itemID"] as? String {

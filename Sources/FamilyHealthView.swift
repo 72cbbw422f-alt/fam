@@ -92,6 +92,13 @@ struct FamilyHealthView: View {
             }
         }
         .tint(FamiljenTheme.navy)
+        .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openHealthReminder)) { notification in
+            guard let rawID = notification.userInfo?["id"] as? String,
+                  let id = UUID(uuidString: rawID),
+                  let reminder = store.healthReminders.first(where: { $0.id == id }) else { return }
+            selectedArea = .overview
+            activeEditor = .reminder(reminder)
+        }
     }
 
     private var introduction: some View {

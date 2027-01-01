@@ -1369,3 +1369,19 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 **Verifiering**
 - Ändringarna är incheckade på arbetsgrenen. Testet är ännu inte kört i CI; ingen grön byggstatus påstås.
 - Ingen merge till `main`.
+
+### 2027-01-01 – bakåtkompatibla hälsoposter utan påminnelseintervall
+
+**Fynd**
+- `HealthRecord.reminderOffsets` är ett obligatoriskt Codable-fält trots att modellens initializer har ett standardvärde.
+- Äldre hälsoposter som saknar fältet kunde därför göra hela familjesnapshoten oläsbar.
+
+**Åtgärd**
+- Lade till explicit avkodning som använder befintliga standardintervall (en vecka och en dag) när fältet saknas eller är null.
+- Övriga obligatoriska fält fortsätter att valideras normalt; okända enum-värden maskeras inte.
+- Lade till regressionstest för en äldre HealthRecord-payload utan `reminderOffsets`.
+
+**Verifiering**
+- Produktionsändring och regressionstest är incheckade på `feature/health-member-data-cleanup`.
+- Testet är ännu inte exekverat; aktuell CI-status kontrolleras separat.
+- Ingen merge till `main` har gjorts.

@@ -18,6 +18,10 @@ struct SeasonalFamilyHero: View {
     }
 
     private var sceneTitle: String {
+        let dateParts = Calendar.current.dateComponents([.month, .day], from: currentDate)
+        if dateParts.month == 1 && dateParts.day == 1 {
+            return "Gott nytt år"
+        }
         switch scene {
         case .autumn: return "En plats för allt som hör er till"
         case .advent: return "Vi tänder ett ljus i advent"

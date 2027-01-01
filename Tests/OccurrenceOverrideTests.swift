@@ -269,4 +269,55 @@ final class OccurrenceOverrideTests: XCTestCase {
     }
 
 
+    func testNotificationTargetFallsBackToSeriesWhenOccurrenceIsNoLongerProjected() throws {
+        let id = UUID()
+        let familyID = UUID()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 9)))
+        let staleOccurrence = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 8, hour: 9)))
+        let laterOccurrence = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 15, hour: 9)))
+        let series = FamilyItem(
+            id: id, familyID: familyID, title: "Återkommande", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: []
+        )
+        var projected = series
+        projected.startsAt = laterOccurrence
+
+        let target = FamilyCalendarViewModel.notificationTarget(
+            itemID: id,
+            occurrenceStart: staleOccurrence,
+            projectedItems: [projected],
+            sourceItems: [series],
+            calendar: calendar
+        )
+        XCTAssertEqual(target?.startsAt, anchor)
+    }
+
+    func testNotificationTargetSelectsExactProjectedOccurrenceWhenAvailable() throws {
+        let id = UUID()
+        let familyID = UUID()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 9)))
+        let occurrence = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 8, hour: 9)))
+        let series = FamilyItem(
+            id: id, familyID: familyID, title: "Återkommande", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: []
+        )
+        var projected = series
+        projected.startsAt = occurrence
+
+        let target = FamilyCalendarViewModel.notificationTarget(
+            itemID: id,
+            occurrenceStart: occurrence,
+            projectedItems: [projected],
+            sourceItems: [series],
+            calendar: calendar
+        )
+        XCTAssertEqual(target?.startsAt, occurrence)
+    }
+
 }

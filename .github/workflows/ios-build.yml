@@ -63,6 +63,7 @@ jobs:
   build-device-ipa:
     name: Build unsigned IPA (iPhone)
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

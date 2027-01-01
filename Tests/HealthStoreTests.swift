@@ -21,11 +21,11 @@ final class HealthStoreTests: XCTestCase {
             "memberID": memberID.uuidString,
             "type": "appointment",
             "title": "Äldre vårdbesök",
-            "startsAt": date.timeIntervalSince1970,
+            "startsAt": date.timeIntervalSinceReferenceDate,
             "status": "planned",
             "visibility": "personal",
-            "createdAt": date.timeIntervalSince1970,
-            "updatedAt": date.timeIntervalSince1970
+            "createdAt": date.timeIntervalSinceReferenceDate,
+            "updatedAt": date.timeIntervalSinceReferenceDate
         ]
         let data = try JSONSerialization.data(withJSONObject: legacyRecord)
         let decoded = try JSONDecoder().decode(HealthRecord.self, from: data)

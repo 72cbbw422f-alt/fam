@@ -631,6 +631,14 @@ struct FamilyCalendarView: View {
 
     var body: some View {
         styledCalendarRoot
+        .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openCalendarItem)) { notification in
+            guard let rawID = notification.userInfo?["id"] as? String,
+                  let id = UUID(uuidString: rawID),
+                  let item = model.items.first(where: { $0.id == id }) else { return }
+            selectedCalendarDate = Calendar.current.startOfDay(for: item.startsAt)
+            displayedMonth = item.startsAt
+            selectedDetailItem = item
+        }
         .confirmationDialog("Redigera återkommande aktivitet?", isPresented: $showEditScopeConfirmation, presenting: pendingEdit) { item in
             Button("Bara detta tillfälle") {
                 editingSingleOccurrence = true

@@ -666,7 +666,10 @@ struct FamilyCalendarView: View {
                  : "Aktiviteten tas bort från familjens kalender.")
         }
         .sheet(item: $selectedDetailItem) { item in
-            FamilyCalendarItemDetailView(item: item, members: model.members)
+            FamilyCalendarItemDetailView(item: item, members: model.members) {
+                selectedDetailItem = nil
+                openCalendarItem(item)
+            }
         }
         .sheet(isPresented: $showingEditor, onDismiss: { editingItem = nil }) {
             FamilyItemEditor(item: editingItem, members: model.members, singleOccurrence: editingSingleOccurrence, initialKind: selectedKind) { title, details, location, latitude, longitude, date, kind, memberIDs, isForEveryone, responsibleMemberID, recurrenceFrequency, reminderOffsets in
@@ -1101,6 +1104,7 @@ private struct FamilyItemEditor: View {
 private struct FamilyCalendarItemDetailView: View {
     let item: FamilyItem
     let members: [FamilyMember]
+    let onEdit: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     private var swedishLocale: Locale { Locale(identifier: "sv_SE") }
@@ -1181,7 +1185,12 @@ private struct FamilyCalendarItemDetailView: View {
             .navigationTitle("Aktivitetsdetaljer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Redigera") {
+                        dismiss()
+                        onEdit()
+                    }
+                    .foregroundStyle(FamiljenTheme.navy)
                     Button("Klart") { dismiss() }
                         .foregroundStyle(FamiljenTheme.navy)
                 }

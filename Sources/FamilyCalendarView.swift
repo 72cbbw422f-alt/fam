@@ -406,6 +406,19 @@ struct FamilyCalendarView: View {
         .accessibilityHint("Tryck för information. Håll ned för att redigera eller radera.")
     }
 
+    private func openPendingCalendarItemIfAvailable() {
+        if let id = FamiljenNotificationRouter.shared.takePendingCalendarItemID() {
+            openCalendarItemFromNotification(id)
+        }
+    }
+
+    private func openCalendarItemFromNotification(_ id: UUID) {
+        guard let item = model.items.first(where: { $0.id == id }) else { return }
+        selectedCalendarDate = Calendar.current.startOfDay(for: item.startsAt)
+        displayedMonth = item.startsAt
+        selectedDetailItem = item
+    }
+
     private func openCalendarItem(_ item: FamilyItem) {
         if requiresEditScope(for: item) {
             pendingEdit = item
@@ -631,13 +644,11 @@ struct FamilyCalendarView: View {
 
     var body: some View {
         styledCalendarRoot
+        .onAppear { openPendingCalendarItemIfAvailable() }
         .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openCalendarItem)) { notification in
             guard let rawID = notification.userInfo?["id"] as? String,
-                  let id = UUID(uuidString: rawID),
-                  let item = model.items.first(where: { $0.id == id }) else { return }
-            selectedCalendarDate = Calendar.current.startOfDay(for: item.startsAt)
-            displayedMonth = item.startsAt
-            selectedDetailItem = item
+                  let id = UUID(uuidString: rawID) else { return }
+            openCalendarItemFromNotification(id)
         }
         .confirmationDialog("Redigera återkommande aktivitet?", isPresented: $showEditScopeConfirmation, presenting: pendingEdit) { item in
             Button("Bara detta tillfälle") {

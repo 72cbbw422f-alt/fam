@@ -75,6 +75,36 @@ struct HealthRecord: Identifiable, Codable, Equatable {
     let createdAt: Date
     var updatedAt: Date
 
+    private enum CodingKeys: String, CodingKey {
+        case id, familyID, memberID, type, title, startsAt, provider, clinic
+        case location, address, latitude, longitude, notes, status, visibility
+        case reminderOffsets, calendarItemID, createdAt, updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        familyID = try container.decode(UUID.self, forKey: .familyID)
+        memberID = try container.decode(UUID.self, forKey: .memberID)
+        type = try container.decode(HealthRecordType.self, forKey: .type)
+        title = try container.decode(String.self, forKey: .title)
+        startsAt = try container.decode(Date.self, forKey: .startsAt)
+        provider = try container.decodeIfPresent(String.self, forKey: .provider)
+        clinic = try container.decodeIfPresent(String.self, forKey: .clinic)
+        location = try container.decodeIfPresent(String.self, forKey: .location)
+        address = try container.decodeIfPresent(String.self, forKey: .address)
+        latitude = try container.decodeIfPresent(Double.self, forKey: .latitude)
+        longitude = try container.decodeIfPresent(Double.self, forKey: .longitude)
+        notes = try container.decodeIfPresent(String.self, forKey: .notes)
+        status = try container.decode(HealthRecordStatus.self, forKey: .status)
+        visibility = try container.decode(HealthVisibility.self, forKey: .visibility)
+        reminderOffsets = try container.decodeIfPresent([Int].self, forKey: .reminderOffsets)
+            ?? [604_800, 86_400]
+        calendarItemID = try container.decodeIfPresent(UUID.self, forKey: .calendarItemID)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+    }
+
     init(
         id: UUID = UUID(),
         familyID: UUID,

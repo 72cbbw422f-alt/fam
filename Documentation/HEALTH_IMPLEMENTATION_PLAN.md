@@ -202,3 +202,45 @@ Utöka Hälsa till fem områden: Översikt, Vårdbesök, Recept och läkemedel, 
 - Rader för vårdärenden visar nu det valda platsnamnet (`location`) i stället för det äldre mottagningsfältet (`clinic`). Det gör att platsen som väljs via Apple Kartor syns direkt i listan.
 - Berörd fil: `Sources/FamilyHealthView.swift`.
 - Ändringen behöver verifieras i CI. Ingen fysisk iPhone-verifiering är gjord.
+
+
+## Integritetskontroll – kalenderkoppling för hälsoposter (2026-12-31)
+- [x] Befintliga hälsoposters kalenderkoppling hämtas från lagrad post vid uppdatering, inte från ett inkommande värde.
+- [x] Nya hälsoposter får inte göra anspråk på ett redan existerande kalender-ID.
+- [x] Regressionstest täcker både försök att kapa en orelaterad kalenderpost vid skapande och vid uppdatering.
+- [ ] Kör CI på commit `f496a0819d9eef2504d552e3412528af84377f90`; kod och test är incheckade men inte CI-verifierade.
+- [ ] Fysisk iPhone-verifiering återstår.
+
+- [x] Ärendekopplade hälsopåminnelser följer hälsopostens familjemedlem och synlighetsnivå vid uppdatering.
+- [x] Rollback återställer även hälsopåminnelser om snapshot-skrivning misslyckas.
+- [ ] CI-verifiering av commits `a6eb26834ae0161973b12e882128d734e5fff97b` och `68f3f4c754c270fa518a3960f747ca544ced7174` inväntas.
+
+- [x] Länkade läkemedelsuthämtningar följer receptets medlem och synlighetsnivå vid receptändring.
+- [x] Länkade uthämtningspåminnelser följer samma ändring utan att ändra uthämtningens status eller datum.
+- [x] Regressionstest verifierar relationerna efter omladdning.
+- [ ] CI-verifiering av commits `58d9e1ead05ea604b7fbcffdfcfe347e4928c6ab` och `760781cc253de2fc8775ef5d0f1e3a0fec477f3c` inväntas.
+
+- [x] Avbokade vårdbesök/uppföljningar tar bort sin länkade kalenderpost men bevarar vårdhistoriken.
+- [x] Regressionstest täcker avbokning och persistens efter omladdning.
+- [ ] CI-verifiering av ändringen inväntas; fysisk iPhone-verifiering återstår.
+
+
+- [x] Kalenderredigering som byter familjemedlem uppdaterar ägarskapet för kopplade vårdpåminnelser.
+- [x] Regressionstest verifierar påminnelseägarskap och bevarad synlighet efter omladdning.
+- [ ] CI-verifiering av commits `21980f8b31f9178d7c540183c337388769a8dd60` och `f8a588085ffc64c986ce0d9234c0442e94152e71` inväntas.
+
+
+- [x] Avbokning via kalenderredigering eller kalenderborttagning tar bort vårdpostens record-kopplade påminnelser.
+- [x] Regressionstester verifierar båda kalenderflödena och snapshot-persistens.
+- [ ] CI-verifiering av commitsna för kalenderavbokningens påminnelsestädning inväntas; fysisk iPhone-verifiering återstår.
+
+
+- [x] Direkt avbokning av vårdpost i Hälsa tar bort dess record-kopplade påminnelse.
+- [x] Regressionstest kontrollerar att påminnelsen inte återkommer efter snapshot-omladdning.
+- [ ] CI-verifiering av avbokningsfixen inväntas; fysisk iPhone-verifiering återstår.
+
+
+- [x] Länkade hälsomål har högst en påminnelse per mål-ID.
+- [x] Statusändringar tar bort samtliga eventuella dubbletter för ett länkad mål.
+- [x] Regressionstest täcker dubblettskapande, upprensning och persistens efter omladdning.
+- [ ] CI-verifiering och fysisk iPhone-verifiering återstår.

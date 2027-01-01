@@ -71,11 +71,11 @@ final class DashboardViewModel: ObservableObject {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
 
-        return source.compactMap { item in
+        return source.flatMap { item -> [FamilyItem] in
             let frequency = item.recurrenceFrequency == .none && item.isRecurringYearly
                 ? FamilyRecurrenceFrequency.yearly : item.recurrenceFrequency
             guard frequency != .none else {
-                return item.startsAt >= date ? item : nil
+                return item.startsAt >= date ? [item] : []
             }
 
             let anchor = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second],
@@ -95,7 +95,7 @@ final class DashboardViewModel: ObservableObject {
             var next: Date?
             switch frequency {
             case .none:
-                return item.startsAt >= date ? item : nil
+                return item.startsAt >= date ? [item] : []
             case .weekly:
                 let interval = calendar.dateComponents([.day], from: item.startsAt, to: date).day ?? 0
                 let weeks = max(0, (interval + 6) / 7)
@@ -147,8 +147,7 @@ final class DashboardViewModel: ObservableObject {
                 }
             }
 
-            guard var occurrence = next else { return nil }
-            var attempts = 0
+            guard var occurrence = next else { return [] }
             var projectedCandidates: [FamilyItem] = []
             while true {
                 let isSkipped = exceptions.contains {
@@ -158,21 +157,28 @@ final class DashboardViewModel: ObservableObject {
                     $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrence)
                 }
 
-                if let matchingOverride {
-                    if matchingOverride.item.startsAt >= date {
-                        projectedCandidates.append(matchingOverride.item)
-                    }
-                } else if !isSkipped {
+                // Overrides are appended once below, independently of whether
+                // their original occurrence falls inside the projection window.
+                // Do not append a matching override here as well: that would emit
+                // the same moved occurrence twice.
+                if matchingOverride == nil && !isSkipped {
                     var projected = item
+                    let occurrenceShift = occurrence.timeIntervalSince(item.startsAt)
                     projected.startsAt = occurrence
+                    // Preserve the event's duration for each generated occurrence.
+                    // Without shifting endsAt too, multi-hour or all-day events
+                    // inherit the original series end date and render incorrectly.
+                    projected.endsAt = item.endsAt?.addingTimeInterval(occurrenceShift)
                     projectedCandidates.append(projected)
                     break
                 }
 
-                guard attempts < 400, let candidate = nextOccurrence(after: occurrence),
+                // Every skipped or overridden date must advance to the next
+                // recurrence. Do not impose an arbitrary history limit: a
+                // long sequence of skipped occurrences must not hide the series.
+                guard let candidate = nextOccurrence(after: occurrence),
                       candidate > occurrence else { break }
                 occurrence = candidate
-                attempts += 1
             }
 
             // An override can belong to an older original date but be moved into
@@ -182,7 +188,7 @@ final class DashboardViewModel: ObservableObject {
                       override.item.startsAt >= date else { return nil }
                 return override.item
             })
-            return projectedCandidates.min { $0.startsAt < $1.startsAt }
+            return projectedCandidates
         }.sorted { $0.startsAt < $1.startsAt }
     }
 }

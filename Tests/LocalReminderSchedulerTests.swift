@@ -111,4 +111,111 @@ final class LocalReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(candidate.fireDate, movedDate.addingTimeInterval(-3600))
     }
 
+
+    func testHealthReminderCandidatesExcludePastAndSortByFireDate() throws {
+        let familyID = UUID()
+        let memberID = UUID()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let later = HealthReminder(
+            familyID: familyID, memberID: memberID, targetType: .custom,
+            title: "Senare påminnelse", firesAt: now.addingTimeInterval(7_200)
+        )
+        let earlier = HealthReminder(
+            familyID: familyID, memberID: memberID, targetType: .custom,
+            title: "Tidigare påminnelse", firesAt: now.addingTimeInterval(3_600)
+        )
+        let expired = HealthReminder(
+            familyID: familyID, memberID: memberID, targetType: .custom,
+            title: "Utgången påminnelse", firesAt: now.addingTimeInterval(-3_600)
+        )
+
+        let candidates = LocalReminderScheduler.makeHealthCandidates(
+            for: [later, expired, earlier], now: now
+        )
+
+        XCTAssertEqual(candidates.map { $0.reminder.id }, [earlier.id, later.id])
+    }
+
+
+    func testObsoleteIdentifiersOnlyIncludeManagedReminderNamespaces() {
+        let existing = [
+            "familjen-item-old",
+            "familjen-health-old",
+            "other-app-reminder",
+            "familjen-item-current"
+        ]
+        let desired: Set<String> = ["familjen-item-current"]
+
+        XCTAssertEqual(
+            LocalReminderScheduler.obsoleteManagedIdentifiers(
+                existingIdentifiers: existing,
+                desiredIdentifiers: desired
+            ),
+            ["familjen-health-old", "familjen-item-old"]
+        )
+    }
+
+    func testFailedReminderAddsPreventObsoleteCleanup() {
+        XCTAssertFalse(
+            LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: false)
+        )
+    }
+
+    func testSuccessfulReminderAddsAllowObsoleteCleanup() {
+        XCTAssertTrue(
+            LocalReminderScheduler.shouldRemoveObsoleteReminders(afterSuccessfulAdds: true)
+        )
+    }
+
+    func testHealthReminderCandidateUsesStableReminderIdentifier() throws {
+        let reminder = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Egen påminnelse", firesAt: Date(timeIntervalSince1970: 1_900_000_000)
+        )
+
+        let candidate = try XCTUnwrap(
+            LocalReminderScheduler.makeHealthCandidates(
+                for: [reminder], now: Date(timeIntervalSince1970: 1_800_000_000)
+            ).first
+        )
+
+        XCTAssertEqual(candidate.id, reminder.id.uuidString)
+    }
+
+
+    func testDisabledHealthReminderIsNotScheduled() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var disabled = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Avstängd påminnelse", firesAt: now.addingTimeInterval(3_600)
+        )
+        disabled.isEnabled = false
+
+        XCTAssertTrue(
+            LocalReminderScheduler.makeHealthCandidates(for: [disabled], now: now).isEmpty
+        )
+    }
+
+    func testHealthReminderCandidatesUseStableOrderForEqualFireDates() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fireDate = now.addingTimeInterval(3_600)
+        let first = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Första", firesAt: fireDate
+        )
+        let second = HealthReminder(
+            familyID: UUID(), memberID: UUID(), targetType: .custom,
+            title: "Andra", firesAt: fireDate
+        )
+        let expected = [first, second].sorted {
+            $0.id.uuidString < $1.id.uuidString
+        }
+
+        let candidates = LocalReminderScheduler.makeHealthCandidates(
+            for: [second, first], now: now
+        )
+
+        XCTAssertEqual(candidates.map(\.id), expected.map { $0.id.uuidString })
+    }
+
 }

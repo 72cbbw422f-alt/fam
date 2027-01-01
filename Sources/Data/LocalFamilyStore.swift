@@ -77,7 +77,24 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         healthProfileInformation = []
         healthReminders = []
         messages = []
-        saveToDisk()
+        if !saveToDisk() {
+            self.family = nil
+            members = []
+            items = []
+            skippedOccurrences = []
+            occurrenceOverrides = []
+            shoppingItems = []
+            favoriteShoppingItemTitles = []
+            giftIdeas = []
+            christmasGifts = []
+            notifications = []
+            healthRecords = []
+            healthPrescriptions = []
+            medicationPickups = []
+            healthProfileInformation = []
+            healthReminders = []
+            messages = []
+        }
     }
 
     func renameFamily(name: String) {
@@ -85,25 +102,27 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80 else { return }
         self.family = Family(id: family.id, name: clean)
-        saveToDisk()
+        if !saveToDisk() { self.family = family }
     }
 
     func addChild(name: String) {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 80 else { return }
-        members.append(FamilyMember(id: UUID(), familyID: family.id,
-                                    displayName: clean,
-                                    role: .child, linkedUserID: nil))
-        saveToDisk()
+        let member = FamilyMember(id: UUID(), familyID: family.id,
+                                  displayName: clean,
+                                  role: .child, linkedUserID: nil)
+        members.append(member)
+        if !saveToDisk() { members.removeAll { $0.id == member.id } }
     }
 
     func addMember(name: String, role: MemberRole = .member) {
         guard let family else { return }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 80, role != .owner else { return }
-        members.append(FamilyMember(id: UUID(), familyID: family.id,
-                                    displayName: clean, role: role, linkedUserID: nil))
-        saveToDisk()
+        let member = FamilyMember(id: UUID(), familyID: family.id,
+                                  displayName: clean, role: role, linkedUserID: nil)
+        members.append(member)
+        if !saveToDisk() { members.removeAll { $0.id == member.id } }
     }
 
     func renameMember(id: UUID, name: String) {
@@ -124,19 +143,44 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
 
     func deleteMember(id: UUID) {
         guard members.contains(where: { $0.id == id && $0.role != .owner }) else { return }
+
         let previousMembers = members
         let previousItems = items
+        let previousHealthRecords = healthRecords
+        let previousPrescriptions = healthPrescriptions
+        let previousPickups = medicationPickups
+        let previousProfileInformation = healthProfileInformation
+        let previousHealthReminders = healthReminders
+
+        // Health data is member-owned and must not become orphaned or visible
+        // in shared summaries after its profile is removed.
+        let linkedHealthCalendarIDs = Set(healthRecords
+            .filter { $0.memberID == id }
+            .compactMap(\.calendarItemID))
         members.removeAll { $0.id == id }
-        // Keep calendar history when a profile is removed; only clear its assignment.
+        healthRecords.removeAll { $0.memberID == id }
+        healthPrescriptions.removeAll { $0.memberID == id }
+        medicationPickups.removeAll { $0.memberID == id }
+        healthProfileInformation.removeAll { $0.memberID == id }
+        healthReminders.removeAll { $0.memberID == id }
+        items.removeAll { linkedHealthCalendarIDs.contains($0.id) }
+
+        // Keep unrelated calendar history; only clear this member's assignment.
         for index in items.indices {
             items[index].memberIDs.removeAll { $0 == id }
             if items[index].responsibleMemberID == id {
                 items[index].responsibleMemberID = nil
             }
         }
+
         if !saveToDisk() {
             members = previousMembers
             items = previousItems
+            healthRecords = previousHealthRecords
+            healthPrescriptions = previousPrescriptions
+            medicationPickups = previousPickups
+            healthProfileInformation = previousProfileInformation
+            healthReminders = previousHealthReminders
         }
     }
 
@@ -172,6 +216,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousHealthReminders = healthReminders
         if let id, let index = items.firstIndex(where: { $0.id == id }) {
             let previousSeriesStart = items[index].startsAt
             let previousFrequency = items[index].recurrenceFrequency
@@ -202,10 +247,22 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
                     healthRecords[healthIndex].latitude = latitude
                     healthRecords[healthIndex].longitude = longitude
                     healthRecords[healthIndex].updatedAt = .now
+                    // Calendar edits can reassign a linked health visit too.
+                    // Keep its record-linked reminders aligned with the new owner.
+                    for reminderIndex in healthReminders.indices where
+                        healthReminders[reminderIndex].targetType == .record &&
+                        healthReminders[reminderIndex].targetID == healthRecords[healthIndex].id {
+                        healthReminders[reminderIndex].memberID = memberID
+                        healthReminders[reminderIndex].updatedAt = .now
+                    }
                 } else {
+                    let recordID = healthRecords[healthIndex].id
                     healthRecords[healthIndex].calendarItemID = nil
                     healthRecords[healthIndex].status = .cancelled
                     healthRecords[healthIndex].updatedAt = .now
+                    healthReminders.removeAll {
+                        $0.targetType == .record && $0.targetID == recordID
+                    }
                 }
             }
         } else {
@@ -228,6 +285,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            healthReminders = previousHealthReminders
         }
     }
 
@@ -236,29 +294,50 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         let previousSkippedOccurrences = skippedOccurrences
         let previousOccurrenceOverrides = occurrenceOverrides
         let previousHealthRecords = healthRecords
+        let previousHealthReminders = healthReminders
         items.removeAll { $0.id == item.id }
         skippedOccurrences.removeAll { $0.seriesID == item.id }
         occurrenceOverrides.removeAll { $0.seriesID == item.id }
         // A calendar deletion cancels the linked health appointment but keeps its history.
+        let cancelledRecordIDs = healthRecords
+            .filter { $0.calendarItemID == item.id }
+            .map(\.id)
         for index in healthRecords.indices where healthRecords[index].calendarItemID == item.id {
             healthRecords[index].calendarItemID = nil
             healthRecords[index].status = .cancelled
             healthRecords[index].updatedAt = .now
+        }
+        healthReminders.removeAll {
+            $0.targetType == .record && $0.targetID.map(cancelledRecordIDs.contains) == true
         }
         if !saveToDisk() {
             items = previousItems
             skippedOccurrences = previousSkippedOccurrences
             occurrenceOverrides = previousOccurrenceOverrides
             healthRecords = previousHealthRecords
+            healthReminders = previousHealthReminders
         }
     }
 
     func saveOccurrenceOverride(seriesID: UUID, occurrenceDate: Date, item: FamilyItem) {
         guard items.contains(where: { $0.id == seriesID }) else { return }
+
+        // Projected FamilyItem values retain the series ID. The effective start
+        // time is therefore part of their UI/action identity; reject a second
+        // override that would make two occurrences indistinguishable.
+        let calendar = Calendar.current
+        let conflictsWithAnotherOccurrence = occurrenceOverrides.contains {
+            $0.seriesID == seriesID &&
+            !calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate) &&
+            Int($0.item.startsAt.timeIntervalSince1970) == Int(item.startsAt.timeIntervalSince1970)
+        }
+        guard !conflictsWithAnotherOccurrence else {
+            persistenceError = "Två tillfällen i samma serie kan inte flyttas till exakt samma starttid."
+            return
+        }
+
         let previousOverrides = occurrenceOverrides
         let previousSkippedOccurrences = skippedOccurrences
-        let calendar = Calendar.current
-
         // Editing a skipped occurrence explicitly restores it. A skip and an
         // override for the same original date must never coexist.
         skippedOccurrences.removeAll {
@@ -283,12 +362,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             deleteItem(item)
             return
         }
+
+        let calendar = Calendar.current
+        // A moved override is displayed on its new date, but its recurrence
+        // identity is the original scheduled date. Skipping it must remove the
+        // override and suppress that original occurrence, not the moved date.
+        let matchingOverride = occurrenceOverrides.first {
+            $0.seriesID == item.id && $0.item.startsAt == item.startsAt
+        }
+        let occurrenceDate = matchingOverride?.occurrenceDate ?? item.startsAt
         guard !skippedOccurrences.contains(where: {
-            $0.seriesID == item.id && Calendar.current.isDate($0.occurrenceDate, inSameDayAs: item.startsAt)
+            $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)
         }) else { return }
-        let previous = skippedOccurrences
-        skippedOccurrences.append(FamilyOccurrenceException(seriesID: item.id, occurrenceDate: item.startsAt))
-        if !saveToDisk() { skippedOccurrences = previous }
+
+        let previousSkips = skippedOccurrences
+        let previousOverrides = occurrenceOverrides
+        occurrenceOverrides.removeAll {
+            $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrenceDate)
+        }
+        skippedOccurrences.append(FamilyOccurrenceException(seriesID: item.id, occurrenceDate: occurrenceDate))
+        if !saveToDisk() {
+            skippedOccurrences = previousSkips
+            occurrenceOverrides = previousOverrides
+        }
     }
 
     func addShoppingItem(_ title: String) {
@@ -298,16 +394,18 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
     func addShoppingItem(_ title: String, category: ShoppingCategory) {
         let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let family, !clean.isEmpty, clean.count <= 160 else { return }
+        let previous = shoppingItems
         shoppingItems.append(ShoppingItem(id: UUID(), listID: family.id,
                                           title: clean, isChecked: false,
                                           createdAt: .now, category: category))
-        saveToDisk()
+        if !saveToDisk() { shoppingItems = previous }
     }
 
     func setShoppingItem(_ id: UUID, checked: Bool) {
         guard let index = shoppingItems.firstIndex(where: { $0.id == id }) else { return }
+        let previous = shoppingItems[index].isChecked
         shoppingItems[index].isChecked = checked
-        saveToDisk()
+        if !saveToDisk() { shoppingItems[index].isChecked = previous }
     }
 
     func deleteShoppingItem(_ id: UUID) {
@@ -356,9 +454,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               items.contains(where: { $0.id == birthdayItemID && $0.kind == .birthday }),
               !clean.isEmpty, clean.count <= 160 else { return }
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        giftIdeas.append(GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
-                                  title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote))
-        saveToDisk()
+        let idea = GiftIdea(memberID: memberID, birthdayItemID: birthdayItemID,
+                            title: clean, note: cleanNote?.isEmpty == true ? nil : cleanNote)
+        giftIdeas.append(idea)
+        if !saveToDisk() { giftIdeas.removeAll { $0.id == idea.id } }
     }
 
     func updateGiftIdea(_ idea: GiftIdea) {
@@ -390,9 +489,10 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
               !cleanTitle.isEmpty, cleanTitle.count <= 160 else { return }
         let validResponsibleID = members.first(where: { $0.id == responsibleMemberID })?.id
         let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        christmasGifts.append(ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
-            note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID))
-        saveToDisk()
+        let gift = ChristmasGift(recipient: cleanRecipient, title: cleanTitle,
+            note: cleanNote?.isEmpty == true ? nil : cleanNote, responsibleMemberID: validResponsibleID)
+        christmasGifts.append(gift)
+        if !saveToDisk() { christmasGifts.removeAll { $0.id == gift.id } }
     }
 
     func updateChristmasGift(_ gift: ChristmasGift) {
@@ -421,26 +521,29 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard let senderID = members.first(where: { $0.role == .owner })?.id else { return }
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean.count <= 4000 else { return }
-        messages.append(FamilyMessage(id: UUID(), conversationID: conversationID,
-                                      kind: kind, senderID: senderID, text: clean,
-                                      sentAt: .now, readAt: nil))
-        saveToDisk()
+        let message = FamilyMessage(id: UUID(), conversationID: conversationID,
+                                    kind: kind, senderID: senderID, text: clean,
+                                    sentAt: .now, readAt: nil)
+        messages.append(message)
+        if !saveToDisk() { messages.removeAll { $0.id == message.id } }
     }
 
     func markConversationRead(_ conversationID: String) {
+        let previous = messages
         var changed = false
         for index in messages.indices where messages[index].conversationID == conversationID
             && messages[index].readAt == nil {
             messages[index].readAt = .now
             changed = true
         }
-        if changed { saveToDisk() }
+        if changed && !saveToDisk() { messages = previous }
     }
 
     func markNotificationRead(_ id: UUID) {
         guard let index = notifications.firstIndex(where: { $0.id == id }) else { return }
+        let previous = notifications[index].readAt
         notifications[index].readAt = .now
-        saveToDisk()
+        if !saveToDisk() { notifications[index].readAt = previous }
     }
 
 
@@ -467,9 +570,20 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.notes = Self.cleaned(updated.notes, limit: 4000)
         updated.reminderOffsets = Array(Set(updated.reminderOffsets.filter { $0 >= 0 })).sorted(by: >)
         updated.updatedAt = .now
+        let existingRecordIndex = healthRecords.firstIndex(where: { $0.id == record.id })
+        if let existingRecordIndex {
+            // The persisted relationship is authoritative. Never let a caller-supplied
+            // calendarItemID redirect a health record onto an unrelated calendar item.
+            updated.calendarItemID = healthRecords[existingRecordIndex].calendarItemID
+        } else if updated.calendarItemID != nil {
+            // New health records may not claim an existing calendar item by ID.
+            return
+        }
+
         let previousRecords = healthRecords
         let previousItems = items
-        if updated.type == .appointment || updated.type == .followUp {
+        let previousReminders = healthReminders
+        if (updated.type == .appointment || updated.type == .followUp) && updated.status != .cancelled {
             let calendarID = updated.calendarItemID ?? UUID()
             updated.calendarItemID = calendarID
             let calendarItem = FamilyItem(
@@ -492,14 +606,30 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             items.removeAll { $0.id == calendarID }
             updated.calendarItemID = nil
         }
-        if let index = healthRecords.firstIndex(where: { $0.id == record.id }) {
-            healthRecords[index] = updated
+        if let existingRecordIndex {
+            healthRecords[existingRecordIndex] = updated
         } else {
             healthRecords.append(updated)
+        }
+        // Record-linked reminders follow the record's member and visibility.
+        // Otherwise a reassigned record could leave a reminder owned by another member.
+        if updated.status == .cancelled {
+            healthReminders.removeAll {
+                $0.targetType == .record && $0.targetID == updated.id
+            }
+        } else {
+            for index in healthReminders.indices where
+                healthReminders[index].targetType == .record &&
+                healthReminders[index].targetID == updated.id {
+                healthReminders[index].memberID = updated.memberID
+                healthReminders[index].visibility = updated.visibility
+                healthReminders[index].updatedAt = .now
+            }
         }
         if !saveToDisk() {
             healthRecords = previousRecords
             items = previousItems
+            healthReminders = previousReminders
         }
     }
 
@@ -532,12 +662,30 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.notes = Self.cleaned(updated.notes, limit: 2000)
         updated.updatedAt = .now
         let previousPrescriptions = healthPrescriptions
+        let previousPickups = medicationPickups
         let previousReminders = healthReminders
         if let index = healthPrescriptions.firstIndex(where: { $0.id == prescription.id }) {
             healthPrescriptions[index] = updated
         } else {
             healthPrescriptions.append(updated)
         }
+
+        // Pickups linked to a prescription inherit its member and visibility.
+        // Keep their independent pickup status and due date unchanged.
+        for index in medicationPickups.indices where medicationPickups[index].prescriptionID == updated.id {
+            medicationPickups[index].memberID = updated.memberID
+            medicationPickups[index].visibility = updated.visibility
+            medicationPickups[index].updatedAt = .now
+            let pickupID = medicationPickups[index].id
+            for reminderIndex in healthReminders.indices where
+                healthReminders[reminderIndex].targetType == .medicationPickup &&
+                healthReminders[reminderIndex].targetID == pickupID {
+                healthReminders[reminderIndex].memberID = updated.memberID
+                healthReminders[reminderIndex].visibility = updated.visibility
+                healthReminders[reminderIndex].updatedAt = .now
+            }
+        }
+
         let renewalIsActive = updated.renewalStatus == .due || updated.renewalStatus == .requested
         upsertLinkedHealthReminder(
             targetType: .prescriptionRenewal, targetID: updated.id, memberID: updated.memberID,
@@ -546,6 +694,7 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         )
         if !saveToDisk() {
             healthPrescriptions = previousPrescriptions
+            medicationPickups = previousPickups
             healthReminders = previousReminders
         }
     }
@@ -574,7 +723,9 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         guard !name.isEmpty, name.count <= 160 else { return }
         if let prescriptionID = pickup.prescriptionID {
             guard healthPrescriptions.contains(where: {
-                $0.id == prescriptionID && $0.memberID == pickup.memberID
+                $0.id == prescriptionID &&
+                $0.familyID == pickup.familyID &&
+                $0.memberID == pickup.memberID
             }) else { return }
         }
         var updated = pickup
@@ -661,6 +812,15 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         updated.title = title
         updated.updatedAt = .now
         let previous = healthReminders
+        if reminder.targetType != .custom, let targetID = reminder.targetID {
+            // A linked health target has one reminder identity. Replace older
+            // duplicates instead of allowing multiple notifications for one target.
+            healthReminders.removeAll {
+                $0.targetType == reminder.targetType &&
+                $0.targetID == targetID &&
+                $0.id != reminder.id
+            }
+        }
         if let index = healthReminders.firstIndex(where: { $0.id == reminder.id }) {
             healthReminders[index] = updated
         } else {
@@ -683,20 +843,28 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
         firesAt: Date?,
         visibility: HealthVisibility
     ) {
-        if let index = healthReminders.firstIndex(where: {
-            $0.targetType == targetType && $0.targetID == targetID
-        }) {
-            guard let firesAt else {
+        let matchingIndices = healthReminders.indices.filter {
+            healthReminders[$0].targetType == targetType &&
+            healthReminders[$0].targetID == targetID
+        }
+        guard let firesAt else {
+            for index in matchingIndices.reversed() {
                 healthReminders.remove(at: index)
-                return
             }
-            healthReminders[index].memberID = memberID
-            healthReminders[index].title = title
-            healthReminders[index].firesAt = firesAt
-            healthReminders[index].isEnabled = true
-            healthReminders[index].visibility = visibility
-            healthReminders[index].updatedAt = .now
-        } else if let firesAt {
+            return
+        }
+
+        if let firstIndex = matchingIndices.first {
+            healthReminders[firstIndex].memberID = memberID
+            healthReminders[firstIndex].title = title
+            healthReminders[firstIndex].firesAt = firesAt
+            healthReminders[firstIndex].isEnabled = true
+            healthReminders[firstIndex].visibility = visibility
+            healthReminders[firstIndex].updatedAt = .now
+            for index in matchingIndices.dropFirst().reversed() {
+                healthReminders.remove(at: index)
+            }
+        } else {
             healthReminders.append(HealthReminder(
                 familyID: family?.id ?? UUID(), memberID: memberID,
                 targetType: targetType, targetID: targetID, title: title,
@@ -753,16 +921,17 @@ final class LocalFamilyStore: ObservableObject, FamilyRepository {
             notifications = snapshot.notifications
             messages = snapshot.messages ?? []
         } catch {
-            // Preserve an unreadable snapshot before any later write can replace it.
+            // Preserve an unreadable snapshot and block writes until the user can
+            // recover it. Starting with an empty store must never look like success.
             let recoveryURL = fileURL.deletingLastPathComponent()
                 .appendingPathComponent("\(fileURL.lastPathComponent).corrupt-\(UUID().uuidString)")
             do {
                 try FileManager.default.moveItem(at: fileURL, to: recoveryURL)
+                persistenceError = "Familjedata kunde inte läsas. Originalfilen har sparats för återställning; nya ändringar är spärrade för att skydda dina data."
             } catch {
-                // Never overwrite the only copy if recovery preservation failed.
-                persistenceBlockedByCorruption = true
-                persistenceError = "Befintliga familjedata kunde inte återställas. Skrivningar har spärrats för att skydda originalfilen."
+                persistenceError = "Familjedata kunde inte läsas eller säkerhetskopieras. Skrivningar har spärrats för att skydda originalfilen."
             }
+            persistenceBlockedByCorruption = true
         }
     }
 

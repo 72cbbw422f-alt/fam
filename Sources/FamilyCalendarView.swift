@@ -151,6 +151,12 @@ private struct PlaceSearchField: View {
     }
 }
 
+private extension FamilyItem {
+    var calendarOccurrenceIdentity: String {
+        "\(id.uuidString)-\(Int(startsAt.timeIntervalSince1970))"
+    }
+}
+
 struct FamilyCalendarView: View {
     @StateObject private var model = FamilyCalendarViewModel()
     @State private var selectedKind: FamilyItemKind?
@@ -413,7 +419,16 @@ struct FamilyCalendarView: View {
 
     private func requiresEditScope(for item: FamilyItem) -> Bool {
         let hasRecurrenceFrequency = item.recurrenceFrequency != .none
-        return hasRecurrenceFrequency || item.isRecurringYearly
+        let isEditedOccurrence = model.occurrenceOverrides.contains {
+            $0.seriesID == item.id && $0.item.startsAt == item.startsAt
+        }
+        return hasRecurrenceFrequency || item.isRecurringYearly || isEditedOccurrence
+    }
+
+    private func originalOccurrenceDate(for item: FamilyItem) -> Date {
+        model.occurrenceOverrides.first {
+            $0.seriesID == item.id && $0.item.startsAt == item.startsAt
+        }?.occurrenceDate ?? item.startsAt
     }
 
     private var pageTitle: String {
@@ -547,7 +562,9 @@ struct FamilyCalendarView: View {
         return AnyView(
             ForEach(groupedVisibleItems, id: \.date) { group in
                 Section {
-                    ForEach(group.items) { item in
+                    // A recurring series reuses its UUID for every projected occurrence.
+                    // Use the effective start date as part of each row's stable identity.
+                    ForEach(group.items, id: \.calendarOccurrenceIdentity) { item in
                         calendarItemRow(item)
                     }
                 } header: {
@@ -630,7 +647,7 @@ struct FamilyCalendarView: View {
             Text("Välj om ändringen ska gälla det här datumet eller alla framtida tillfällen i serien.")
         }
         .confirmationDialog("Ta bort aktivitet?", isPresented: $showDeleteConfirmation, presenting: pendingDeletion) { item in
-            if item.recurrenceFrequency != .none || item.isRecurringYearly {
+            if requiresEditScope(for: item) {
                 Button("Bara detta tillfälle", role: .destructive) {
                     Task { await model.skipOccurrence(item) }
                 }
@@ -644,7 +661,7 @@ struct FamilyCalendarView: View {
             }
             Button("Avbryt", role: .cancel) { pendingDeletion = nil }
         } message: { item in
-            Text(item.recurrenceFrequency != .none || item.isRecurringYearly
+            Text(requiresEditScope(for: item)
                  ? "Du kan ta bort bara det här datumet eller hela den återkommande serien."
                  : "Aktiviteten tas bort från familjens kalender.")
         }
@@ -655,7 +672,7 @@ struct FamilyCalendarView: View {
             FamilyItemEditor(item: editingItem, members: model.members, singleOccurrence: editingSingleOccurrence, initialKind: selectedKind) { title, details, location, latitude, longitude, date, kind, memberIDs, isForEveryone, responsibleMemberID, recurrenceFrequency, reminderOffsets in
                 if editingSingleOccurrence, let item = editingItem {
                     return await model.saveOccurrenceOverride(
-                        seriesID: item.id, occurrenceDate: item.startsAt, title: title,
+                        seriesID: item.id, occurrenceDate: originalOccurrenceDate(for: item), title: title,
                         details: details, location: location, latitude: latitude, longitude: longitude, startsAt: date, kind: kind,
                         memberIDs: memberIDs, isForEveryone: isForEveryone,
                         responsibleMemberID: responsibleMemberID, reminderOffsets: reminderOffsets

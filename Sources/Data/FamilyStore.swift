@@ -61,9 +61,9 @@ final class FamilyStore: ObservableObject {
     func addMember(name: String, role: MemberRole = .member) { repository.addMember(name: name, role: role); refresh() }
     func renameMember(id: UUID, name: String) { repository.renameMember(id: id, name: name); refresh() }
     func updateMemberSymbol(id: UUID, symbolName: String?) { repository.updateMemberSymbol(id: id, symbolName: symbolName); refresh() }
-    func deleteMember(id: UUID) { repository.deleteMember(id: id); refresh() }
+    func deleteMember(id: UUID) { repository.deleteMember(id: id); refresh(); rescheduleHealthReminders() }
     func renameChild(id: UUID, name: String) { repository.renameChild(id: id, name: name); refresh() }
-    func deleteChild(id: UUID) { repository.deleteChild(id: id); refresh() }
+    func deleteChild(id: UUID) { deleteMember(id: id) }
     func saveItem(id: UUID?, title: String, details: String?, startsAt: Date, kind: FamilyItemKind,
                   memberID: UUID?, recurring: Bool, reminderOffsets: [Int]) {
         repository.saveItem(id: id, title: title, details: details, startsAt: startsAt,

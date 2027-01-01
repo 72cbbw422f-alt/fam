@@ -116,4 +116,116 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(projected.first?.startsAt, movedDate)
     }
 
+
+    func testUpcomingOverrideIsProjectedExactlyOnce() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 8)))
+        let originalOccurrence = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let movedDate = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 26, hour: 11)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [3600],
+            recurrenceFrequency: .weekly
+        )
+        var overrideItem = series
+        overrideItem.title = "Veckomöte – flyttat"
+        overrideItem.startsAt = movedDate
+        let override = FamilyOccurrenceOverride(
+            seriesID: series.id, occurrenceDate: originalOccurrence, item: overrideItem
+        )
+
+        let projected = DashboardViewModel.project([series], from: now, overrides: [override])
+        let movedOccurrences = projected.filter { $0.title == "Veckomöte – flyttat" }
+
+        XCTAssertEqual(movedOccurrences.count, 1)
+        XCTAssertEqual(movedOccurrences.first?.startsAt, movedDate)
+        XCTAssertEqual(projected.count, 2)
+    }
+
+
+    func testMultipleUpcomingOverridesInSameSeriesAreAllProjected() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 8)))
+        let firstOriginal = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let secondOriginal = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9)))
+        let firstMoved = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 11)))
+        let secondMoved = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 13)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: anchor, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        var firstItem = series
+        firstItem.title = "Första flyttade mötet"
+        firstItem.startsAt = firstMoved
+        firstItem.recurrenceFrequency = .none
+        var secondItem = series
+        secondItem.title = "Andra flyttade mötet"
+        secondItem.startsAt = secondMoved
+        secondItem.recurrenceFrequency = .none
+        let overrides = [
+            FamilyOccurrenceOverride(seriesID: series.id, occurrenceDate: firstOriginal, item: firstItem),
+            FamilyOccurrenceOverride(seriesID: series.id, occurrenceDate: secondOriginal, item: secondItem)
+        ]
+
+        let projected = DashboardViewModel.project([series], from: now, overrides: overrides)
+
+        XCTAssertEqual(projected.filter { $0.title == "Första flyttade mötet" }.count, 1)
+        XCTAssertEqual(projected.filter { $0.title == "Andra flyttade mötet" }.count, 1)
+        XCTAssertTrue(projected.contains { $0.startsAt == firstMoved })
+        XCTAssertTrue(projected.contains { $0.startsAt == secondMoved })
+    }
+
+    func testRecurringProjectionPreservesEventDuration() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let end = start.addingTimeInterval(2 * 60 * 60)
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 8)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Långt möte", details: nil,
+            startsAt: start, endsAt: end, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+
+        let projected = try XCTUnwrap(DashboardViewModel.project([series], from: now).first)
+        let projectedEnd = try XCTUnwrap(projected.endsAt)
+
+        XCTAssertEqual(projected.startsAt, calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        XCTAssertEqual(projectedEnd.timeIntervalSince(projected.startsAt), 2 * 60 * 60, accuracy: 1)
+    }
+
+
+    func testProjectionContinuesAfterMoreThanFourHundredSkippedOccurrences() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 9)))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 8)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Veckomöte", details: nil,
+            startsAt: start, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [],
+            recurrenceFrequency: .weekly
+        )
+        let firstUpcoming = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 11, day: 23, hour: 9)))
+        let exceptions = (0...400).compactMap { week -> FamilyOccurrenceException? in
+            guard let occurrence = calendar.date(byAdding: .day, value: week * 7, to: firstUpcoming) else {
+                return nil
+            }
+            return FamilyOccurrenceException(seriesID: series.id, occurrenceDate: occurrence)
+        }
+        let expected = try XCTUnwrap(calendar.date(byAdding: .day, value: 401 * 7, to: firstUpcoming))
+
+        let projected = DashboardViewModel.project([series], from: now, skipping: exceptions)
+
+        XCTAssertEqual(projected.first?.startsAt, expected)
+    }
+
 }

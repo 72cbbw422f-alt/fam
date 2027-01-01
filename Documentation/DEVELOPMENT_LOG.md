@@ -1117,3 +1117,310 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - CI körs på grenen efter att push-triggern lagts till; verifiering av den slutliga commiten inväntas.
 - Interaktionerna är inte fysiskt verifierade på iPhone i denna arbetsinsats; särskilt långtryck/context menu, listscroll och månadsväljaren behöver kontrolleras på enheten.
 - Arbetsgren: `feature/calendar-event-details`.
+
+## 2026-11-26 – Health data cleanup when removing a family profile
+
+- Audit found that removing a family member left their health records, prescriptions, medication pickups, profile information and reminders in the local snapshot. Linked health calendar entries could also remain visible without their owner.
+- Updated member deletion to remove all member-owned health data and linked health calendar items as one persistence operation. Unrelated family members' health records and calendar entries are preserved.
+- Added rollback for every affected collection if the snapshot cannot be saved.
+- Updated the observable FamilyStore facade to reschedule managed reminders after a member is deleted.
+- Added a regression test covering appointment/calendar links, prescriptions, pickup records, profile information, generated/custom reminders, persistence after reload and preservation of another member's health record.
+- Files: `Sources/Data/LocalFamilyStore.swift`, `Sources/Data/FamilyStore.swift`, `Tests/HealthStoreTests.swift`, `.github/workflows/ios-build.yml`.
+- Branch: `feature/health-member-data-cleanup`, based on green `feature/calendar-event-details`.
+- CI branch trigger added; automated results pending. No physical iPhone verification performed.
+- No merge performed.
+
+
+## 2026-11-26 – förtydliga synlighet för hälsodata i local-first-versionen
+
+**Granskning**
+- Gick igenom samtliga listvyer i Hälsa. Familjeöversikten filtrerar poster till `sharedSummary`, medan de separata detaljområdena visar samtliga poster för att kunna hantera även poster markerade som privata.
+- Eftersom local-first-versionen saknar individuell inloggning och behörighetskontroll är markeringen `Privat` inte ett säkerhetsskydd mot andra som använder samma enhet. Den styr endast om posten visas i familjeöversikten.
+
+**Åtgärd**
+- Förtydligade informationstexten i Hälsa så att det framgår att privata poster döljs från översikten men fortfarande kan visas på enheten.
+- Bytte informationssymbol från låssymbol till informationssymbol för att inte antyda ett säkerhetsskydd som ännu inte finns.
+- Berörd fil: `Sources/FamilyHealthView.swift`.
+- Commit: `4dec894a114565a9d72df749a8fc550f4b12b6ca`.
+
+**Verifiering och begränsningar**
+- Källkod och samtliga relevanta listvyer granskade.
+- Textändringen kräver ny CI-körning; resultat inväntas.
+- Ingen individuell behörighetskontroll eller synk mellan enheter har införts.
+- Fysisk iPhone-verifiering återstår.
+
+
+## 2026-11-26 – korrigera regressionstest för borttagning av hälsoprofil
+
+- CI på föregående PR #9-commit körde 99 tester; 98 passerade och ett nytt regressionstest misslyckades.
+- Felet var i testets förväntan: testet jämförde kvarvarande kalenderpost mot `calendarItemID` på ursprungsobjektet, vars värde är `nil` eftersom lagret genererar och sparar kalender-ID:t på den normaliserade posten.
+- Ändrade testet att läsa det faktiskt sparade kalender-ID:t efter `saveHealthRecord` och verifiera att just den orelaterade kalenderposten finns kvar efter profilborttagningen.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `6545ea021cc5ebcc8e8476fd889b567e6876b6f4`.
+- Ny CI-körning inväntas. Detta är en korrigering av testets referens, inte en ändring av produktionslogiken.
+
+
+## 2026-11-28 – stärka testet för borttagning av medlemskopplade vårdbesök
+- Källgranskning av `saveHealthRecord` visar att kalenderpostens UUID genereras och skrivs tillbaka på den normaliserade, sparade `HealthRecord`. Testets ursprungliga `appointment`-värde behåller däremot `calendarItemID == nil`.
+- Ändrade därför regressionstestet för medlemsborttagning så att det först hämtar det faktiskt sparade kalender-ID:t för både barnets och ägarens vårdbesök. Efter borttagningen verifieras att barnets genererade kalenderpost är borta och att ägarens kalenderpost finns kvar.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `9fdeb0c1c8682ebf55d3169301674384895cd286` på `feature/health-member-data-cleanup`.
+- Produktionslogik ändrades inte. Testet är ännu inte verifierat av en ny CI-körning; inga testresultat hävdas. Ingen fysisk iPhone-testning och ingen merge.
+
+
+## 2026-11-28 – regression coverage for inactive prescription renewal states
+
+- Reviewed prescription reminder reconciliation in `LocalFamilyStore.saveHealthPrescription`.
+- Confirmed renewal reminders are active only for `due` and `requested` states with a non-nil due date; moving to `renewed`, `notRequired`, or a missing due date removes the linked reminder through the shared upsert path.
+- Added `testInactivePrescriptionRenewalStatesRemoveLinkedReminder` to cover all three inactive cases after a reminder has previously been created.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `4a6ca21c92861ffa1a1ca5fd1da18d62df6e4ed9` på `feature/health-member-data-cleanup`.
+- Testet är tillagt men ännu inte verifierat av CI. Ingen produktionslogik ändrad och ingen merge utförd.
+
+
+## 2026-11-28 – rollback test for failed member cleanup persistence
+
+- Added `testDeletingMemberRollsBackHealthDataAndRemindersWhenPersistenceFails`.
+- The test seeds one child and one owner health record, a child prescription, medication pickup and custom reminder; it then deliberately makes the snapshot destination unwritable by replacing the file with a directory.
+- After attempting member deletion, it asserts the persistence error is surfaced and the member, health records, prescription, pickup history and linked reminders are restored in memory.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `61a6c9fa936ca567468a00027d583c854597ed3c` på `feature/health-member-data-cleanup`.
+- Testet är tillagt men väntar på CI-verifiering. Ingen produktionslogik ändrad och ingen merge utförd.
+
+
+## 2026-11-29 – korrigera Swift-nyckelvägar i rollback-regressionstestet
+
+- CI-körning #965 på commit `05127eeb3717e57c924cf8bc17558cdacddf89fc` visade att simulatorns testkompilering stoppade på åtta felaktigt escapade nyckelvägar i rollback-testet: `map(\\\\.id)`.
+- Rättade de åtta uttrycken till giltig Swift-syntax `map(\\.id)`. Ingen produktionskod eller notislogik ändrades.
+- Berörd fil: `Tests/HealthStoreTests.swift`.
+- Commit: `619518da92b32d49bd2bf4983ca115b9f6221ac4` på `feature/health-member-data-cleanup`.
+- Ny CI-körning för denna commit inväntas; testresultat är ännu inte verifierat. Den tidigare CI-körningens osignerade iPhone-build och IPA-paketering passerade, men testjobbet misslyckades vid kompilering.
+- Notisgranskning: recept- och medlemsborttagning uppdaterar gemensam notisschemaläggning efter repository-operationen. Vid misslyckad persistens återställs repository-data innan FamilyStore uppdaterar och schemalägger igen. Fysisk leverans av notiser är fortsatt ej verifierad.
+- Ingen merge och ingen signerad distribution.
+
+
+## 2026-12-31 – skydd av hälsoposters kalenderkoppling
+
+**Granskning**
+- Hälsopostens inkommande `calendarItemID` användes tidigare direkt vid uppdatering och kunde därför peka om posten till en orelaterad kalenderaktivitet.
+- En ny hälsopost kunde dessutom ange ID:t för en befintlig kalenderaktivitet och skriva över den.
+
+**Ändrat**
+- Befintliga hälsoposter behåller nu den kalenderkoppling som redan finns lagrad; ett inkommande ID får inte ersätta den.
+- Nya hälsoposter avvisas om de försöker göra anspråk på ett redan existerande kalender-ID.
+- Lade till regressionstest som verifierar både avvisning av en förfalskad koppling och att en manipulerad uppdatering inte kan kapa en orelaterad kalenderpost.
+- Kodcommit: `5e7119b00bb8c1d0cbdbcce2f16e32432ed6e127`.
+- Testcommit: `f496a0819d9eef2504d552e3412528af84377f90`.
+
+**Verifiering**
+- Testet är incheckat men ännu inte verifierat av en ny CI-körning.
+- Ingen fysisk iPhone-testning har genomförts för denna ändring.
+- `main` är oförändrad; ändringen ligger på `feature/health-member-data-cleanup`.
+
+
+## 2026-12-31 – ägarskap för ärendekopplade hälsopåminnelser
+
+**Ändrat**
+- När en hälsopost byter familjemedlem eller synlighetsnivå följer dess ärendekopplade påminnelser med, så att påminnelsen inte ligger kvar under fel familjemedlem eller med gammal synlighet.
+- Påminnelserna ingår nu i rollback om snapshot-skrivningen misslyckas.
+- Lade till regressionstest för ändrad medlem, synlighetsnivå och persistens efter omladdning.
+- Kodcommit: `a6eb26834ae0161973b12e882128d734e5fff97b`.
+- Testcommit: `68f3f4c754c270fa518a3960f747ca544ced7174`.
+
+**Verifiering**
+- Testet är incheckat men ännu inte verifierat av CI. Ingen fysisk iPhone-testning är genomförd.
+
+
+## 2026-12-31 – synkroniserat ägarskap mellan recept och uthämtningar
+
+**Granskning och ändring**
+- Identifierade att en receptpost kunde byta familjemedlem eller synlighetsnivå medan länkade läkemedelsuthämtningar och deras påminnelser behöll tidigare ägarskap.
+- Länkade uthämtningar följer nu receptets medlem och synlighetsnivå. Uthämtningens egen status och planerade datum bevaras.
+- Länkade uthämtningars påminnelser uppdateras samtidigt.
+- Rollback omfattar recept, uthämtningar och påminnelser vid misslyckad snapshot-skrivning.
+- Lade till regressionstest som verifierar uppdateringen även efter omladdning av lagringen.
+- Kodcommit: `58d9e1ead05ea604b7fbcffdfcfe347e4928c6ab`.
+- Testcommit: `760781cc253de2fc8775ef5d0f1e3a0fec477f3c`.
+
+**Verifiering**
+- Nytt test är incheckat men ännu inte CI-verifierat.
+- Fysisk iPhone-verifiering återstår.
+
+
+## Avbokade vårdbesök och kalenderkoppling (2026-12-31)
+- Ett avbokat vårdbesök eller en avbokad uppföljning ska inte ha en aktiv kalenderpost.
+- `saveHealthRecord` tar nu bort den länkade kalenderposten och nollställer `calendarItemID` när status ändras till `cancelled`.
+- Historikposten bevaras med avbokad status; övriga statusar behåller befintligt kalenderbeteende.
+- Regressionstest `testCancelledHealthAppointmentRemovesLinkedCalendarItem` verifierar borttagning och omladdning från snapshot.
+- CI och fysisk iPhone-verifiering inväntas.
+
+
+## Kalenderredigering och ägarskap för vårdpåminnelser (2026-12-31)
+- Granskning hittade en alternativ redigeringsväg: när ett vårdbesök flyttades till en annan familjemedlem via familjekalendern uppdaterades vårdpostens ägare, men dess ärendekopplade påminnelse behöll tidigare medlem.
+- Kalenderredigeringen uppdaterar nu även ägarskapet på den kopplade vårdpåminnelsen. Synlighetsnivån bevaras.
+- Lade till regressionstest som verifierar ägarskap och synlighet efter omladdning av snapshot.
+- Kodcommit: `21980f8b31f9178d7c540183c337388769a8dd60`.
+- Testcommit: `f8a588085ffc64c986ce0d9234c0442e94152e71`.
+- CI och fysisk iPhone-verifiering inväntas.
+
+
+## Städning av hälsopåminnelser vid avbokning från kalendern (2026-12-31)
+- Granskningen hittade att en vårdpost kunde markeras som avbokad genom kalenderredigering eller kalenderborttagning samtidigt som dess record-kopplade hälsopåminnelse låg kvar.
+- Båda kalenderflödena tar nu bort endast påminnelser som är kopplade till den avbokade vårdposten. Fristående påminnelser och påminnelser för andra vårdposter påverkas inte.
+- Persistensfel återställer även påminnelselistan tillsammans med kalender- och vårddata.
+- Två regressionstester täcker kalenderredigering till annan händelsetyp och direkt borttagning, inklusive omladdning från snapshot.
+- CI-verifiering och fysisk iPhone-testning återstår.
+
+
+## Städning av påminnelser vid avbokning direkt i Hälsa (2026-12-31)
+- Ytterligare en avbokningsväg identifierades: när en HealthRecord markerades som avbokad direkt via Hälsa togs kalenderposten bort, men record-kopplad hälsopåminnelse kunde bli kvar.
+- saveHealthRecord tar nu bort den kopplade record-påminnelsen vid status cancelled. Övriga påminnelser påverkas inte.
+- Befintligt regressionstest för avbokning utökades med kontroll av påminnelsen både före och efter snapshot-omladdning.
+- CI och fysisk iPhone-verifiering återstår.
+
+
+## Unika påminnelser för länkade hälsomål (2026-12-31)
+- Granskningen hittade att manuellt sparade påminnelser kunde skapa flera påminnelser för samma recept eller läkemedelsuthämtning. Senare statusändringar riskerade då att bara rensa en av dubbletterna.
+- `saveHealthReminder` ersätter nu äldre påminnelser för samma länkade mål. Upsert-flödet uppdaterar eller tar bort samtliga matchande poster och behåller högst en aktiv påminnelse per mål.
+- Nytt regressionstest skapar en dubblett, verifierar unikheten och kontrollerar att statusen förnyat tar bort den länkade påminnelsen även efter snapshot-omladdning.
+- CI och fysisk iPhone-verifiering återstår.
+
+
+## Utökad testning av dubbletter för uthämtningspåminnelser (2026-12-31)
+- Regressionstestet för unika länkade hälsopåminnelser utökades till att även skapa en dubblett för läkemedelsuthämtning.
+- Testet verifierar att statusen avbrutet tar bort den länkade uthämtningspåminnelsen och att den inte återkommer efter omladdning.
+- Ingen ny produktionskod behövdes; upsert- och dedupliceringslogiken täcker båda länkade måltyperna.
+- CI och fysisk iPhone-verifiering återstår.
+
+
+## Regressionstestning av hälsodata vid persistensfel (2026-12-31)
+- Utökade HealthStoreTests med ett test som tvingar snapshot-skrivningar att misslyckas för samtliga fem hälsodataflöden: vårdärenden, recept, uthämtningar, hälsoinformation och fristående påminnelser.
+- Testet verifierar att in-memory-data återställs efter misslyckad skrivning, inklusive kalenderpost och automatiskt skapade påminnelser, samt att den befintliga filen inte skrivs över.
+- Ingen produktionskod ändrades; testet säkrar rollback-beteendet som redan finns i lagret.
+- CI och fysisk iPhone-verifiering återstår.
+
+
+## Dubblett av flyttad återkommande kalenderförekomst (2026-12-31)
+- Granskningen av återkommande händelser hittade att en flyttad förekomst kunde läggas till två gånger i projektionen: en gång när ursprungsdatumet påträffades och en gång när alla sparade undantag lades till efteråt.
+- Projektionen lägger nu till sparade undantag endast via den gemensamma insamlingen. Den ordinarie förekomsten hoppas över när ett undantag finns, så en flyttad aktivitet visas bara en gång.
+- Lade till regressionstest som verifierar att en flyttad kommande förekomst förekommer exakt en gång och att nästa ordinarie förekomst fortfarande visas.
+- CI och fysisk iPhone-verifiering återstår.
+
+
+## Varaktighet för återkommande kalenderhändelser (2026-12-31)
+- Granskningen hittade att projektionen flyttade starttiden för en återkommande händelse men behöll seriens ursprungliga sluttid.
+- Det gjorde att återkommande aktiviteter med sluttid kunde få felaktig eller negativ visad varaktighet när förekomsten inträffade långt efter seriens startdatum.
+- Projektionen flyttar nu även sluttiden med samma tidsförskjutning som starttiden och bevarar därmed händelsens varaktighet.
+- Lade till regressionstest för en två timmar lång veckohändelse som kontrollerar både nästa förekomstdatum och bibehållen varaktighet.
+- CI och fysisk iPhone-verifiering återstår.
+
+## Stabil radidentitet för återkommande kalenderförekomster (2026-12-31)
+- Kalenderprojektionen kan visa flera förekomster med samma serie-UUID. Radidentitet baserad på arrayposition var därför onödigt känslig för omordning och inskjutna rader.
+- Kalenderlistan använder nu en sammansatt identitet av serie-UUID och förekomstens effektiva starttid.
+- Berörd fil: `Sources/FamilyCalendarView.swift`.
+- Commit: `df3f952a893fb107e0d9157e42e0a8de1c696fcb`.
+- CI-körning för denna ändring har ännu inte registrerats. Fysisk iPhone-verifiering återstår.
+
+## 2026-12-31 – Skydd mot tvetydiga flyttade kalenderförekomster
+
+- Lagringen av återkommande undantag avvisar nu en ny flytt om ett annat tillfälle i samma serie redan har exakt samma starttid.
+- Orsaken är att projicerade FamilyItem-värden behåller seriens UUID och UI-/åtgärdsidentifieringen även använder starttiden. Två förekomster med samma serie-ID och samma starttid blir därför tvetydiga vid redigering och radering.
+- Avvisningen lämnar befintligt undantag orört och sätter ett begripligt felmeddelande som visas via kalenderns vanliga sparflöde.
+- Regressionstest tillagt för att säkerställa att det andra undantaget avvisas utan att skriva över det första.
+- Testet är tillagt men inte exekverat i denna miljö. CI-körning behöver bekräftas separat.
+
+## 2026-12-31 – utökad testning av hälsopåminnelsernas schemaläggning
+
+- Lade till regressionstest som verifierar att avstängda hälsopåminnelser inte blir schemalagda.
+- Lade till test för deterministisk sortering när flera hälsopåminnelser har samma tidpunkt.
+- Lade till testskydd för att gamla hanterade notiser bara städas efter lyckade tillägg, att andra appars identifierare lämnas orörda och att hälsopåminnelser behåller stabil identifiering.
+- Granskade gemensam prioritering: kalender- och hälsopåminnelser sorteras efter brandtid och delar gränsen på 60 väntande notiser.
+- Granskade inställningsflödet: avstängning rensar både väntande och levererade hanterade notiser; aktivering begär behörighet och schemalägger båda kategorierna.
+- Ingen produktionskod ändrades i denna del.
+- Testerna är incheckade men inte verifierade av en ny CI-körning. Fysisk iPhone-verifiering återstår.
+- Ingen merge utförd.
+
+## 2027-01-01 – rollback för ändringar och borttagning av recept och uthämtningar
+- Utökade regressionstesterna till att omfatta misslyckad persistens vid uppdatering och borttagning av recept samt läkemedelsuthämtning.
+- Testet verifierar att statusändringar och borttagning av länkade påminnelser återställs när snapshot-skrivningen misslyckas, och att uthämtningens receptkoppling inte tappas.
+- Produktionslogiken ändrades inte; befintlig rollback säkras med direkt testtäckning.
+- Testet är incheckat men ännu inte exekverat eller CI-verifierat. Fysisk iPhone-verifiering återstår.
+- Ingen merge utförd.
+
+
+## 2027-01-01 – skydd mot att skriva över oläsbar familjelagring
+- Granskning hittade att en snapshot som inte kunde avkodas flyttades till en återställningsfil, men lagret fortsatte därefter som om det vore en tom familj. Ett nytt familjeskapande kunde då ge intrycket att den gamla datan försvunnit.
+- Oläsbar snapshot bevaras nu i återställningsfil och alla nya skrivningar spärras tills återställning kan hanteras. Ett tydligt felmeddelande visas även när flytten lyckas.
+- Lade till regressionstest som verifierar att originalbytes bevaras, att lagret rapporterar felet och att ett nytt familjeskapande inte skapar en tom ersättningssnapshot.
+- Ändringen är incheckad på arbetsgrenen; testresultat inväntar CI. Ingen merge.
+
+## 2027-01-01 – bakåtkompatibel avkodning av kalenderdeltagare
+
+**Fynd**
+- `FamilyItem` stödjer både det äldre fältet `member_id` och det nyare `member_ids`.
+- Avkodningen kontrollerade tidigare om nyckeln `member_ids` fanns, inte om den innehöll en array. Om nyckeln fanns med värdet `null` kastades ett decode-fel och hela familjens snapshot kunde bli oläsbar trots att det äldre `member_id` innehöll giltig information.
+
+**Åtgärd**
+- Avkodningen använder nu `decodeIfPresent` för `member_ids` och faller tillbaka till `member_id` både när den nya nyckeln saknas och när den är null.
+- Lade till regressionstestet `testFamilyItemFallsBackToLegacyMemberIDWhenMemberIDsIsNull`.
+- Produktionscommit: `4099814bfc7574bc9eba3acc298d277f1c40cd3d`.
+- Testcommit: `443f556652495c24061b817a587226cebdbe79f9`.
+
+**Verifiering**
+- Ändringarna är incheckade på arbetsgrenen. Testet är ännu inte kört i CI; ingen grön byggstatus påstås.
+- Ingen merge till `main`.
+
+### 2027-01-01 – bakåtkompatibla hälsoposter utan påminnelseintervall
+
+**Fynd**
+- `HealthRecord.reminderOffsets` är ett obligatoriskt Codable-fält trots att modellens initializer har ett standardvärde.
+- Äldre hälsoposter som saknar fältet kunde därför göra hela familjesnapshoten oläsbar.
+
+**Åtgärd**
+- Lade till explicit avkodning som använder befintliga standardintervall (en vecka och en dag) när fältet saknas eller är null.
+- Övriga obligatoriska fält fortsätter att valideras normalt; okända enum-värden maskeras inte.
+- Lade till regressionstest för en äldre HealthRecord-payload utan `reminderOffsets`.
+
+**Verifiering**
+- Produktionsändring och regressionstest är incheckade på `feature/health-member-data-cleanup`.
+- Testet är ännu inte exekverat; aktuell CI-status kontrolleras separat.
+- Ingen merge till `main` har gjorts.
+
+
+### 2027-01-01 – rollback när lokal persistens misslyckas
+
+**Fynd**
+- Granskning av samtliga `saveToDisk()`-anrop visade att flera mutationer saknade rollback.
+- Om snapshot-skrivningen misslyckades kunde familjeskapande, namnändring, medlems- och inköpsändringar samt nya presenter och meddelanden ändå ligga kvar i minnet. UI:t kunde då visa ändringar som inte skulle överleva en omstart.
+- Andra närliggande metoder hade redan korrekt rollback, vilket gjorde beteendet inkonsekvent.
+
+**Åtgärd**
+- Lade till rollback för familjeskapande, familjenamn, tillägg av barn/vuxen, inköpspost och checkstatus, presentidéer, julklappar, skickade meddelanden, läsmarkeringar och notisstatus.
+- Lade till regressionstester för misslyckat familjeskapande samt misslyckade profil- och innehållsändringar.
+- Skrivfel rapporteras fortsatt via `persistenceError`; tidigare sparad fil lämnas orörd.
+
+**Verifiering**
+- Produktionsändring: `97bb8bd4bd2aec0543c6e8eca188f76f8e70b635`.
+- Regressionstester: `682edb0b656ea1839e1808191be8d2624931278d`.
+- Testerna är incheckade men inte körda lokalt eller i CI. Fysisk iPhone-verifiering återstår.
+- Ingen merge till `main`.
+
+
+### 2027-01-01 – produktbeslut: aktivitetsnotiser för inköpslistan
+
+- Dokumenterade önskemålet att familjemedlemmar ska få notiser när någon annan lägger till, bockar av eller tar bort en vara i den gemensamma inköpslistan.
+- Den som själv utför ändringen ska inte få sin egen aktivitetsnotis.
+- Notiser för inköpslistan ska ha en separat inställning så mottagaren kan stänga av kategorin.
+- Funktionen ska byggas tillsammans med framtida familjesynk och fjärrnotiser; nuvarande local-first-beta har separat lokal data per enhet och kan inte meddela andra familjemedlemmar.
+- Roadmap uppdaterad i `Documentation/ROADMAP.md` med händelser, mottagarregler, inställning, tekniska beroenden och testkrav.
+- Detta är dokumentation av framtida omfattning, inte en implementerad funktion.
+- Roadmap-commit: `c56637b3c55b238502567a6d4d0448b3b13aaed4`.
+
+
+### 2027-01-01 – korrigera returtyp i återkommande kalenderprojektion
+
+- Vid fortsatt granskning av den ändrade `flatMap`-projektionen hittades en kvarvarande tom-gren som returnerade `nil`, trots att closure nu returnerar `[FamilyItem]`.
+- Ändrade grenen till `return []` så att den tomma projektionen har korrekt returtyp och kan kompileras.
+- Ändringen är incheckad på `feature/health-member-data-cleanup` i commit `3c36222b8b62c2638b4aef338b3b2092930a2508`.
+- Ingen XCTest-körning eller lyckad CI-körning är verifierad för commiten. Ingen fysisk enhetstestning eller TestFlight-build är gjord.
+- Ingen merge till `main`.

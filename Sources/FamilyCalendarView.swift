@@ -413,6 +413,9 @@ struct FamilyCalendarView: View {
     }
 
     private func openCalendarItemFromNotification(_ id: UUID, startsAt: Date? = nil) {
+        // Consume the launch payload on both foreground and cold-start routes.
+        // Otherwise a foreground notification can be replayed on the next tab mount.
+        _ = FamiljenNotificationRouter.shared.takePendingCalendarItemRoute()
         guard let item = FamilyCalendarViewModel.notificationTarget(
             itemID: id,
             occurrenceStart: startsAt,

@@ -217,7 +217,8 @@ enum LocalReminderScheduler {
             case .calendar(let value):
                 content.userInfo = [
                     "familjen.destination": "calendar",
-                    "familjen.itemID": value.item.id.uuidString
+                    "familjen.itemID": value.item.id.uuidString,
+                    "familjen.itemStartsAt": value.item.startsAt.timeIntervalSince1970
                 ]
             }
 
@@ -305,11 +306,13 @@ final class FamiljenNotificationRouter: NSObject, UNUserNotificationCenterDelega
         return id
     }
 
-    func takePendingCalendarItemID() -> UUID? {
+    func takePendingCalendarItemRoute() -> (id: UUID, startsAt: Date?)? {
         guard let raw = Self.pendingUserInfo?["familjen.itemID"] as? String,
               let id = UUID(uuidString: raw) else { return nil }
+        let startsAt = (Self.pendingUserInfo?["familjen.itemStartsAt"] as? TimeInterval)
+            .map(Date.init(timeIntervalSince1970:))
         Self.pendingUserInfo = nil
-        return id
+        return (id, startsAt)
     }
 
     func userNotificationCenter(
@@ -322,7 +325,11 @@ final class FamiljenNotificationRouter: NSObject, UNUserNotificationCenterDelega
         if let reminderID = info["familjen.reminderID"] as? String {
             NotificationCenter.default.post(name: Self.openHealthReminder, object: nil, userInfo: ["id": reminderID])
         } else if let itemID = info["familjen.itemID"] as? String {
-            NotificationCenter.default.post(name: Self.openCalendarItem, object: nil, userInfo: ["id": itemID])
+            var route: [String: Any] = ["id": itemID]
+            if let timestamp = info["familjen.itemStartsAt"] as? TimeInterval {
+                route["startsAt"] = timestamp
+            }
+            NotificationCenter.default.post(name: Self.openCalendarItem, object: nil, userInfo: route)
         }
         completionHandler()
     }

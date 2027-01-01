@@ -78,7 +78,7 @@ enum LocalReminderScheduler {
             }
             return $0.offset < $1.offset
         }
-        return Array(candidates.prefix(maximumPendingReminders))
+        return candidates
     }
 
     static func makeHealthCandidates(for reminders: [HealthReminder], now: Date) -> [HealthReminderCandidate] {
@@ -89,6 +89,22 @@ enum LocalReminderScheduler {
                 return $0.id.uuidString < $1.id.uuidString
             }
             .map(HealthReminderCandidate.init(reminder:))
+    }
+
+    /// Selects one shared, deterministic notification budget across calendar and health reminders.
+    static func selectedReminderIdentifiers(calendar: [ReminderCandidate],
+                                            health: [HealthReminderCandidate],
+                                            limit: Int = maximumPendingReminders) -> Set<String> {
+        guard limit > 0 else { return [] }
+        let ordered = (calendar.map { candidate in
+            (fireDate: candidate.fireDate, identifier: "familjen-item-" + candidate.id)
+        } + health.map { candidate in
+            (fireDate: candidate.reminder.firesAt, identifier: "familjen-health-" + candidate.id)
+        }).sorted {
+            if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
+            return $0.identifier < $1.identifier
+        }
+        return Set(ordered.prefix(limit).map(\.identifier))
     }
 
     static func obsoleteManagedIdentifiers(existingIdentifiers: [String],
@@ -144,11 +160,24 @@ enum LocalReminderScheduler {
         let healthCandidates = (healthReminders.map {
             makeHealthCandidates(for: $0, now: .now)
         } ?? []).map(ManagedReminderCandidate.health)
-        let candidates = (calendarCandidates + healthCandidates).sorted {
-            if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
-            return $0.identifier < $1.identifier
-        }.prefix(maximumPendingReminders)
-        let desiredIDs = Set(candidates.map(\.identifier))
+        let calendarValues = calendarCandidates.compactMap { candidate -> ReminderCandidate? in
+            if case .calendar(let value) = candidate { return value }
+            return nil
+        }
+        let healthValues = healthCandidates.compactMap { candidate -> HealthReminderCandidate? in
+            if case .health(let value) = candidate { return value }
+            return nil
+        }
+        let desiredIDs = selectedReminderIdentifiers(
+            calendar: calendarValues,
+            health: healthValues
+        )
+        let candidates = (calendarCandidates + healthCandidates)
+            .filter { desiredIDs.contains($0.identifier) }
+            .sorted {
+                if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
+                return $0.identifier < $1.identifier
+            }
 
         // Add/update desired reminders before removing obsolete ones. Calendar and
         // health reminders share one cap but use disjoint identifier namespaces.

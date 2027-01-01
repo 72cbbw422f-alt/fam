@@ -101,6 +101,9 @@ private struct FamilyTabShell: View {
             if FamiljenNotificationRouter.shared.hasPendingCalendarItemRoute {
                 withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .calendar }
             }
+            if FamiljenNotificationRouter.shared.hasPendingHealthReminderRoute {
+                withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .health }
+            }
             await requestNotificationPermissionOnFirstLaunch()
         }
     }

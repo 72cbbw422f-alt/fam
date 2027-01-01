@@ -38,6 +38,14 @@ final class SeasonalFamilyHeroTests: XCTestCase {
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 3, 30), calendar: calendar), .spring)
     }
 
+    func testAdventCandlesAdvanceWeeklyAndStopAtFour() {
+        XCTAssertEqual(SeasonalSceneResolver.adventLitCount(for: date(2027, 11, 28), calendar: calendar), 1)
+        XCTAssertEqual(SeasonalSceneResolver.adventLitCount(for: date(2027, 12, 5), calendar: calendar), 2)
+        XCTAssertEqual(SeasonalSceneResolver.adventLitCount(for: date(2027, 12, 12), calendar: calendar), 3)
+        XCTAssertEqual(SeasonalSceneResolver.adventLitCount(for: date(2027, 12, 19), calendar: calendar), 4)
+        XCTAssertEqual(SeasonalSceneResolver.adventLitCount(for: date(2027, 12, 24), calendar: calendar), 4)
+    }
+
     func testMidsummerPhotoCoversFridayThroughSunday() {
         XCTAssertTrue(calendar.isDate(try XCTUnwrap(SeasonalSceneResolver.midsummerFriday(year: 2027, calendar: calendar)), inSameDayAs: date(2027, 6, 25)))
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 6, 24), calendar: calendar), .summer)

@@ -1385,3 +1385,22 @@ Familjen är en native SwiftUI-app med Scandinavian Premium / Modern iOS-uttryck
 - Produktionsändring och regressionstest är incheckade på `feature/health-member-data-cleanup`.
 - Testet är ännu inte exekverat; aktuell CI-status kontrolleras separat.
 - Ingen merge till `main` har gjorts.
+
+
+### 2027-01-01 – rollback när lokal persistens misslyckas
+
+**Fynd**
+- Granskning av samtliga `saveToDisk()`-anrop visade att flera mutationer saknade rollback.
+- Om snapshot-skrivningen misslyckades kunde familjeskapande, namnändring, medlems- och inköpsändringar samt nya presenter och meddelanden ändå ligga kvar i minnet. UI:t kunde då visa ändringar som inte skulle överleva en omstart.
+- Andra närliggande metoder hade redan korrekt rollback, vilket gjorde beteendet inkonsekvent.
+
+**Åtgärd**
+- Lade till rollback för familjeskapande, familjenamn, tillägg av barn/vuxen, inköpspost och checkstatus, presentidéer, julklappar, skickade meddelanden, läsmarkeringar och notisstatus.
+- Lade till regressionstester för misslyckat familjeskapande samt misslyckade profil- och innehållsändringar.
+- Skrivfel rapporteras fortsatt via `persistenceError`; tidigare sparad fil lämnas orörd.
+
+**Verifiering**
+- Produktionsändring: `97bb8bd4bd2aec0543c6e8eca188f76f8e70b635`.
+- Regressionstester: `682edb0b656ea1839e1808191be8d2624931278d`.
+- Testerna är incheckade men inte körda lokalt eller i CI. Fysisk iPhone-verifiering återstår.
+- Ingen merge till `main`.

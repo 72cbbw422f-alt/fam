@@ -54,6 +54,7 @@ struct SeasonalFamilyHero: View {
                     .scaledToFill()
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
+                    .accessibilityHidden(true)
             }
 
             // Keep the text readable without turning the photograph into a graphic.

@@ -645,7 +645,7 @@ struct FamilyCalendarView: View {
 
     var body: some View {
         styledCalendarRoot
-        .onAppear { openPendingCalendarItemIfAvailable() }
+        // Cold-start notification routes are consumed after the calendar model finishes loading.
         .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openCalendarItem)) { notification in
             guard let rawID = notification.userInfo?["id"] as? String,
                   let id = UUID(uuidString: rawID) else { return }
@@ -711,6 +711,8 @@ struct FamilyCalendarView: View {
         .refreshable { await model.load() }
         .task {
             await model.load()
+            // Do not consume a cold-start deep link until its target items are loaded.
+            openPendingCalendarItemIfAvailable()
             await refreshLocalReminders()
         }
         .onChange(of: model.members.map(\.id)) { _, memberIDs in

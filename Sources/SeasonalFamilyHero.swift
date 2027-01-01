@@ -34,12 +34,14 @@ struct SeasonalFamilyHero: View {
 
     private var imageName: String {
         switch scene {
-        case .advent, .lucia: return "SeasonalLucia"
+        case .advent: return "SeasonalAdvent"
+        case .lucia: return "SeasonalLucia"
         case .christmas: return "SeasonalChristmas"
         case .easter: return "SeasonalEaster"
         case .winter: return "SeasonalWinter"
         case .spring: return "SeasonalSpring"
-        case .midsummer, .summer: return "SeasonalSummer"
+        case .midsummer: return "SeasonalMidsummer"
+        case .summer: return "SeasonalSummer"
         case .autumn: return "SeasonalAutumn"
         }
     }

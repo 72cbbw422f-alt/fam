@@ -147,7 +147,7 @@ final class DashboardViewModel: ObservableObject {
                 }
             }
 
-            guard var occurrence = next else { return nil }
+            guard var occurrence = next else { return [] }
             var projectedCandidates: [FamilyItem] = []
             while true {
                 let isSkipped = exceptions.contains {

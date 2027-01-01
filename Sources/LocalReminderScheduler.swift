@@ -303,6 +303,10 @@ final class FamiljenNotificationRouter: NSObject, UNUserNotificationCenterDelega
         Self.pendingUserInfo?["familjen.itemID"] is String
     }
 
+    var hasPendingHealthReminderRoute: Bool {
+        Self.pendingUserInfo?["familjen.reminderID"] is String
+    }
+
     func takePendingHealthReminderID() -> UUID? {
         guard let raw = Self.pendingUserInfo?["familjen.reminderID"] as? String,
               let id = UUID(uuidString: raw) else { return nil }

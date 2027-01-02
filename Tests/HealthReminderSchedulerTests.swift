@@ -119,10 +119,19 @@ final class HealthReminderSchedulerTests: XCTestCase {
             "familjen-health-health-1"
         ]
 
-        let obsolete = LocalReminderScheduler.obsoleteManagedIdentifiers(
+        // Calendar-only reconciliation must preserve every existing health reminder.
+        let calendarOnlyObsolete = LocalReminderScheduler.obsoleteManagedIdentifiers(
             existingIdentifiers: existing, desiredIdentifiers: desired
         )
+        XCTAssertEqual(calendarOnlyObsolete, [])
 
-        XCTAssertEqual(obsolete, ["familjen-health-health-2"])
+        // Explicit health reconciliation may remove stale health reminders, but
+        // must continue to preserve unrelated notification namespaces.
+        let healthAwareObsolete = LocalReminderScheduler.obsoleteManagedIdentifiers(
+            existingIdentifiers: existing,
+            desiredIdentifiers: desired,
+            includeHealth: true
+        )
+        XCTAssertEqual(healthAwareObsolete, ["familjen-health-health-2"])
     }
 }

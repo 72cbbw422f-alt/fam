@@ -406,6 +406,27 @@ struct FamilyCalendarView: View {
         .accessibilityHint("Tryck för information. Håll ned för att redigera eller radera.")
     }
 
+    private func openPendingCalendarItemIfAvailable() {
+        if let route = FamiljenNotificationRouter.shared.takePendingCalendarItemRoute() {
+            openCalendarItemFromNotification(route.id, startsAt: route.startsAt)
+        }
+    }
+
+    private func openCalendarItemFromNotification(_ id: UUID, startsAt: Date? = nil) {
+        // Consume the launch payload on both foreground and cold-start routes.
+        // Otherwise a foreground notification can be replayed on the next tab mount.
+        _ = FamiljenNotificationRouter.shared.takePendingCalendarItemRoute()
+        guard let item = FamilyCalendarViewModel.notificationTarget(
+            itemID: id,
+            occurrenceStart: startsAt,
+            projectedItems: model.items,
+            sourceItems: model.sourceItems
+        ) else { return }
+        selectedCalendarDate = Calendar.current.startOfDay(for: item.startsAt)
+        displayedMonth = item.startsAt
+        selectedDetailItem = item
+    }
+
     private func openCalendarItem(_ item: FamilyItem) {
         if requiresEditScope(for: item) {
             pendingEdit = item
@@ -631,6 +652,14 @@ struct FamilyCalendarView: View {
 
     var body: some View {
         styledCalendarRoot
+        // Cold-start notification routes are consumed after the calendar model finishes loading.
+        .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openCalendarItem)) { notification in
+            guard let rawID = notification.userInfo?["id"] as? String,
+                  let id = UUID(uuidString: rawID) else { return }
+            let startsAt = (notification.userInfo?["startsAt"] as? TimeInterval)
+                .map(Date.init(timeIntervalSince1970:))
+            openCalendarItemFromNotification(id, startsAt: startsAt)
+        }
         .confirmationDialog("Redigera återkommande aktivitet?", isPresented: $showEditScopeConfirmation, presenting: pendingEdit) { item in
             Button("Bara detta tillfälle") {
                 editingSingleOccurrence = true
@@ -666,7 +695,10 @@ struct FamilyCalendarView: View {
                  : "Aktiviteten tas bort från familjens kalender.")
         }
         .sheet(item: $selectedDetailItem) { item in
-            FamilyCalendarItemDetailView(item: item, members: model.members)
+            FamilyCalendarItemDetailView(item: item, members: model.members) {
+                selectedDetailItem = nil
+                openCalendarItem(item)
+            }
         }
         .sheet(isPresented: $showingEditor, onDismiss: { editingItem = nil }) {
             FamilyItemEditor(item: editingItem, members: model.members, singleOccurrence: editingSingleOccurrence, initialKind: selectedKind) { title, details, location, latitude, longitude, date, kind, memberIDs, isForEveryone, responsibleMemberID, recurrenceFrequency, reminderOffsets in
@@ -688,6 +720,8 @@ struct FamilyCalendarView: View {
         .refreshable { await model.load() }
         .task {
             await model.load()
+            // Do not consume a cold-start deep link until its target items are loaded.
+            openPendingCalendarItemIfAvailable()
             await refreshLocalReminders()
         }
         .onChange(of: model.members.map(\.id)) { _, memberIDs in
@@ -1101,6 +1135,7 @@ private struct FamilyItemEditor: View {
 private struct FamilyCalendarItemDetailView: View {
     let item: FamilyItem
     let members: [FamilyMember]
+    let onEdit: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     private var swedishLocale: Locale { Locale(identifier: "sv_SE") }
@@ -1181,7 +1216,12 @@ private struct FamilyCalendarItemDetailView: View {
             .navigationTitle("Aktivitetsdetaljer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Redigera") {
+                        dismiss()
+                        onEdit()
+                    }
+                    .foregroundStyle(FamiljenTheme.navy)
                     Button("Klart") { dismiss() }
                         .foregroundStyle(FamiljenTheme.navy)
                 }

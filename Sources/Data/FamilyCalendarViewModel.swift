@@ -27,8 +27,32 @@ final class FamilyCalendarViewModel: ObservableObject {
                 .compactMap(\.calendarItemID)
         )
         sourceItems = store.items.filter { !privateHealthCalendarIDs.contains($0.id) }
-        items = DashboardViewModel.project(sourceItems, from: .now, skipping: skippedOccurrences, overrides: occurrenceOverrides)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let projectionEnd = calendar.date(byAdding: .year, value: 2, to: .now)
+        items = DashboardViewModel.project(sourceItems, from: .now, skipping: skippedOccurrences,
+                                           overrides: occurrenceOverrides, through: projectionEnd)
         isLoading = false
+    }
+
+    static func notificationTarget(itemID: UUID,
+                                   occurrenceStart: Date?,
+                                   projectedItems: [FamilyItem],
+                                   sourceItems: [FamilyItem],
+                                   calendar: Calendar = .current) -> FamilyItem? {
+        if let occurrenceStart {
+            if let exactOccurrence = projectedItems.first(where: {
+                $0.id == itemID && calendar.isDate($0.startsAt, inSameDayAs: occurrenceStart)
+            }) {
+                return exactOccurrence
+            }
+            // A delayed notification may refer to an occurrence that is no
+            // longer the next projected instance. Fall back to the series item
+            // rather than accidentally opening a later occurrence.
+            return sourceItems.first(where: { $0.id == itemID })
+        }
+        return projectedItems.first(where: { $0.id == itemID })
+            ?? sourceItems.first(where: { $0.id == itemID })
     }
 
     func startRealtimeIfNeeded() async {}

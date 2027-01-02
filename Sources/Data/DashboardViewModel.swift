@@ -67,7 +67,7 @@ final class DashboardViewModel: ObservableObject {
     }
 
     static func project(_ source: [FamilyItem], from date: Date, skipping exceptions: [FamilyOccurrenceException] = [],
-                        overrides: [FamilyOccurrenceOverride] = []) -> [FamilyItem] {
+                        overrides: [FamilyOccurrenceOverride] = [], through endDate: Date? = nil) -> [FamilyItem] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
 
@@ -150,6 +150,7 @@ final class DashboardViewModel: ObservableObject {
             guard var occurrence = next else { return [] }
             var projectedCandidates: [FamilyItem] = []
             while true {
+                if let endDate, occurrence > endDate { break }
                 let isSkipped = exceptions.contains {
                     $0.seriesID == item.id && calendar.isDate($0.occurrenceDate, inSameDayAs: occurrence)
                 }
@@ -170,7 +171,7 @@ final class DashboardViewModel: ObservableObject {
                     // inherit the original series end date and render incorrectly.
                     projected.endsAt = item.endsAt?.addingTimeInterval(occurrenceShift)
                     projectedCandidates.append(projected)
-                    break
+                    if endDate == nil { break }
                 }
 
                 // Every skipped or overridden date must advance to the next
@@ -185,7 +186,8 @@ final class DashboardViewModel: ObservableObject {
             // the future. Include it when choosing the next effective occurrence.
             projectedCandidates.append(contentsOf: overrides.compactMap { override in
                 guard override.seriesID == item.id,
-                      override.item.startsAt >= date else { return nil }
+                      override.item.startsAt >= date,
+                      endDate == nil || override.item.startsAt <= endDate! else { return nil }
                 return override.item
             })
             return projectedCandidates

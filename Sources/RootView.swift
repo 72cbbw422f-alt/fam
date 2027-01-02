@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct RootView: View {
     @StateObject private var store = FamilyStore.shared
@@ -51,7 +52,10 @@ private struct FamilyTabShell: View {
     }
 
     @State private var selectedTab: Tab = .overview
-    @State private var overviewNavigationID = UUID()
+    @State private var navigationIDs: [Tab: UUID] = [
+        .overview: UUID(), .calendar: UUID(), .health: UUID(),
+        .birthdays: UUID(), .shopping: UUID(), .more: UUID()
+    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,17 +63,22 @@ private struct FamilyTabShell: View {
                 switch selectedTab {
                 case .overview:
                     DashboardView()
-                        .id(overviewNavigationID)
+                        .id(navigationIDs[.overview])
                 case .calendar:
                     FamilyCalendarView()
+                        .id(navigationIDs[.calendar])
                 case .health:
                     FamilyHealthView()
+                        .id(navigationIDs[.health])
                 case .birthdays:
                     FamilyBirthdaysView()
+                        .id(navigationIDs[.birthdays])
                 case .shopping:
                     ShoppingListView()
+                        .id(navigationIDs[.shopping])
                 case .more:
                     FamilyMoreView()
+                        .id(navigationIDs[.more])
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,7 +87,23 @@ private struct FamilyTabShell: View {
         }
         .background(FamiljenTheme.paper.ignoresSafeArea())
         .tint(FamiljenTheme.navy)
+        .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openHealthReminder)) { _ in
+            withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .health }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: FamiljenNotificationRouter.openCalendarItem)) { _ in
+            withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .calendar }
+        }
         .task {
+            UNUserNotificationCenter.current().delegate = FamiljenNotificationRouter.shared
+            // A notification can arrive before FamilyTabShell subscribes to
+            // NotificationCenter (for example while onboarding is visible).
+            // Recover the retained route so the calendar mounts and consumes it.
+            if FamiljenNotificationRouter.shared.hasPendingCalendarItemRoute {
+                withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .calendar }
+            }
+            if FamiljenNotificationRouter.shared.hasPendingHealthReminderRoute {
+                withAnimation(.easeInOut(duration: 0.16)) { selectedTab = .health }
+            }
             await requestNotificationPermissionOnFirstLaunch()
         }
     }
@@ -106,12 +131,9 @@ private struct FamilyTabShell: View {
             ForEach(Tab.allCases, id: \.rawValue) { tab in
                 Button {
                     withAnimation(.easeInOut(duration: 0.16)) {
-                        if tab == .overview {
-                            // Recreate the dashboard navigation stack so this tab
-                            // always returns to the overview root, even when it is
-                            // already selected and a detail screen is pushed.
-                            overviewNavigationID = UUID()
-                        }
+                        // Recreate the selected tab's navigation tree. This also
+                        // pops to its root when the user taps the active tab again.
+                        navigationIDs[tab] = UUID()
                         selectedTab = tab
                     }
                 } label: {

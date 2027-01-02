@@ -42,7 +42,7 @@ enum LocalReminderScheduler {
     private static let center = UNUserNotificationCenter.current()
     private static let identifierPrefix = "familjen-item-"
     private static let healthIdentifierPrefix = "familjen-health-"
-    private static let maximumPendingReminders = 60
+    nonisolated static let maximumPendingReminders = 60
     private static let defaultOffsets = [24 * 60 * 60, 60 * 60]
     private static var operationTask: Task<Void, Never>?
 
@@ -78,7 +78,7 @@ enum LocalReminderScheduler {
             }
             return $0.offset < $1.offset
         }
-        return Array(candidates.prefix(maximumPendingReminders))
+        return candidates
     }
 
     static func makeHealthCandidates(for reminders: [HealthReminder], now: Date) -> [HealthReminderCandidate] {
@@ -91,10 +91,30 @@ enum LocalReminderScheduler {
             .map(HealthReminderCandidate.init(reminder:))
     }
 
-    static func obsoleteManagedIdentifiers(existingIdentifiers: [String], desiredIdentifiers: Set<String>) -> [String] {
+    /// Selects one shared, deterministic notification budget across calendar and health reminders.
+    static func selectedReminderIdentifiers(calendar: [ReminderCandidate],
+                                            health: [HealthReminderCandidate],
+                                            limit: Int = maximumPendingReminders) -> Set<String> {
+        guard limit > 0 else { return [] }
+        let ordered = (calendar.map { candidate in
+            (fireDate: candidate.fireDate, identifier: "familjen-item-" + candidate.id)
+        } + health.map { candidate in
+            (fireDate: candidate.reminder.firesAt, identifier: "familjen-health-" + candidate.id)
+        }).sorted {
+            if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
+            return $0.identifier < $1.identifier
+        }
+        return Set(ordered.prefix(limit).map { $0.identifier })
+    }
+
+    static func obsoleteManagedIdentifiers(existingIdentifiers: [String],
+                                           desiredIdentifiers: Set<String>,
+                                           includeHealth: Bool = false) -> [String] {
         existingIdentifiers
             .filter {
-                ($0.hasPrefix(identifierPrefix) || $0.hasPrefix(healthIdentifierPrefix))
+                let isManagedCalendarReminder = $0.hasPrefix(identifierPrefix)
+                let isManagedHealthReminder = includeHealth && $0.hasPrefix(healthIdentifierPrefix)
+                return (isManagedCalendarReminder || isManagedHealthReminder)
                     && !desiredIdentifiers.contains($0)
             }
             .sorted()
@@ -115,7 +135,7 @@ enum LocalReminderScheduler {
     static func schedule(for items: [FamilyItem],
                          skipping exceptions: [FamilyOccurrenceException] = [],
                          overrides: [FamilyOccurrenceOverride] = [],
-                         healthReminders: [HealthReminder] = []) async {
+                         healthReminders: [HealthReminder]? = nil) async {
         let previous = operationTask
         let current = Task { @MainActor in
             await previous?.value
@@ -129,19 +149,41 @@ enum LocalReminderScheduler {
     private static func performSchedule(for items: [FamilyItem],
                                         skipping exceptions: [FamilyOccurrenceException],
                                         overrides: [FamilyOccurrenceOverride],
-                                        healthReminders: [HealthReminder]) async {
+                                        healthReminders: [HealthReminder]?) async {
         let pending = await center.pendingNotificationRequests()
         let delivered = await deliveredRequests()
         let existingIDs = pending.map(\.identifier) + delivered.map { $0.request.identifier }
         let calendarCandidates = makeCandidates(for: items, now: .now, skipping: exceptions, overrides: overrides)
             .map(ManagedReminderCandidate.calendar)
-        let healthCandidates = makeHealthCandidates(for: healthReminders, now: .now)
-            .map(ManagedReminderCandidate.health)
-        let candidates = (calendarCandidates + healthCandidates).sorted {
-            if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
-            return $0.identifier < $1.identifier
-        }.prefix(maximumPendingReminders)
-        let desiredIDs = Set(candidates.map(\.identifier))
+        // A calendar-only refresh must not interpret omitted health data as an
+        // instruction to delete every previously scheduled health reminder.
+        let healthCandidates = (healthReminders.map {
+            makeHealthCandidates(for: $0, now: .now)
+        } ?? []).map(ManagedReminderCandidate.health)
+        let calendarValues = calendarCandidates.compactMap { candidate -> ReminderCandidate? in
+            if case .calendar(let value) = candidate { return value }
+            return nil
+        }
+        let healthValues = healthCandidates.compactMap { candidate -> HealthReminderCandidate? in
+            if case .health(let value) = candidate { return value }
+            return nil
+        }
+        let calendarOnlyCapacity = healthReminders == nil
+            ? max(0, maximumPendingReminders - pending.filter {
+                $0.identifier.hasPrefix(healthIdentifierPrefix)
+            }.count)
+            : maximumPendingReminders
+        let desiredIDs = selectedReminderIdentifiers(
+            calendar: calendarValues,
+            health: healthValues,
+            limit: calendarOnlyCapacity
+        )
+        let candidates = (calendarCandidates + healthCandidates)
+            .filter { desiredIDs.contains($0.identifier) }
+            .sorted {
+                if $0.fireDate != $1.fireDate { return $0.fireDate < $1.fireDate }
+                return $0.identifier < $1.identifier
+            }
 
         // Add/update desired reminders before removing obsolete ones. Calendar and
         // health reminders share one cap but use disjoint identifier namespaces.
@@ -166,6 +208,19 @@ enum LocalReminderScheduler {
                 content.body = "Du har ett hälsoärende att följa upp."
             }
             content.sound = .default
+            switch candidate {
+            case .health(let value):
+                content.userInfo = [
+                    "familjen.destination": "health",
+                    "familjen.reminderID": value.reminder.id.uuidString
+                ]
+            case .calendar(let value):
+                content.userInfo = [
+                    "familjen.destination": "calendar",
+                    "familjen.itemID": value.item.id.uuidString,
+                    "familjen.itemStartsAt": value.item.startsAt.timeIntervalSince1970
+                ]
+            }
 
             var calendar = Calendar.current
             calendar.timeZone = .current
@@ -193,7 +248,9 @@ enum LocalReminderScheduler {
             return
         }
         let obsoleteIDs = obsoleteManagedIdentifiers(
-            existingIdentifiers: existingIDs, desiredIdentifiers: desiredIDs
+            existingIdentifiers: existingIDs,
+            desiredIdentifiers: desiredIDs,
+            includeHealth: healthReminders != nil
         )
         center.removePendingNotificationRequests(withIdentifiers: obsoleteIDs)
         center.removeDeliveredNotifications(withIdentifiers: obsoleteIDs)
@@ -231,5 +288,66 @@ enum LocalReminderScheduler {
             .filter { $0.hasPrefix(identifierPrefix) || $0.hasPrefix(healthIdentifierPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+}
+
+
+@MainActor
+final class FamiljenNotificationRouter: NSObject, @preconcurrency UNUserNotificationCenterDelegate {
+    static let shared = FamiljenNotificationRouter()
+    static let openHealthReminder = Notification.Name("familjen.openHealthReminder")
+    static let openCalendarItem = Notification.Name("familjen.openCalendarItem")
+    private(set) static var pendingUserInfo: [AnyHashable: Any]?
+
+    var hasPendingCalendarItemRoute: Bool {
+        Self.pendingUserInfo?["familjen.itemID"] is String
+    }
+
+    var hasPendingHealthReminderRoute: Bool {
+        Self.pendingUserInfo?["familjen.reminderID"] is String
+    }
+
+    func takePendingHealthReminderID() -> UUID? {
+        guard let raw = Self.pendingUserInfo?["familjen.reminderID"] as? String,
+              let id = UUID(uuidString: raw) else { return nil }
+        Self.pendingUserInfo = nil
+        return id
+    }
+
+    func takePendingCalendarItemRoute() -> (id: UUID, startsAt: Date?)? {
+        guard let raw = Self.pendingUserInfo?["familjen.itemID"] as? String,
+              let id = UUID(uuidString: raw) else { return nil }
+        let startsAt = (Self.pendingUserInfo?["familjen.itemStartsAt"] as? TimeInterval)
+            .map(Date.init(timeIntervalSince1970:))
+        Self.pendingUserInfo = nil
+        return (id, startsAt)
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        // Local reminders should remain visible while the app is in the foreground.
+        completionHandler([.banner, .list, .sound])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let info = response.notification.request.content.userInfo
+        Self.pendingUserInfo = info
+        if let reminderID = info["familjen.reminderID"] as? String {
+            NotificationCenter.default.post(name: Self.openHealthReminder, object: nil, userInfo: ["id": reminderID])
+        } else if let itemID = info["familjen.itemID"] as? String {
+            var route: [String: Any] = ["id": itemID]
+            if let timestamp = info["familjen.itemStartsAt"] as? TimeInterval {
+                route["startsAt"] = timestamp
+            }
+            NotificationCenter.default.post(name: Self.openCalendarItem, object: nil, userInfo: route)
+        }
+        completionHandler()
     }
 }

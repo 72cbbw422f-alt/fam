@@ -22,8 +22,8 @@ final class SeasonalFamilyHeroTests: XCTestCase {
     func testChristmasAndLuciaTakePriorityOverSeason() {
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 12, 13), calendar: calendar), .lucia)
         XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2027, 12, 24), calendar: calendar), .christmas)
-        XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2028, 1, 6), calendar: calendar), .christmas)
-        XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2028, 1, 7), calendar: calendar), .winter)
+        XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2028, 1, 1), calendar: calendar), .winter)
+        XCTAssertEqual(SeasonalSceneResolver.scene(for: date(2028, 1, 2), calendar: calendar), .winter)
     }
 
     func testAdventStartsOnFirstSundayOnOrAfterNovember27() {

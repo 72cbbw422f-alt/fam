@@ -320,4 +320,27 @@ final class OccurrenceOverrideTests: XCTestCase {
         XCTAssertEqual(target?.startsAt, occurrence)
     }
 
+
+    func testCalendarProjectionIncludesEveryWeeklyOccurrenceInRequestedRange() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 4, hour: 18)))
+        let from = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 0)))
+        let through = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 25, hour: 23)))
+        let series = FamilyItem(
+            id: UUID(), familyID: UUID(), title: "Veckoträff", details: nil,
+            startsAt: start, endsAt: nil, kind: .event, memberID: nil,
+            isRecurringYearly: false, reminderOffsets: [], recurrenceFrequency: .weekly
+        )
+
+        let projected = DashboardViewModel.project([series], from: from, through: through)
+
+        XCTAssertEqual(projected.map(\\.startsAt), [
+            start,
+            try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: start)),
+            try XCTUnwrap(calendar.date(byAdding: .day, value: 14, to: start)),
+            try XCTUnwrap(calendar.date(byAdding: .day, value: 21, to: start))
+        ])
+    }
+
 }

@@ -136,7 +136,7 @@ enum SeasonalSceneResolver {
 
         if month == 12 && day == 13 { return .lucia }
         if today >= firstAdvent && today < christmasEve { return .advent }
-        if (month == 12 && day >= 24) || (month == 1 && day <= 6) { return .christmas }
+        if month == 12 && day >= 24 { return .christmas }
 
         if let easter = easterSunday(year: year, calendar: calendar),
            let start = calendar.date(byAdding: .day, value: -3, to: easter),

@@ -186,7 +186,8 @@ final class DashboardViewModel: ObservableObject {
             // the future. Include it when choosing the next effective occurrence.
             projectedCandidates.append(contentsOf: overrides.compactMap { override in
                 guard override.seriesID == item.id,
-                      override.item.startsAt >= date else { return nil }
+                      override.item.startsAt >= date,
+                      endDate == nil || override.item.startsAt <= endDate! else { return nil }
                 return override.item
             })
             return projectedCandidates

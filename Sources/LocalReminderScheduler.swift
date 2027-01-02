@@ -42,7 +42,7 @@ enum LocalReminderScheduler {
     private static let center = UNUserNotificationCenter.current()
     private static let identifierPrefix = "familjen-item-"
     private static let healthIdentifierPrefix = "familjen-health-"
-    static let maximumPendingReminders = 60
+    nonisolated static let maximumPendingReminders = 60
     private static let defaultOffsets = [24 * 60 * 60, 60 * 60]
     private static var operationTask: Task<Void, Never>?
 
@@ -293,7 +293,7 @@ enum LocalReminderScheduler {
 
 
 @MainActor
-final class FamiljenNotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+final class FamiljenNotificationRouter: NSObject, @preconcurrency UNUserNotificationCenterDelegate {
     static let shared = FamiljenNotificationRouter()
     static let openHealthReminder = Notification.Name("familjen.openHealthReminder")
     static let openCalendarItem = Notification.Name("familjen.openCalendarItem")

@@ -27,7 +27,11 @@ final class FamilyCalendarViewModel: ObservableObject {
                 .compactMap(\.calendarItemID)
         )
         sourceItems = store.items.filter { !privateHealthCalendarIDs.contains($0.id) }
-        items = DashboardViewModel.project(sourceItems, from: .now, skipping: skippedOccurrences, overrides: occurrenceOverrides)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let projectionEnd = calendar.date(byAdding: .year, value: 2, to: .now)
+        items = DashboardViewModel.project(sourceItems, from: .now, skipping: skippedOccurrences,
+                                           overrides: occurrenceOverrides, through: projectionEnd)
         isLoading = false
     }
 
